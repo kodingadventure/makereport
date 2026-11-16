@@ -395,9 +395,9 @@ func TestContract_RenderBySlugEmptyBody(t *testing.T) {
 	}
 	runContract(t, setup, func(t *testing.T, c *client) {
 		seedSlugTemplate(t, c)
-		// An empty body is not valid JSON: today it answers like a malformed one.
+		// An empty body renders like `{}`.
 		r := c.send("POST", "/api/render/preview-by-slug/inv", "application/json", nil)
-		assertError(t, r, 400, "invalid request body")
+		assertJSON(t, r, 200)
 	})
 }
 

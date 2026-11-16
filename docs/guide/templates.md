@@ -61,6 +61,6 @@ curl -X POST -o report.pdf \
   http://localhost:3000/designer/api/render/pdf-by-slug/monthly-orders
 ```
 
-The request body must be JSON; `{}` renders the report from its saved data source. By default a caller may also send its own data in the request body. The by-slug routes and the option that turns this off are described in [REST API](../../README.md#rest-api) and [Security](./security.md#official-documents). Programs that render without HTTP can call `RenderHTML` and `RenderPDF` on the `Goweasy` value; see [Programmatic usage](../../README.md#programmatic-usage).
+The request body is optional JSON; an empty body or `{}` renders the report from its saved data source. By default a caller may also send its own data in the request body. The by-slug routes and the option that turns this off are described in [REST API](../../README.md#rest-api) and [Security](./security.md#official-documents). Programs that render without HTTP can call `RenderHTML` and `RenderPDF` on the `Goweasy` value; see [Programmatic usage](../../README.md#programmatic-usage).
 
 Next: [Fonts & images](./fonts-and-images.md)

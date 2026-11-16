@@ -447,7 +447,7 @@ func (gw *Goweasy) resolveBySlug(r *http.Request) (*RenderRequest, *Template, er
 	}
 
 	req := &RenderBySlugRequest{}
-	if err := readJSON(r, req); err != nil {
+	if err := readOptionalJSON(r, req); err != nil {
 		if errors.Is(err, errRequestTooLarge) {
 			return nil, nil, err
 		}

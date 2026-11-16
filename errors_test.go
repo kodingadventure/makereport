@@ -222,6 +222,10 @@ func TestErrorPolicy_BySlugInputErrors(t *testing.T) {
 	if status != http.StatusOK {
 		t.Fatalf("sanity: want 200, got %d (%s)", status, msg)
 	}
+	status, msg = doRaw(t, app, http.MethodPost, "/api/render/preview-by-slug/known", nil)
+	if status != http.StatusOK {
+		t.Errorf("empty body: want 200, got %d (%s)", status, msg)
+	}
 	status, msg = doRaw(t, app, http.MethodPost, "/api/render/preview-by-slug/known", []byte("{not json"))
 	if status != http.StatusBadRequest || msg != "invalid request body" {
 		t.Errorf("bad body: want 400 %q, got %d %q", "invalid request body", status, msg)

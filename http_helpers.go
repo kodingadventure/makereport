@@ -1,6 +1,7 @@
 package goweasy
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"io"
@@ -34,6 +35,23 @@ func readJSON(r *http.Request, out interface{}) error {
 			return errRequestTooLarge
 		}
 		return err
+	}
+	return json.Unmarshal(raw, out)
+}
+
+// readOptionalJSON is readJSON, except that an empty (or whitespace-only) body
+// leaves out untouched instead of failing.
+func readOptionalJSON(r *http.Request, out interface{}) error {
+	raw, err := io.ReadAll(r.Body)
+	if err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			return errRequestTooLarge
+		}
+		return err
+	}
+	if len(bytes.TrimSpace(raw)) == 0 {
+		return nil
 	}
 	return json.Unmarshal(raw, out)
 }
