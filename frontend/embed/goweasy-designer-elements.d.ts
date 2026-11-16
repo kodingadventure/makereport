@@ -1,0 +1,163 @@
+import type {
+  CSSProperties,
+  DetailedHTMLProps,
+  HTMLAttributes,
+  MouseEventHandler,
+  ReactNode,
+} from "react";
+import type {
+  ButtonProps,
+  MantineColorScheme,
+  MantineThemeOverride,
+  TextProps,
+} from "@mantine/core";
+
+declare module "react" {
+  namespace JSX {
+    interface IntrinsicElements {
+      "goweasy-designer": DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> & {
+        "template-id"?: string;
+        "base-path"?: string;
+      };
+    }
+  }
+}
+
+/**
+ * Canonical contract for the `<goweasy-designer>` Custom Element — the
+ * payload shape of its `goweasy:save` CustomEvent's `detail`. Deliberately
+ * decoupled from GoWeasy's internal Template type so this file has no
+ * dependency on frontend/src (it's copy-pasted standalone into consumer
+ * repos).
+ */
+export interface GoWeasySavedTemplate {
+  id: string;
+  name: string;
+  slug: string;
+  [key: string]: unknown;
+}
+
+/**
+ * Canonical contract for the `<GoWeasyDesigner/>` React wrapper
+ * (`goweasy-designer.tsx`). Treat this interface as fixed — don't edit it
+ * in your copy. If you need extra props on your own wrapper, extend it
+ * instead:
+ *
+ * ```ts
+ * interface MyDesignerProps extends GoWeasyDesignerProps {
+ *   theme?: "light" | "dark";
+ * }
+ * ```
+ *
+ * and handle the new fields in your copy of the `GoWeasyDesigner` function
+ * body — that implementation, unlike this contract, is yours to change.
+ */
+export interface GoWeasyDesignerProps {
+  /** Opens directly in the editor for this template, skipping the list.
+   * Read at mount and whenever it changes (changing it remounts the
+   * widget's internal App state — see widget-entry.tsx's `key` prop). */
+  templateId?: string | null;
+  /** Fires after a template is successfully created or updated. */
+  onSave?: (template: GoWeasySavedTemplate) => void;
+  /** Forward-compat: nothing in the current widget UI fires this yet. */
+  onClose?: () => void;
+  /**
+   * Called fresh on every request the widget's internal API client makes;
+   * its return value is merged into that request's headers. Use this to
+   * attach your host app's auth token (e.g. `{ Authorization: "Bearer " +
+   * token }`) so the widget's own `{basePath}/api/*` calls authenticate
+   * the same way the rest of your app does. Omit if your backend already
+   * authenticates the widget's requests some other way (e.g. a same-origin
+   * session cookie) — the widget sends no extra headers by default.
+   *
+   * Scoped to this one `<GoWeasyDesigner/>` instance, so several designers
+   * on one page can authenticate independently.
+   */
+  getAuthHeaders?: () => Record<string, string> | undefined | null;
+  /**
+   * Mount path of the goweasy backend this designer talks to — the exact
+   * value passed to `SetBasePath(...)` on the Go side. Omit to use the page's
+   * default (the `basePath` the `widget.js` script was served from). Set it
+   * per instance to point several designers on one page at different
+   * backends; changing it remounts the widget.
+   */
+  basePath?: string;
+  /**
+   * Mantine theme override applied to the widget's internal `MantineProvider`.
+   * NOT inherited from the host app's own `MantineProvider` — the widget
+   * mounts its own separate React root, so nothing flows in via context.
+   * Pass your app's theme explicitly here if you want the widget to match.
+   *
+   * The widget always wins on `theme.components.Portal` regardless of what
+   * you pass — that's what keeps the widget's CSS attribute-scoping
+   * mechanism working, so any `Portal` override here is ignored.
+   */
+  theme?: MantineThemeOverride;
+  /**
+   * Light/dark mode for the widget's internal `MantineProvider`. NOT
+   * inherited from the host app's own color scheme — the widget mounts its
+   * own separate React root, so nothing flows in via context. Pass your
+   * host app's current scheme explicitly (e.g. from
+   * `useMantineColorScheme().colorScheme`) if you want the widget to match
+   * it; omit for the widget's own default (`"light"`).
+   */
+  colorScheme?: MantineColorScheme;
+  /**
+   * Header title. Omit for the default "Goweasy Designer"; pass `null` or
+   * `""` to hide the title text entirely (the icon, if shown, stays); pass
+   * a string to just change the text; pass Mantine `TextProps` (e.g. `{
+   * children: "My Reports", fw: 900, c: "grape" }`) for full control over
+   * content and styling — `children` falls back to "Goweasy Designer" if
+   * omitted from the object form.
+   */
+  title?: string | null | (TextProps & { children?: ReactNode });
+  /**
+   * Header icon, replacing the default file-text icon. Pass `null` to hide
+   * it entirely.
+   *
+   * Caveat: the widget renders with its own bundled React copy, so a plain
+   * element (an inline SVG, an `<img>`, a stateless icon component with no
+   * hooks) is always safe, but a custom icon *component* that calls hooks
+   * can throw "Invalid hook call" if it resolves against a different React
+   * copy than your host app's. Prefer static elements.
+   */
+  icon?: ReactNode | null;
+  /**
+   * Controls the header's "New Report" button. Omit to show it with the
+   * default label; pass `false` to hide it entirely; pass Mantine
+   * `ButtonProps` (e.g. `{ children: "Add Report", size: "xs", color:
+   * "grape" }`) for a custom label and/or full styling control —
+   * `children` falls back to "New Report", `leftSection` to the default
+   * plus icon, and `onClick` to opening the create wizard, whenever the
+   * object omits them.
+   */
+  newReportButton?: false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
+  /**
+   * Applies inline styles to specific parts of the widget's internal
+   * layout, keyed by part name. This part list is deliberately narrow —
+   * only the seams that already have CSS-class hooks in the widget's
+   * internal layout — and is copy-pasted into consumer repos: adding a
+   * part later is additive/non-breaking, renaming or removing one is not.
+   */
+  styles?: GoWeasyDesignerStyles;
+  /**
+   * Applies extra CSS classes to specific parts of the widget's internal
+   * layout, keyed by part name. See `styles` for the part-name contract.
+   */
+  classNames?: GoWeasyDesignerClassNames;
+  className?: string;
+  style?: CSSProperties;
+}
+
+/**
+ * The named seams inside the widget's internal layout that `styles` and
+ * `classNames` can target. Deliberately narrow — only parts with existing
+ * CSS-class hooks (`app-container`, `header-area`, `editor-area`); anything
+ * inside `ReportEditorShell` (Report Details / Available Fields / tabs) is
+ * out of scope for now.
+ */
+export type GoWeasyDesignerPart = "root" | "header" | "editorArea";
+
+export type GoWeasyDesignerStyles = Partial<Record<GoWeasyDesignerPart, CSSProperties>>;
+
+export type GoWeasyDesignerClassNames = Partial<Record<GoWeasyDesignerPart, string>>;

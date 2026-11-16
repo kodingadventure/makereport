@@ -1,0 +1,47 @@
+name: Bug report
+description: Something in goweasy is broken.
+labels: [bug, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Found a security problem? Please report it privately instead; see the link on the previous page.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Smallest template and data that reproduce it
+      description: Remove anything private, such as customer data or internal URLs.
+      render: handlebars
+    validations:
+      required: true
+  - type: input
+    id: goweasy-version
+    attributes:
+      label: goweasy version
+      placeholder: v0.2.0
+    validations:
+      required: true
+  - type: input
+    id: go-version
+    attributes:
+      label: Go version
+      description: Output of `go version`.
+    validations:
+      required: true
+  - type: input
+    id: weasyprint-version
+    attributes:
+      label: WeasyPrint version
+      description: Only needed for PDF problems. Output of `python3 -m weasyprint --version`.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages or logs
+      render: text

@@ -1,0 +1,46 @@
+# goweasy
+
+Embeddable Go report designer + rendering library. Templates are Handlebars HTML/CSS ("raw mode") rendered to preview HTML and PDF (via WeasyPrint).
+
+## Language
+
+**Asset**:
+A user-uploaded or filesystem-discovered binary file (an image, typically) that a report template can reference directly at render time via an Asset Reference.
+_Avoid_: File, attachment, upload, blob.
+
+**AssetStorage**:
+The pluggable interface a host application implements to persist, list, and resolve Assets — mirrors `Storage` and `DataSource`. The host app owns the actual bytes; goweasy never assumes a specific backend (disk, S3, GCS, ...). A Font Face's underlying file is stored through this same interface (`Create`/`Get`/`ResolveURL`) but is excluded from `List` — it's addressed by ID from a Font record, never browsed or referenced directly, and must not appear in the Assets panel or `{{` autocomplete alongside real Assets. See [ADR 0004](./docs/adr/0004-asset-list-excludes-font-faces.md).
+_Avoid_: File storage, blob store, asset repository.
+
+**forPDF**:
+The render-time flag distinguishing a WeasyPrint PDF pass (runs as a local subprocess, no HTTP context) from a browser preview pass (rendered in a sandboxed iframe). `AssetStorage` resolution branches on this flag to produce a `file://` path, an HTTP(S) URL, or a `data:` URI.
+
+**Asset Reference**:
+The stable identifier embedded in template content that resolves to an actual `src`/`url()` at render time, instead of a path baked in once. In raw-mode HTML this is a Handlebars helper call, e.g. `{{asset "logo-id"}}`.
+
+**Font**:
+A custom typeface record grouping up to four Font Faces (regular/bold/italic/bold-italic) under one CSS family name. A Font is built from Assets — it is not itself an Asset.
+_Avoid_: Custom font, typeface, font family (as a distinct term from Font).
+
+**Font Face**:
+One weight/style variant of a Font (e.g. "bold, normal"), pointing at a single Asset (the font file for that variant). A Font may have as few as one Face (regular only) — missing faces fall back to synthetic bold/italic.
+
+**Font Directory**:
+The filesystem path a host app configures (`LocalAssetStorage.SetFontDirectory`) that goweasy scans to discover font files and register them as Fonts. This is the sole way Fonts enter the system — there is no HTTP upload path. See [ADR 0003](./docs/adr/0003-filesystem-font-registration-replaces-upload.md).
+_Avoid_: Font upload, font registration endpoint.
+
+**Fetch Policy**:
+The per-render rule set deciding which URLs a render may load: `data:` and the exact URLs goweasy emitted in that render are always allowed, `http`/`https` only to an Allowed Host, everything else blocked. Enforced in the PDF pass by WeasyPrint's `url_fetcher` and in the preview by a CSP. See [ADR 0006](./docs/adr/0006-url-fetch-policy.md).
+_Avoid_: URL whitelist, sandbox rules.
+
+**Allowed Host**:
+One entry registered with `Goweasy.SetAllowedHosts` — `host`, `host:port`, or `*.domain` (subdomains only, not the apex) — that a template may fetch remote images, stylesheets and fonts from. Matched on the parsed hostname, case-insensitively.
+_Avoid_: Whitelisted domain, trusted origin.
+
+**Public Error**:
+An error whose message the REST API may send to the browser as-is: goweasy's own input and template errors, and any host error wrapped with `goweasy.PublicError`. All other errors are logged (`Goweasy.SetLogger`) and answered with a generic message. See [ADR 0007](./docs/adr/0007-public-error-messages.md).
+_Avoid_: Safe error, user-facing error.
+
+**Template Slug**:
+An optional, human-chosen, stable string identifier on a `Template` (distinct from its storage-generated `ID`) that a consumer app hardcodes in source to always resolve the same template regardless of environment or reseeding. Empty string is a valid, non-unique value (multiple templates may have no slug); a non-empty slug must be unique across all templates in a given `Storage`. Uniqueness is enforced centrally by the `goweasy` package handlers via `Storage.GetBySlug`, not delegated to individual `Storage` implementations.
+_Avoid_: Template key, template code, template identifier (as a distinct term from slug).

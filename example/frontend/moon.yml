@@ -1,0 +1,55 @@
+$schema: "https://moonrepo.dev/schemas/project.json"
+
+language: "typescript"
+stack: "frontend"
+layer: "application"
+
+project:
+  name: "Example Frontend"
+  description: "React + Mantine consumer app for the GoWeasy example (companies, invoices, payments)"
+
+tasks:
+  dev:
+    command: "npm run dev"
+    options:
+      persistent: true
+      runInCI: false
+
+  build:
+    command: "npm run build"
+    options:
+      cache: false
+    deps:
+      - "install"
+    inputs:
+      - "src/**/*"
+      - "index.html"
+      - "vite.config.ts"
+      - "postcss.config.cjs"
+      - "tsconfig.json"
+      - "tsconfig.node.json"
+      - "package.json"
+    outputs:
+      - "dist"
+
+  format:
+    command: "npm run format"
+    options:
+      runInCI: false
+      cache: false
+
+  format-check:
+    command: "npm run format:check"
+    deps:
+      # Prettier is installed from the root package.json.
+      - "root:install"
+
+  lint:
+    command: "npm run lint"
+    deps:
+      - "install"
+
+  install:
+    command: "npm install"
+    options:
+      cache: false

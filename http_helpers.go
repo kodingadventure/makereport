@@ -1,0 +1,74 @@
+package goweasy
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"strconv"
+)
+
+// writeJSON marshals v first and only then writes the response, so a value
+// that cannot be encoded (NaN in sample data, say) still gets a clean 500
+// before any header is sent. json.Encoder is avoided on purpose: it appends a
+// newline that the API has never sent.
+func (gw *Goweasy) writeJSON(w http.ResponseWriter, status int, v interface{}) {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		gw.logger.Error("goweasy: encode response", "err", err)
+		raw = []byte(`{"error":"internal error"}`)
+		status = http.StatusInternalServerError
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_, _ = w.Write(raw)
+}
+
+// readJSON reads the whole request body into out. Data after the JSON value
+// is rejected. A body over the size limit yields errRequestTooLarge.
+func readJSON(r *http.Request, out interface{}) error {
+	raw, err := io.ReadAll(r.Body)
+	if err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			return errRequestTooLarge
+		}
+		return err
+	}
+	return json.Unmarshal(raw, out)
+}
+
+// bindJSON decodes the JSON request body into out. On failure it answers 413
+// for an oversized body and 400 otherwise, and reports false.
+func (gw *Goweasy) bindJSON(w http.ResponseWriter, r *http.Request, out interface{}) bool {
+	err := readJSON(r, out)
+	if err == nil {
+		return true
+	}
+	if errors.Is(err, errRequestTooLarge) {
+		gw.errorJSON(w, r, http.StatusRequestEntityTooLarge, err)
+	} else {
+		gw.writeJSON(w, http.StatusBadRequest, map[string]interface{}{"error": "Invalid request body"})
+	}
+	return false
+}
+
+// queryInt returns the integer query parameter key, or def when it is absent
+// or not a number. Negative values pass through.
+func queryInt(r *http.Request, key string, def int) int {
+	n, err := strconv.Atoi(r.URL.Query().Get(key))
+	if err != nil {
+		return def
+	}
+	return n
+}
+
+func writeNoContent(w http.ResponseWriter) {
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func writeBytes(w http.ResponseWriter, contentType string, data []byte) {
+	w.Header().Set("Content-Type", contentType)
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(data)
+}

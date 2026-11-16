@@ -1,0 +1,26 @@
+name: Vulncheck
+
+# Separate from CI: a newly published advisory should flag the repo without
+# making unrelated pull requests look broken.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  govulncheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: moonrepo/setup-toolchain@v0
+        with:
+          moon-version: "2.6.1"
+      # The task is runInCI: false to keep it out of `moon ci`, and moon refuses
+      # to run such a task while CI is set.
+      - run: env -u CI moon run root:vulncheck

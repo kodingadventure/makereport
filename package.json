@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "name": "goweasy",
+  "version": "0.1.0",
+  "scripts": {
+    "fallow": "fallow",
+    "fallow:summary": "bash scripts/fallow-summary.sh",
+    "oxlint:summary": "bash scripts/oxlint-summary.sh frontend"
+  },
+  "devDependencies": {
+    "fallow": "^3.38.1",
+    "prettier": "^3.9.10"
+  }
+}

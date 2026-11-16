@@ -1,0 +1,35 @@
+.accordion {
+  border: none;
+}
+
+.accordion :global(.mantine-Accordion-item) {
+  border: 1px solid var(--mantine-color-gray-3);
+  border-radius: var(--mantine-radius-sm) !important;
+  overflow: hidden;
+}
+
+.accordion :global(.mantine-Accordion-item) + :global(.mantine-Accordion-item) {
+  margin-top: var(--mantine-spacing-xs);
+}
+
+.accordion :global(.mantine-Accordion-control) {
+  padding: 4px var(--mantine-spacing-xs);
+  text-transform: uppercase;
+  color: var(--mantine-color-gray-7);
+  background: var(--mantine-color-gray-0);
+}
+
+.accordion :global(.mantine-Accordion-control):global(:hover) {
+  background: var(--mantine-color-gray-1);
+}
+
+.accordion :global(.mantine-Accordion-content) {
+  padding: var(--mantine-spacing-sm);
+}
+
+.accordion :global(.mantine-Accordion-label) {
+  padding-top: var(--mantine-spacing-xs);
+  padding-bottom: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 700;
+}

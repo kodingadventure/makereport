@@ -1,0 +1,262 @@
+package tests
+
+import (
+	"bytes"
+	"context"
+	"math"
+	"strings"
+	"testing"
+
+	"github.com/ledongthuc/pdf"
+	"github.com/stretchr/testify/require"
+
+	"github.com/kodingadventure/goweasy"
+)
+
+// extractPDFPageTexts renders a generated PDF's plain text per page. Assembled
+// HTML string checks can't see what WeasyPrint's CSS running-element/paged-
+// media machinery actually put on each page — a header/footer/continuation
+// notice can look right in the HTML and still land on the wrong page (or no
+// page) once paginated. This is the ground truth for that class of bug.
+func extractPDFPageTexts(t *testing.T, pdfBytes []byte) []string {
+	t.Helper()
+	r, err := pdf.NewReader(bytes.NewReader(pdfBytes), int64(len(pdfBytes)))
+	require.NoError(t, err)
+
+	pages := make([]string, r.NumPage())
+	for i := 1; i <= r.NumPage(); i++ {
+		text, err := r.Page(i).GetPlainText(nil)
+		require.NoError(t, err)
+		pages[i-1] = text
+	}
+	return pages
+}
+
+// TestRawModePDFContinuationNoticeAndFooterAcrossPages renders a real,
+// multi-page PDF (not just assembled HTML) and inspects each page's actual
+// text. It guards two bugs that only showed up in real WeasyPrint output:
+// the {{#continuationNotice}} marker appearing on every page including the
+// first (the running-element ordering trick didn't work — WeasyPrint
+// resolves same-named running elements by page position, not source
+// order), and the footer disappearing from every page except the last
+// (raw mode wrote the footer's running-element div after the multi-page
+// body, so its value wasn't established until the document's final page).
+func TestRawModePDFContinuationNoticeAndFooterAcrossPages(t *testing.T) {
+	skipWithoutWeasyPrint(t)
+
+	gw := goweasy.New()
+
+	const rowsPerPage = 10
+	const totalRows = 25
+	rows := make([]map[string]interface{}, 0, totalRows)
+	for i := 1; i <= totalRows; i++ {
+		rows = append(rows, map[string]interface{}{
+			"line":      i,
+			"pageBreak": i%rowsPerPage == 0 && i != totalRows,
+		})
+	}
+
+	config := &goweasy.ReportConfig{
+		RawHeaderHTML: `<div class="hdr">Invoice` +
+			`{{#continuationNotice}} (continued from previous page){{/continuationNotice}}</div>`,
+		RawFooterHTML: `<div class="ftr">Page {{#page}} of {{#totalPages}}</div>`,
+		RawHTML: `<table><tbody>` +
+			`{{#each rows}}<tr><td>Line {{this.line}}</td></tr>` +
+			`{{#if this.pageBreak}}</tbody></table><div class="page-break"></div><table><tbody>{{/if}}` +
+			`{{/each}}</tbody></table>`,
+		Layout: goweasy.LayoutConfig{
+			Page: &goweasy.PageSettings{Size: "A4", Margin: "20mm 15mm"},
+		},
+	}
+
+	pdfBytes, err := gw.RenderPDF(context.Background(), config, map[string]interface{}{"rows": rows})
+	require.NoError(t, err)
+	require.True(t, bytes.HasPrefix(pdfBytes, []byte("%PDF")), "output should be a PDF document")
+
+	pages := extractPDFPageTexts(t, pdfBytes)
+	require.Greater(t, len(pages), 2, "fixture should force at least 3 pages")
+
+	for i, text := range pages {
+		pageNum := i + 1
+		require.Contains(t, text, "Invoice", "page %d: header must always be present", pageNum)
+		require.True(t, strings.Contains(text, "Page") && strings.Contains(text, "of"),
+			"page %d: footer must be present on every page, not just the last", pageNum)
+
+		hasNotice := strings.Contains(text, "continued from previous page")
+		if pageNum == 1 {
+			require.False(t, hasNotice, "page 1 must not show the continuation notice")
+		} else {
+			require.True(t, hasNotice, "page %d must show the continuation notice", pageNum)
+		}
+	}
+}
+
+// TestRawModeHeaderFooterAlignsWithBodyMargin renders a real PDF and checks
+// the header/footer's left text X position against the body's left text X
+// position. A regression here (extra padding stacked on top of the page
+// margin box's own inset) makes the header/footer sit twice as far from the
+// page edge as the body content.
+func TestRawModeHeaderFooterAlignsWithBodyMargin(t *testing.T) {
+	skipWithoutWeasyPrint(t)
+
+	gw := goweasy.New()
+
+	config := &goweasy.ReportConfig{
+		RawHeaderHTML: `<div class="hdr">HEADERTEXT</div>`,
+		RawFooterHTML: `<div class="ftr">FOOTERTEXT</div>`,
+		RawHTML:       `<div class="body-marker">BODYTEXT</div>`,
+		Layout: goweasy.LayoutConfig{
+			Page: &goweasy.PageSettings{Size: "A4", Margin: "20mm"},
+		},
+	}
+
+	pdfBytes, err := gw.RenderPDF(context.Background(), config, nil)
+	require.NoError(t, err)
+
+	r, err := pdf.NewReader(bytes.NewReader(pdfBytes), int64(len(pdfBytes)))
+	require.NoError(t, err)
+	require.GreaterOrEqual(t, r.NumPage(), 1)
+
+	lines := pdfLines(r.Page(1).Content())
+	findX := func(needle string) float64 {
+		for _, l := range lines {
+			if strings.Contains(l.S, needle) {
+				return l.X
+			}
+		}
+		t.Fatalf("text containing %q not found on page", needle)
+		return 0
+	}
+
+	bodyX := findX("BODYTEXT")
+	headerX := findX("HEADERTEXT")
+	footerX := findX("FOOTERTEXT")
+
+	const tolerance = 1.0 // points
+	require.InDelta(t, bodyX, headerX, tolerance,
+		"header should align with body's left content edge, not sit further right (double-margin regression)")
+	require.InDelta(t, bodyX, footerX, tolerance,
+		"footer should align with body's left content edge, not sit further right (double-margin regression)")
+}
+
+// pdfLine is a reassembled line of text on a PDF page, with the position of
+// its first glyph. Y is in PDF space: it increases upward from the page's
+// bottom-left corner, so a line's Y exceeding the page height means it
+// renders above the physical page — off-canvas.
+type pdfLine struct {
+	S string
+	X float64
+	Y float64
+}
+
+// pdfLines reassembles a PDF page's per-glyph Text entries into lines by
+// grouping consecutive same-Y glyphs. ledongthuc/pdf emits one Text per
+// glyph, not per line, so this is needed before substring matching.
+func pdfLines(content pdf.Content) []pdfLine {
+	var lines []pdfLine
+	const yTolerance = 0.5
+	for _, text := range content.Text {
+		if n := len(lines); n > 0 && math.Abs(lines[n-1].Y-text.Y) < yTolerance {
+			lines[n-1].S += text.S
+		} else {
+			lines = append(lines, pdfLine{S: text.S, X: text.X, Y: text.Y})
+		}
+	}
+	return lines
+}
+
+// TestRawModeHeaderMarginOverrideIsAbsoluteFromPageEdge guards the override
+// semantics: HeaderMargin/FooterMargin values are absolute distances from
+// the physical page edge, not extra padding layered on top of the box's
+// already page-margin-aligned default position. An override of "0" must
+// therefore land flush against the true page edge (x=0), not at the page
+// margin — plain CSS padding could never do this since it can't go negative.
+func TestRawModeHeaderMarginOverrideIsAbsoluteFromPageEdge(t *testing.T) {
+	skipWithoutWeasyPrint(t)
+
+	gw := goweasy.New()
+
+	config := &goweasy.ReportConfig{
+		RawHeaderHTML: `<div class="hdr">HDRFLUSH</div>`,
+		RawFooterHTML: `<div class="ftr">FTRDEFAULT</div>`,
+		RawHTML:       `<div class="body-marker">BODYCONTENT</div>`,
+		Layout: goweasy.LayoutConfig{
+			Page:         &goweasy.PageSettings{Size: "A4", Margin: "20mm"},
+			HeaderMargin: "0 0",
+		},
+	}
+
+	pdfBytes, err := gw.RenderPDF(context.Background(), config, nil)
+	require.NoError(t, err)
+
+	r, err := pdf.NewReader(bytes.NewReader(pdfBytes), int64(len(pdfBytes)))
+	require.NoError(t, err)
+	require.GreaterOrEqual(t, r.NumPage(), 1)
+
+	lines := pdfLines(r.Page(1).Content())
+	findX := func(needle string) float64 {
+		for _, l := range lines {
+			if strings.Contains(l.S, needle) {
+				return l.X
+			}
+		}
+		t.Fatalf("text containing %q not found on page", needle)
+		return 0
+	}
+
+	const tolerance = 1.0 // points
+	require.InDelta(t, 0.0, findX("HDRFLUSH"), tolerance,
+		"HeaderMargin override 0 should land flush at the true page edge (x=0), not the page margin")
+	require.InDelta(t, findX("BODYCONTENT"), findX("FTRDEFAULT"), tolerance,
+		"footer with no override should still align with the body's content edge")
+}
+
+// TestRawModeTallHeaderStaysOnPage guards a vertical-space regression: the
+// header/footer's available height is exactly the page's top/bottom margin,
+// and WeasyPrint's default is to vertically *center* content in that space.
+// A header taller than the configured margin then overflows in both
+// directions — part renders above the physical page (invisible, since it
+// lands at a Y beyond the page height in PDF space) and part collides with
+// the body content below it. Anchoring the header to the top of its margin
+// box (vertical-align: top) makes the overflow one-directional — everything
+// stays on-page, only colliding downward with the body — so at minimum nothing
+// silently disappears. Verified empirically: before this fix, a 5-line 20pt
+// header against a 20mm top margin put its first line at y=862.6pt, past
+// A4's 841.89pt height; after the fix, y=820.96pt, on-page.
+func TestRawModeTallHeaderStaysOnPage(t *testing.T) {
+	skipWithoutWeasyPrint(t)
+
+	gw := goweasy.New()
+
+	config := &goweasy.ReportConfig{
+		RawHeaderHTML: `<div class="hdr" style="font-size:20pt; line-height:1.4;">` +
+			`L1TALL<br>L2TALL<br>L3TALL<br>L4TALL<br>L5TALL</div>`,
+		RawHTML: `<div class="body-marker">BODYMARK</div>`,
+		Layout: goweasy.LayoutConfig{
+			Page: &goweasy.PageSettings{Size: "A4", Margin: "20mm"},
+		},
+	}
+
+	pdfBytes, err := gw.RenderPDF(context.Background(), config, nil)
+	require.NoError(t, err)
+
+	r, err := pdf.NewReader(bytes.NewReader(pdfBytes), int64(len(pdfBytes)))
+	require.NoError(t, err)
+	require.GreaterOrEqual(t, r.NumPage(), 1)
+
+	lines := pdfLines(r.Page(1).Content())
+	var topLineY float64
+	found := false
+	for _, l := range lines {
+		if strings.Contains(l.S, "L1TALL") {
+			topLineY = l.Y
+			found = true
+			break
+		}
+	}
+	require.True(t, found, "header's first line must be present on the page")
+
+	const a4HeightPt = 841.89
+	require.LessOrEqual(t, topLineY, a4HeightPt,
+		"header content taller than the page margin must stay on-page (top-anchored), not bleed above the physical page edge")
+}

@@ -1,0 +1,66 @@
+$schema: "https://moonrepo.dev/schemas/project.json"
+
+language: "typescript"
+stack: "frontend"
+layer: "application"
+
+project:
+  name: "Goweasy UI"
+  description: "Embedded report designer UI built with React, Mantine and Vite"
+
+tasks:
+  dev:
+    command: "npm run dev"
+    options:
+      persistent: true
+      runInCI: false
+
+  build-widget:
+    command: "npm run build"
+    options:
+      cache: false
+    deps:
+      - "install"
+    inputs:
+      - "src/**/*"
+      - "embed/**/*"
+      - "vite.widget.config.ts"
+      - "third-party-notices.ts"
+      - "tsconfig.json"
+      - "tsconfig.node.json"
+      - "package.json"
+    outputs:
+      - "build"
+
+  format:
+    command: "npm run format"
+    options:
+      runInCI: false
+      cache: false
+
+  format-check:
+    command: "npm run format:check"
+    deps:
+      # Prettier is installed from the root package.json.
+      - "root:install"
+
+  lint:
+    command: "npm run lint"
+    deps:
+      - "install"
+
+  test:
+    command: "npm test"
+    deps:
+      - "install"
+
+  audit:
+    command: "npm audit --omit=dev"
+    options:
+      cache: false
+      runInCI: false
+
+  install:
+    command: "npm install"
+    options:
+      cache: false

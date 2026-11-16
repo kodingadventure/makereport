@@ -1,0 +1,94 @@
+// Package datasource adapts plain Go functions into goweasy.DataSource implementations.
+package datasource
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/kodingadventure/goweasy"
+)
+
+// New adapts fetchFn into a goweasy.DataSource. T is inferred from fetchFn
+// and may be a single struct (Fetch returns it as one object) or a slice
+// (Fetch returns it as rows) — New tells the two apart at runtime via a
+// JSON round-trip of the result. params is passed to fetchFn unexamined;
+// New makes no assumption about param names or shapes.
+func New[T any](
+	fetchFn func(ctx context.Context, params map[string]interface{}) (T, error),
+	opts ...Option,
+) goweasy.DataSource {
+	cfg := &config{}
+	for _, opt := range opts {
+		opt(cfg)
+	}
+	return &adapter[T]{
+		fetch:          fetchFn,
+		testConnection: cfg.testConnection,
+	}
+}
+
+// Option configures a DataSource built by New.
+type Option func(*config)
+
+// WithTestConnection overrides the default no-op TestConnection with fn.
+func WithTestConnection(fn func(ctx context.Context) error) Option {
+	return func(c *config) { c.testConnection = fn }
+}
+
+type config struct {
+	testConnection func(ctx context.Context) error
+}
+
+type adapter[T any] struct {
+	fetch          func(ctx context.Context, params map[string]interface{}) (T, error)
+	testConnection func(ctx context.Context) error
+}
+
+func (a *adapter[T]) Fetch(ctx context.Context, params map[string]interface{}) (interface{}, error) {
+	v, err := a.fetch(ctx, params)
+	if err != nil {
+		return nil, err
+	}
+	return toFetchShape(v)
+}
+
+func (a *adapter[T]) TestConnection(ctx context.Context) error {
+	if a.testConnection == nil {
+		return nil
+	}
+	return a.testConnection(ctx)
+}
+
+// toFetchShape converts v into the shape goweasy.DataSource.Fetch requires:
+// []map[string]interface{} for rows, map[string]interface{} for a single
+// object. It round-trips v through encoding/json (matching what
+// earlier hand-written toMap/toSliceOfMaps helpers did) so that
+// json tags, omitempty, embedded-field promotion, and custom MarshalJSON
+// all behave exactly as they would for any other JSON encoding of v.
+func toFetchShape(v interface{}) (interface{}, error) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return nil, fmt.Errorf("marshal fetch result: %w", err)
+	}
+	var probe interface{}
+	if err := json.Unmarshal(b, &probe); err != nil {
+		return nil, fmt.Errorf("unmarshal fetch result: %w", err)
+	}
+	switch t := probe.(type) {
+	case []interface{}:
+		rows := make([]map[string]interface{}, len(t))
+		for i, row := range t {
+			m, ok := row.(map[string]interface{})
+			if !ok {
+				return nil, fmt.Errorf("row %d: expected an object, got %T", i, row)
+			}
+			rows[i] = m
+		}
+		return rows, nil
+	case map[string]interface{}:
+		return t, nil
+	default:
+		return nil, fmt.Errorf("unsupported fetch result shape: %T", probe)
+	}
+}

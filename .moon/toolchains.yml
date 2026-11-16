@@ -1,0 +1,15 @@
+$schema: "https://moonrepo.dev/schemas/toolchain.json"
+
+javascript:
+  packageManager: "npm"
+
+node:
+  version: "24.16.0"
+
+npm: {}
+
+go:
+  version: "1.27.4"
+  workspaces: true
+  bins:
+    - "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0"

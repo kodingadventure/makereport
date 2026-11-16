@@ -1,0 +1,188 @@
+package tests
+
+import (
+	"bytes"
+	"context"
+	"image"
+	"image/png"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/kodingadventure/goweasy"
+)
+
+// onePixelPNG returns a valid 1x1 PNG.
+func onePixelPNG(t *testing.T) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	require.NoError(t, png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 1, 1))))
+	return buf.Bytes()
+}
+
+// hitServer starts an httptest server that counts requests and serves a PNG.
+func hitServer(t *testing.T) (*httptest.Server, *atomic.Int32) {
+	t.Helper()
+	var hits atomic.Int32
+	img := onePixelPNG(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		if filepath.Ext(r.URL.Path) == ".css" {
+			w.Header().Set("Content-Type", "text/css")
+			_, _ = w.Write([]byte("body { color: red; }"))
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(img)
+	}))
+	t.Cleanup(srv.Close)
+	return srv, &hits
+}
+
+func serverHost(t *testing.T, srv *httptest.Server) string {
+	t.Helper()
+	u, err := url.Parse(srv.URL)
+	require.NoError(t, err)
+	return u.Host
+}
+
+func renderPDFRaw(t *testing.T, gw *goweasy.Goweasy, html, css string) []byte {
+	t.Helper()
+	pdfBytes, err := gw.RenderPDF(context.Background(), &goweasy.ReportConfig{RawHTML: html, RawCSS: css}, nil)
+	require.NoError(t, err)
+	require.True(t, bytes.HasPrefix(pdfBytes, []byte("%PDF")))
+	return pdfBytes
+}
+
+// skipWithoutWeasyPrint skips a PDF test when WeasyPrint is missing. CI sets
+// GOWEASY_REQUIRE_WEASYPRINT=1 so a broken install fails instead of silently
+// skipping every PDF test.
+func skipWithoutWeasyPrint(t *testing.T) {
+	t.Helper()
+	if weasyPrintAvailable() {
+		return
+	}
+	if os.Getenv("GOWEASY_REQUIRE_WEASYPRINT") == "1" {
+		t.Fatal("weasyprint not available, but GOWEASY_REQUIRE_WEASYPRINT=1")
+	}
+	t.Skip("weasyprint not available")
+}
+
+func TestPDFSecurity_FileAttachmentNotEmbedded(t *testing.T) {
+	skipWithoutWeasyPrint(t)
+	secret := filepath.Join(t.TempDir(), "secret.txt")
+	require.NoError(t, os.WriteFile(secret, []byte("TOP-SECRET-CONTENT"), 0o600))
+
+	gw := goweasy.New()
+	pdfBytes := renderPDFRaw(t, gw, `<link rel="attachment" href="file://`+secret+`"><p>x</p>`, "")
+
+	assert.False(t, bytes.Contains(pdfBytes, []byte("/EmbeddedFile")), "PDF must not embed the attachment")
+}
+
+func TestPDFSecurity_ImageBlockedWithoutAllowlist(t *testing.T) {
+	skipWithoutWeasyPrint(t)
+	srv, hits := hitServer(t)
+
+	gw := goweasy.New()
+	renderPDFRaw(t, gw, `<img src="`+srv.URL+`/a.png">`, "")
+
+	assert.Equal(t, int32(0), hits.Load())
+}
+
+func TestPDFSecurity_StylesheetBlockedWithoutAllowlist(t *testing.T) {
+	skipWithoutWeasyPrint(t)
+
+	// RawCSS is appended after the generated base CSS, where an @import is
+	// invalid and silently ignored, so the import is placed in a <style>
+	// element of the body to make the fetch actually reachable.
+	cases := map[string]string{
+		"style import":    `<style>@import url("%s/x.css");</style><p>x</p>`,
+		"link stylesheet": `<link rel="stylesheet" href="%s/x.css"><p>x</p>`,
+	}
+	for name, tpl := range cases {
+		t.Run(name, func(t *testing.T) {
+			srv, hits := hitServer(t)
+			gw := goweasy.New()
+			renderPDFRaw(t, gw, strings.ReplaceAll(tpl, "%s", srv.URL), "")
+
+			assert.Equal(t, int32(0), hits.Load())
+		})
+	}
+}
+
+func TestPDFSecurity_HTTPAttachmentBlockedWithoutAllowlist(t *testing.T) {
+	skipWithoutWeasyPrint(t)
+	srv, hits := hitServer(t)
+
+	gw := goweasy.New()
+	renderPDFRaw(t, gw, `<link rel="attachment" href="`+srv.URL+`/leak"><p>x</p>`, "")
+
+	assert.Equal(t, int32(0), hits.Load())
+}
+
+func TestPDFSecurity_AllowedHostIsFetched(t *testing.T) {
+	skipWithoutWeasyPrint(t)
+	srv, hits := hitServer(t)
+
+	gw := goweasy.New()
+	require.NoError(t, gw.SetAllowedHosts(serverHost(t, srv)))
+	renderPDFRaw(t, gw, `<img src="`+srv.URL+`/a.png">`, "")
+
+	assert.Equal(t, int32(1), hits.Load())
+}
+
+func TestPDFSecurity_RedirectToDisallowedHostNotFollowed(t *testing.T) {
+	skipWithoutWeasyPrint(t)
+	srvB, hitsB := hitServer(t)
+	var hitsA atomic.Int32
+	srvA := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hitsA.Add(1)
+		http.Redirect(w, r, srvB.URL+"/a.png", http.StatusFound)
+	}))
+	t.Cleanup(srvA.Close)
+
+	gw := goweasy.New()
+	require.NoError(t, gw.SetAllowedHosts(serverHost(t, srvA)))
+	renderPDFRaw(t, gw, `<img src="`+srvA.URL+`/r.png">`, "")
+
+	assert.Equal(t, int32(1), hitsA.Load(), "allowed host should be contacted")
+	assert.Equal(t, int32(0), hitsB.Load(), "redirect target must not be fetched")
+}
+
+func newStorageWithImage(t *testing.T, gw *goweasy.Goweasy, dir string) string {
+	t.Helper()
+	storage := goweasy.NewLocalAssetStorage(dir)
+	gw.SetAssetStorage(storage)
+	_, err := storage.Create(context.Background(), "logo", "logo.png", "image/png", bytes.NewReader(onePixelPNG(t)))
+	require.NoError(t, err)
+	return "logo"
+}
+
+func TestPDFSecurity_OwnAssetRendersInPDF(t *testing.T) {
+	skipWithoutWeasyPrint(t)
+	gw := goweasy.New()
+	id := newStorageWithImage(t, gw, t.TempDir())
+
+	pdfBytes := renderPDFRaw(t, gw, `<img src="{{asset "`+id+`"}}">`, "")
+
+	assert.True(t, bytes.Contains(pdfBytes, []byte("/Subtype /Image")), "PDF must contain the asset image")
+}
+
+func TestPDFSecurity_OwnAssetWithRelativeBaseDir(t *testing.T) {
+	skipWithoutWeasyPrint(t)
+	t.Chdir(t.TempDir())
+	gw := goweasy.New()
+	id := newStorageWithImage(t, gw, "assets")
+
+	pdfBytes := renderPDFRaw(t, gw, `<img src="{{asset "`+id+`"}}">`, "")
+
+	assert.True(t, bytes.Contains(pdfBytes, []byte("/Subtype /Image")), "PDF must contain the asset image")
+}

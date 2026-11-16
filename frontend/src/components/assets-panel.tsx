@@ -1,0 +1,251 @@
+import {
+  Button,
+  Card,
+  FileButton,
+  Group,
+  Image,
+  Loader,
+  SimpleGrid,
+  Stack,
+  Text,
+  TextInput,
+} from "@mantine/core";
+import { IconPhoto, IconTrash, IconUpload, IconX } from "@tabler/icons-react";
+import { useEffect, useState } from "react";
+import { useApi } from "../api/api-context";
+import { useAssets } from "../hooks/use-assets";
+import type { Asset } from "../types";
+
+interface AssetsPanelProps {
+  onInsert: (_snippet: string) => void;
+}
+
+// Matches the server-side pattern (assets.go assetIDPattern):
+// lowercase alphanumeric segments separated by single hyphens.
+const ASSET_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+// filenameToKebabCase turns an uploaded filename into a suggested asset ID,
+// e.g. "Company Logo.png" -> "company-logo". The user can edit it before
+// upload; the extension is dropped since it carries no identifying meaning.
+function filenameToKebabCase(filename: string): string {
+  const base = filename.replace(/\.[^./]+$/, "");
+  return base
+    .toLowerCase()
+    .replace(/[\s_]+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  return `${(bytes / 1024).toFixed(0)} KB`;
+}
+
+interface PendingUploadFormProps {
+  file: File;
+  assetId: string;
+  onAssetIdChange: (_value: string) => void;
+  idError: string | null;
+  loading: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+function PendingUploadForm({
+  file,
+  assetId,
+  onAssetIdChange,
+  idError,
+  loading,
+  onConfirm,
+  onCancel,
+}: PendingUploadFormProps) {
+  return (
+    <Card withBorder p="xs">
+      <Stack gap="xs">
+        <Text size="xs" c="dimmed">
+          {file.name} ({formatSize(file.size)})
+        </Text>
+        <TextInput
+          label="Asset ID"
+          description={'Used to reference this asset in templates, e.g. {{asset "logo"}}'}
+          placeholder="company-logo"
+          value={assetId}
+          onChange={(e) => onAssetIdChange(e.currentTarget.value)}
+          error={idError}
+          size="xs"
+        />
+        <Group gap="xs">
+          <Button size="compact-xs" loading={loading} onClick={onConfirm}>
+            Upload
+          </Button>
+          <Button
+            size="compact-xs"
+            variant="subtle"
+            color="gray"
+            leftSection={<IconX size={14} />}
+            onClick={onCancel}
+          >
+            Cancel
+          </Button>
+        </Group>
+      </Stack>
+    </Card>
+  );
+}
+
+interface AssetCardProps {
+  asset: Asset;
+  onInsert: (_snippet: string) => void;
+  onDelete: (_id: string) => void;
+}
+
+function AssetCard({ asset, onInsert, onDelete }: AssetCardProps) {
+  const api = useApi();
+  return (
+    <Card withBorder p="xs">
+      <Card.Section>
+        <Image
+          src={api.assetContentUrl(asset.id)}
+          alt={asset.name}
+          h={100}
+          fit="contain"
+          fallbackSrc="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E"
+        />
+      </Card.Section>
+      <Stack gap={2} mt="xs">
+        <Text size="xs" fw={500} truncate>
+          {asset.name}
+        </Text>
+        <Text size="xs" c="dimmed" ff="monospace" truncate>
+          {asset.id}
+        </Text>
+        <Text size="xs" c="dimmed">
+          {formatSize(asset.size)}
+        </Text>
+      </Stack>
+      <Group gap="xs" mt="xs" justify="space-between">
+        <Button
+          size="compact-xs"
+          variant="light"
+          leftSection={<IconPhoto size={14} />}
+          onClick={() => onInsert(`<img src="{{asset "${asset.id}"}}">`)}
+        >
+          Insert
+        </Button>
+        <Button size="compact-xs" variant="light" color="red" onClick={() => onDelete(asset.id)}>
+          <IconTrash size={14} />
+        </Button>
+      </Group>
+    </Card>
+  );
+}
+
+export default function AssetsPanel({ onInsert }: AssetsPanelProps) {
+  const { assets, loading, error, listAssets, uploadAsset, deleteAsset } = useAssets();
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [assetId, setAssetId] = useState("");
+  const [idError, setIdError] = useState<string | null>(null);
+
+  useEffect(() => {
+    listAssets(0, 50).catch(() => {});
+  }, [listAssets]);
+
+  const handleFileSelect = (file: File | null) => {
+    if (!file) return;
+    setPendingFile(file);
+    setAssetId(filenameToKebabCase(file.name));
+    setIdError(null);
+  };
+
+  const handleCancelUpload = () => {
+    setPendingFile(null);
+    setAssetId("");
+    setIdError(null);
+  };
+
+  const handleConfirmUpload = async () => {
+    if (!pendingFile) return;
+    if (!ASSET_ID_PATTERN.test(assetId)) {
+      setIdError("Lowercase letters, numbers, and hyphens only (e.g. company-logo)");
+      return;
+    }
+    try {
+      await uploadAsset(assetId, pendingFile);
+      setPendingFile(null);
+      setAssetId("");
+      setIdError(null);
+    } catch {
+      // Error is surfaced by the hook via `error`
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (window.confirm("Are you sure you want to delete this asset?")) {
+      try {
+        await deleteAsset(id);
+      } catch {
+        // Error is handled by the hook
+      }
+    }
+  };
+
+  return (
+    <Card withBorder p="md">
+      <Stack gap="md">
+        <Group justify="space-between">
+          <Text fw={600} size="sm">
+            Assets
+          </Text>
+          {!pendingFile && (
+            <FileButton onChange={handleFileSelect} accept="image/*">
+              {(props) => (
+                <Button {...props} size="compact-sm" leftSection={<IconUpload size={14} />}>
+                  Upload image
+                </Button>
+              )}
+            </FileButton>
+          )}
+        </Group>
+
+        {pendingFile && (
+          <PendingUploadForm
+            file={pendingFile}
+            assetId={assetId}
+            onAssetIdChange={(value) => {
+              setAssetId(value);
+              setIdError(null);
+            }}
+            idError={idError}
+            loading={loading}
+            onConfirm={handleConfirmUpload}
+            onCancel={handleCancelUpload}
+          />
+        )}
+
+        {error && (
+          <Text size="sm" c="red">
+            {error}
+          </Text>
+        )}
+
+        {loading && assets.length === 0 ? (
+          <Group justify="center">
+            <Loader size="sm" />
+          </Group>
+        ) : assets.length === 0 ? (
+          <Text size="sm" c="dimmed">
+            No assets yet — upload an image to get started.
+          </Text>
+        ) : (
+          <SimpleGrid cols={{ base: 2, sm: 3, md: 4 }}>
+            {assets.map((asset) => (
+              <AssetCard key={asset.id} asset={asset} onInsert={onInsert} onDelete={handleDelete} />
+            ))}
+          </SimpleGrid>
+        )}
+      </Stack>
+    </Card>
+  );
+}

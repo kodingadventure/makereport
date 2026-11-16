@@ -1,0 +1,12 @@
+$schema: "https://moonrepo.dev/schemas/workspace.json"
+
+projects:
+  example: "example"
+  example-frontend: "example/frontend"
+  example-e2e: "example/e2e"
+  frontend: "frontend"
+  root: "."
+
+vcs:
+  client: "git"
+  defaultBranch: "main"

@@ -1,0 +1,88 @@
+$schema: "https://moonrepo.dev/schemas/project.json"
+
+language: "go"
+
+dependsOn:
+  - "frontend"
+
+project:
+  name: "Goweasy"
+  description: "Embeddable report designer and rendering Go library with an embedded React UI"
+
+tasks:
+  dev:
+    command: 'echo "Development servers running. Press Ctrl+C to stop."'
+    deps:
+      - "frontend:dev"
+      - "example:dev-go"
+
+  build:
+    deps:
+      - "build-lib"
+      - "frontend:build-widget"
+    command: 'echo "Build complete"'
+
+  build-lib:
+    command: "go build -v . ./datasource/... ./internal/... ./fiberadapter/... ./tests/... ./cmd/..."
+    deps:
+      # go:embed reads frontend/build, which the widget build empties first.
+      - "frontend:build-widget"
+    options:
+      # A root-level project hashes only .moon/*, so moon's cache would hide Go changes.
+      cache: false
+
+  lint:
+    command: 'golangci-lint run ./...'
+    deps:
+      - "frontend:build-widget"
+    inputs:
+      - '**/*.go'
+      - '.golangci.yml'
+    options:
+      cache: false
+
+  format:
+    command: 'gofmt -w .'
+    options:
+      runInCI: false
+      cache: false
+
+  format-check:
+    command: 'test -z "$(gofmt -l .)"'
+    options:
+      cache: false
+
+  test:
+    command: "go test -race -cover . ./datasource/... ./internal/... ./fiberadapter/... ./tests/... ./cmd/..."
+    deps:
+      - "build-lib"
+    options:
+      cache: false
+
+  clean:
+    script: "rm -rf frontend/node_modules && go clean -testcache"
+    options:
+      runInCI: false
+
+  install-weasyprint:
+    command: "python3 -m pip install --upgrade \"weasyprint>=70.0\""
+    options:
+      runInCI: false
+
+  install:
+    script: "go mod download && npm install"
+    deps:
+      - "frontend:install"
+
+  release:
+    command: "bash scripts/release-tag.sh"
+    options:
+      cache: false
+      runInCI: false
+      interactive: true
+
+  vulncheck:
+    command: "go run golang.org/x/vuln/cmd/govulncheck@latest ./..."
+    options:
+      cache: false
+      runInCI: false

@@ -1,0 +1,69 @@
+import { ActionIcon, Box, Group, Stack, Text, Tooltip } from "@mantine/core";
+import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
+import type { ReactNode } from "react";
+
+interface CollapsiblePanelProps {
+  title: string;
+  side: "left" | "right";
+  collapsed: boolean;
+  onToggle: () => void;
+  width?: number;
+  children: ReactNode;
+}
+
+// left panel points its "expand" chevron rightward (toward center) and vice
+// versa, so the arrow always reads as "open toward the main content".
+const COLLAPSE_ICON = {
+  left: { expanded: IconChevronLeft, collapsed: IconChevronRight },
+  right: { expanded: IconChevronRight, collapsed: IconChevronLeft },
+};
+
+export default function CollapsiblePanel({
+  title,
+  side,
+  collapsed,
+  onToggle,
+  width = 300,
+  children,
+}: CollapsiblePanelProps) {
+  const icons = COLLAPSE_ICON[side];
+  const Icon = collapsed ? icons.collapsed : icons.expanded;
+  const tooltipPosition = side === "left" ? "right" : "left";
+
+  if (collapsed) {
+    return (
+      <Box
+        style={{
+          width: 40,
+          flexShrink: 0,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          paddingTop: 4,
+        }}
+      >
+        <Tooltip label={`Show ${title}`} position={tooltipPosition}>
+          <ActionIcon variant="default" onClick={onToggle} aria-label={`Show ${title}`}>
+            <Icon size={16} />
+          </ActionIcon>
+        </Tooltip>
+      </Box>
+    );
+  }
+
+  return (
+    <Box style={{ width, flexShrink: 0 }}>
+      <Group justify="space-between" mb="xs" px={4}>
+        <Text fw={600} size="sm" c="dimmed" tt="uppercase">
+          {title}
+        </Text>
+        <Tooltip label={`Hide ${title}`} position={tooltipPosition}>
+          <ActionIcon variant="subtle" onClick={onToggle} aria-label={`Hide ${title}`}>
+            <Icon size={16} />
+          </ActionIcon>
+        </Tooltip>
+      </Group>
+      <Stack gap="md">{children}</Stack>
+    </Box>
+  );
+}

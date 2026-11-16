@@ -1,0 +1,44 @@
+[
+  {
+    "id": 1,
+    "title": "Trail Running Backpack",
+    "category": "outdoor gear",
+    "price": 89.5,
+    "reviews": [
+      {"rating": 5, "reviewerName": "Maya Lestari", "comment": "Light, stable, and the hydration sleeve is a nice touch."},
+      {"rating": 4, "reviewerName": "Tomas Reyes", "comment": "Great fit on long runs, though the side pockets are a bit tight."},
+      {"rating": 4, "reviewerName": "Priya Nair", "comment": "Comfortable straps. Would like a rain cover included."}
+    ]
+  },
+  {
+    "id": 2,
+    "title": "Ceramic Pour-Over Set",
+    "category": "kitchen",
+    "price": 42,
+    "reviews": [
+      {"rating": 5, "reviewerName": "Oliver Grant", "comment": "Makes a clean, bright cup every morning."},
+      {"rating": 3, "reviewerName": "Dewi Anggraini", "comment": "Lovely design but the carafe chipped after a month."}
+    ]
+  },
+  {
+    "id": 3,
+    "title": "Mechanical Desk Lamp",
+    "category": "home office",
+    "price": 64.9,
+    "reviews": [
+      {"rating": 4, "reviewerName": "Sven Larsen", "comment": "Sturdy arm and a warm, even light."},
+      {"rating": 5, "reviewerName": "Aisha Rahman", "comment": "Dimmer works smoothly; it looks great on my desk."},
+      {"rating": 2, "reviewerName": "Chen Wei", "comment": "The clamp slips on thick desks."}
+    ]
+  },
+  {
+    "id": 4,
+    "title": "Merino Wool Socks (3-pack)",
+    "category": "apparel",
+    "price": 27,
+    "reviews": [
+      {"rating": 5, "reviewerName": "Lucia Moretti", "comment": "Warm without being bulky, and no itch."},
+      {"rating": 4, "reviewerName": "Budi Santoso", "comment": "Held up well through several washes."}
+    ]
+  }
+]

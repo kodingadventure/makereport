@@ -1,0 +1,48 @@
+# Go
+*.o
+*.a
+*.so
+/bin
+/dist
+
+# Frontend
+node_modules/
+frontend/dist/
+frontend/.env.local
+frontend/.env.*.local
+*.log
+
+# Example project
+example/data/
+example/frontend/node_modules/
+example/frontend/dist/
+example/e2e/.data/
+example/e2e/playwright-report/
+example/e2e/test-results/
+example/bin/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Moon
+.moon/cache
+.moon/docker
+
+# Test fixtures
+tmp/
+
+# Local notes and workspaces
+/.scratch/

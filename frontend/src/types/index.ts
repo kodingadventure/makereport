@@ -1,0 +1,146 @@
+// Domain types mirroring the Go API (models.go and
+// internal/renderer/models.go). Keep JSON field names in sync with the Go tags.
+
+export interface PageSettings {
+  size?: string; // A3 | A4 | A5 | Letter | Legal | Custom
+  orientation?: string; // portrait | landscape
+  margin?: string; // CSS shorthand, e.g. "20mm 15mm"
+  width?: string; // only for size=Custom
+  height?: string; // only for size=Custom
+}
+
+export interface DocumentFontSettings {
+  fontId?: string;
+  fontSize?: string;
+  fontWeight?: string;
+  fontStyle?: string;
+  textDecoration?: string;
+  color?: string;
+}
+
+export interface LayoutConfig {
+  page?: PageSettings;
+  font?: DocumentFontSettings;
+  // CSS margin shorthand setting the header/footer's margin as an absolute
+  // distance from the physical page edge (e.g. "0" is flush against the
+  // page edge, a value equal to the page margin reproduces the default).
+  // Empty/undefined means inherit the page margin.
+  headerMargin?: string;
+  footerMargin?: string;
+}
+
+export interface ReportConfig {
+  rawHTML?: string;
+  rawCSS?: string;
+  rawHeaderHTML?: string;
+  rawFooterHTML?: string;
+  layout: LayoutConfig;
+}
+
+export interface SchemaNode {
+  path: string;
+  type: string; // object | array | string | number | boolean | null
+  children?: SchemaNode[];
+}
+
+export interface Field {
+  name: string;
+  type: string;
+  label: string;
+}
+
+export interface DataSourceConfig {
+  type: string;
+  staticParams: Record<string, unknown>;
+}
+
+export interface Template {
+  id: string;
+  name: string;
+  description: string;
+  // Optional, human-chosen, stable identifier a consumer app can hardcode to
+  // always resolve this template. Empty string is valid and non-unique; a
+  // non-empty slug must be unique across all templates.
+  slug: string;
+  dataSource: DataSourceConfig;
+  config: ReportConfig;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateTemplateRequest {
+  name: string;
+  description: string;
+  slug?: string;
+  dataSource: DataSourceConfig;
+  config: ReportConfig;
+}
+
+export interface UpdateTemplateRequest {
+  name?: string;
+  description?: string;
+  slug?: string;
+  dataSource?: DataSourceConfig;
+  config?: ReportConfig;
+}
+
+export interface TestDataSourceResponse {
+  success: boolean;
+  sampleData: Record<string, unknown>[] | Record<string, unknown>;
+  schemaTree: SchemaNode[];
+  error?: string;
+}
+
+export interface RenderRequest {
+  config: ReportConfig;
+  data?: unknown;
+  dataSource?: DataSourceConfig;
+}
+
+export interface PreviewResponse {
+  html: string;
+  unresolvedFields?: string[];
+  blockedUrls?: string[];
+  error?: string;
+}
+
+export interface ValidateExpressionResponse {
+  valid: boolean;
+  error?: string;
+}
+
+export interface Asset {
+  id: string;
+  name: string;
+  mimeType: string;
+  size: number;
+  width?: number;
+  height?: number;
+}
+
+export interface Font {
+  id: string;
+  family: string;
+  regular?: string;
+  // CSS font-weight range (e.g. "100 900") when `regular` is a variable font
+  // file — lets font-weight:600 etc. use the font's own interpolated weight
+  // instead of a synthesized bold. Absent for a static face.
+  regularWeightRange?: string;
+  bold?: string;
+  italic?: string;
+  // Mirrors regularWeightRange for the italic face.
+  italicWeightRange?: string;
+  boldItalic?: string;
+}
+
+export function emptyConfig(): ReportConfig {
+  return {
+    rawHTML: "",
+    rawCSS: "",
+    rawHeaderHTML: "",
+    rawFooterHTML: "",
+    layout: {
+      page: { size: "A4", orientation: "portrait", margin: "20mm 15mm" },
+    },
+  };
+}

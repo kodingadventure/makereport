@@ -1,0 +1,301 @@
+import React, {
+  useEffect,
+  type CSSProperties,
+  type MouseEventHandler,
+  type ReactNode,
+} from "react";
+import ReactDOM from "react-dom/client";
+import {
+  MantineProvider,
+  localStorageColorSchemeManager,
+  useComputedColorScheme,
+  type ButtonProps,
+  type MantineColorScheme,
+  type MantineThemeOverride,
+  type TextProps,
+} from "@mantine/core";
+import App from "./app.tsx";
+import "@mantine/core/styles.css";
+import "./app.css";
+import type { Template } from "./types";
+import { GoweasyAPI, apiBaseURLFor, type AuthHeaderProvider } from "./api/client";
+import { ApiContext } from "./api/api-context";
+
+const TAG_NAME = "goweasy-designer";
+const SCOPE_ATTR = "data-goweasy-designer";
+// Isolated from the host app's own `mantine-color-scheme-value` key — this
+// widget's scheme is meant to be driven entirely by the `colorScheme`
+// property (see below), not restored from a stale prior preference.
+const colorSchemeManager = localStorageColorSchemeManager({ key: "goweasy-designer-color-scheme" });
+
+type Part = "root" | "header" | "editorArea";
+
+/**
+ * The widget's Mantine Portal target (`#portalEl`, see ADR 0009) lives
+ * outside `#mountEl`'s subtree — appended straight to `document.body` — so
+ * it never inherits the `data-mantine-color-scheme` attribute `MantineProvider`
+ * writes onto `#mountEl` via `getRootElement`. Without this, portal content
+ * (Modal/Select dropdown/Tooltip/Menu) would resolve its dark/light CSS
+ * variables against whatever scheme happened to be there before (or none),
+ * independently of the rest of the widget. Mirrors the resolved scheme onto
+ * the portal element every time it changes.
+ */
+function PortalColorSchemeSync({ portalEl }: { portalEl: HTMLElement | null }) {
+  const computedColorScheme = useComputedColorScheme("light", { getInitialValueInEffect: false });
+  useEffect(() => {
+    portalEl?.setAttribute("data-mantine-color-scheme", computedColorScheme);
+  }, [computedColorScheme, portalEl]);
+  return null;
+}
+
+class GoweasyDesignerElement extends HTMLElement {
+  static observedAttributes = ["template-id", "base-path"];
+  #root: ReactDOM.Root | null = null;
+  #mountEl: HTMLDivElement | null = null;
+  #portalEl: HTMLDivElement | null = null;
+  #portalTargetEl: HTMLDivElement | null = null;
+  #authHeaderProvider: AuthHeaderProvider | null = null;
+  // This instance's own API client — created on first render so it can read
+  // the `base-path` attribute, and dropped when that attribute changes.
+  #api: GoweasyAPI | null = null;
+  #theme: MantineThemeOverride | null = null;
+  #colorScheme: MantineColorScheme | null = null;
+  #headerTitle: string | null | (TextProps & { children?: ReactNode }) | undefined;
+  #icon: ReactNode | null | undefined;
+  #newReportButton:
+    false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> }) | undefined;
+  #styles: Partial<Record<Part, CSSProperties>> | null | undefined;
+  #classNames: Partial<Record<Part, string>> | null | undefined;
+
+  get authHeaderProvider(): AuthHeaderProvider | null {
+    return this.#authHeaderProvider;
+  }
+
+  // Deliberately a property, not an HTML attribute — attributes are
+  // string-only, and the provider must be a live function reference. Scoped
+  // to this element's own API client, so several designers on one page can
+  // authenticate independently.
+  set authHeaderProvider(fn: AuthHeaderProvider | null) {
+    this.#authHeaderProvider = fn;
+    this.#api?.setAuthHeaderProvider(fn);
+  }
+
+  get theme(): MantineThemeOverride | null {
+    return this.#theme;
+  }
+
+  // Deliberately a property, not an HTML attribute — a theme override is a
+  // rich object, not a string. Triggers a re-render like
+  // `attributeChangedCallback` does for `template-id`.
+  set theme(value: MantineThemeOverride | null) {
+    this.#theme = value;
+    if (this.#root) this.#render();
+  }
+
+  get colorScheme(): MantineColorScheme | null {
+    return this.#colorScheme;
+  }
+
+  // Deliberately a property, not an HTML attribute, for the same reason as
+  // `theme`. Not inferred from the host page — the widget mounts its own
+  // separate React root (see class doc comment), so it has no way to read
+  // the host's `MantineProvider` state via context. Pass your host app's
+  // current color scheme here (e.g. from `useMantineColorScheme()`) to keep
+  // the widget in sync; omit for the widget's own default (`"light"`).
+  set colorScheme(value: MantineColorScheme | null) {
+    this.#colorScheme = value;
+    if (this.#root) this.#render();
+  }
+
+  // Named `headerTitle`, not `title` — `title` is a native `HTMLElement`
+  // property (tooltip text, typed `string`) that a `string | null |
+  // undefined` accessor can't override without breaking the base type.
+  get headerTitle(): string | null | (TextProps & { children?: ReactNode }) | undefined {
+    return this.#headerTitle;
+  }
+
+  set headerTitle(value: string | null | (TextProps & { children?: ReactNode }) | undefined) {
+    this.#headerTitle = value;
+    if (this.#root) this.#render();
+  }
+
+  get icon(): ReactNode | null | undefined {
+    return this.#icon;
+  }
+
+  set icon(value: ReactNode | null | undefined) {
+    this.#icon = value;
+    if (this.#root) this.#render();
+  }
+
+  get newReportButton():
+    false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> }) | undefined {
+    return this.#newReportButton;
+  }
+
+  set newReportButton(
+    value: false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> }) | undefined,
+  ) {
+    this.#newReportButton = value;
+    if (this.#root) this.#render();
+  }
+
+  get styles(): Partial<Record<Part, CSSProperties>> | null | undefined {
+    return this.#styles;
+  }
+
+  set styles(value: Partial<Record<Part, CSSProperties>> | null | undefined) {
+    this.#styles = value;
+    if (this.#root) this.#render();
+  }
+
+  get classNames(): Partial<Record<Part, string>> | null | undefined {
+    return this.#classNames;
+  }
+
+  set classNames(value: Partial<Record<Part, string>> | null | undefined) {
+    this.#classNames = value;
+    if (this.#root) this.#render();
+  }
+
+  connectedCallback() {
+    if (this.#root) return; // re-insertion after a disconnect; ignore
+
+    // Custom elements default to `display: inline`, which ignores the
+    // `height` a consumer sets via the `style` prop (see GoWeasyDesigner's
+    // `style` prop) — silently collapsing this element to its content size
+    // instead of the box the consumer asked for. Default to block only when
+    // the consumer hasn't already picked a display themselves.
+    if (!this.style.display) this.style.display = "block";
+
+    const mountEl = document.createElement("div");
+    mountEl.setAttribute(SCOPE_ATTR, "");
+    mountEl.style.height = "100%";
+    this.appendChild(mountEl);
+    this.#mountEl = mountEl;
+
+    // Shared portal target for every Mantine Portal in this instance
+    // (Modal/Popover/Select dropdown/Tooltip/Menu) — see
+    // docs/adr/0009-designer-light-dom-custom-element.md.
+    this.#portalEl = document.createElement("div");
+    this.#portalEl.setAttribute(SCOPE_ATTR, "");
+    // The vite.widget.config.ts postcss step rewrites `html, body, #root`
+    // rules (e.g. app.css's dev-mode `min-height: 100%` reset) onto
+    // `[data-goweasy-designer]` so they still reach this portal too (see
+    // ADR 0009) — but that means any such reset also lands on this
+    // element itself, giving it real box height in the *host* document's
+    // normal flow even though it renders nothing but position:fixed/absolute
+    // overlays. Pin it to a zero-footprint, out-of-flow box so no current or
+    // future scoped reset can make it occupy layout space.
+    this.#portalEl.style.position = "fixed";
+    this.#portalEl.style.inset = "0";
+    this.#portalEl.style.width = "0";
+    this.#portalEl.style.height = "0";
+    this.#portalEl.style.minHeight = "0";
+    this.#portalEl.style.overflow = "visible";
+    // Mantine's popover/tooltip backgrounds are keyed on
+    // `:where([data-mantine-color-scheme=…]) .m_xxx`, which the postcss step
+    // prefixes into `[data-goweasy-designer] :where([…]) .m_xxx` — i.e. the
+    // scheme element must be a *descendant* of a scope element. So the Portal
+    // target is an inner element (scope + scheme), nested in the outer one
+    // (scope only); with both attributes on one element, the rule never
+    // matched and dropdowns/tooltips rendered transparent.
+    this.#portalTargetEl = document.createElement("div");
+    this.#portalTargetEl.setAttribute(SCOPE_ATTR, "");
+    this.#portalEl.appendChild(this.#portalTargetEl);
+    document.body.appendChild(this.#portalEl);
+
+    this.#root = ReactDOM.createRoot(mountEl);
+    this.#render();
+  }
+
+  disconnectedCallback() {
+    this.#root?.unmount();
+    this.#root = null;
+    this.#mountEl = null;
+    this.#portalEl?.remove();
+    this.#portalEl = null;
+    this.#portalTargetEl = null;
+  }
+
+  attributeChangedCallback(name: string) {
+    if (name === "base-path") this.#api = null;
+    this.#render();
+  }
+
+  // The API client for this instance. `base-path` (the exact path the Go
+  // side passed to SetBasePath) overrides the page-wide default injected as
+  // `window.__GOWEASY_BASE_PATH__`, so one page can host designers for
+  // different backends.
+  #getApi(): GoweasyAPI {
+    if (!this.#api) {
+      const basePath = this.getAttribute("base-path");
+      this.#api = new GoweasyAPI(basePath === null ? undefined : apiBaseURLFor(basePath));
+      this.#api.setAuthHeaderProvider(this.#authHeaderProvider);
+    }
+    return this.#api;
+  }
+
+  #handleSave = (template: Template) => {
+    this.dispatchEvent(
+      new CustomEvent("goweasy:save", { detail: template, bubbles: true, composed: true }),
+    );
+  };
+
+  #render() {
+    if (!this.#root || !this.#portalTargetEl) return;
+    const templateId = this.getAttribute("template-id");
+    const basePath = this.getAttribute("base-path");
+    const api = this.#getApi();
+    // The Portal override must always win over `this.#theme` regardless of
+    // what the consumer's theme sets for `components.Portal` — it's what
+    // makes the CSS attribute-scoping mechanism (SCOPE_ATTR) work.
+    const theme: MantineThemeOverride = {
+      ...this.#theme,
+      components: {
+        ...this.#theme?.components,
+        Portal: { defaultProps: { target: this.#portalTargetEl } },
+      },
+    };
+    const forcedColorScheme =
+      this.#colorScheme === "light" || this.#colorScheme === "dark" ? this.#colorScheme : undefined;
+    // key forces a full App remount when template-id or base-path changes
+    // post-mount (e.g. a consumer swaps which template a mounted widget points
+    // at, or which backend).
+    this.#root.render(
+      <React.StrictMode>
+        <MantineProvider
+          theme={theme}
+          // Scoped to this widget instance instead of the Mantine defaults
+          // (`document.documentElement` / `:root`), which would otherwise
+          // fight the host app's own top-level `MantineProvider` for the
+          // same `<html>` attribute and leak this widget's CSS variables
+          // onto the host page globally via a `:root { ... }` style block.
+          getRootElement={() => this.#mountEl ?? document.body}
+          cssVariablesSelector={`[${SCOPE_ATTR}]`}
+          colorSchemeManager={colorSchemeManager}
+          defaultColorScheme={this.#colorScheme === "auto" ? "auto" : "light"}
+          forceColorScheme={forcedColorScheme}
+        >
+          <PortalColorSchemeSync portalEl={this.#portalTargetEl} />
+          <ApiContext.Provider value={api}>
+            <App
+              key={`${basePath ?? ""}|${templateId ?? "list"}`}
+              templateId={templateId}
+              onSave={this.#handleSave}
+              title={this.#headerTitle}
+              icon={this.#icon}
+              newReportButton={this.#newReportButton}
+              styles={this.#styles}
+              classNames={this.#classNames}
+            />
+          </ApiContext.Provider>
+        </MantineProvider>
+      </React.StrictMode>,
+    );
+  }
+}
+
+if (!customElements.get(TAG_NAME)) {
+  customElements.define(TAG_NAME, GoweasyDesignerElement);
+}

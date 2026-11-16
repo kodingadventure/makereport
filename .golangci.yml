@@ -1,0 +1,33 @@
+version: "2"
+
+run:
+  # moon lints the root and example modules in parallel; queue instead of failing.
+  allow-serial-runners: true
+
+linters:
+  enable:
+    - govet
+    - errcheck
+    - unused
+    - ineffassign
+    - staticcheck
+    - funlen
+    - lll
+  settings:
+    funlen:
+      lines: 60
+      statements: 40
+    lll:
+      line-length: 120
+  exclusions:
+    paths:
+      - frontend/node_modules
+    rules:
+      - text: "QF1012:"
+        linters:
+          - staticcheck
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

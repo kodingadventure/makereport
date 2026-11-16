@@ -1,0 +1,145 @@
+package datasource_test
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/kodingadventure/goweasy/datasource"
+)
+
+type testRow struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type testDetail struct {
+	testRow
+	Extra string `json:"extra"`
+}
+
+func TestNew_Fetch_SliceOfStructs(t *testing.T) {
+	ds := datasource.New(func(_ context.Context, _ map[string]interface{}) ([]testRow, error) {
+		return []testRow{
+			{ID: "1", Name: "Alice"},
+			{ID: "2", Name: "Bob"},
+		}, nil
+	})
+
+	result, err := ds.Fetch(context.Background(), nil)
+	assert.NoError(t, err)
+
+	rows, ok := result.([]map[string]interface{})
+	assert.True(t, ok, "expected []map[string]interface{}, got %T", result)
+	assert.Len(t, rows, 2)
+	assert.Equal(t, "1", rows[0]["id"])
+	assert.Equal(t, "Alice", rows[0]["name"])
+	assert.Equal(t, "2", rows[1]["id"])
+	assert.Equal(t, "Bob", rows[1]["name"])
+}
+
+func TestNew_Fetch_SingleStruct(t *testing.T) {
+	ds := datasource.New(func(_ context.Context, _ map[string]interface{}) (testRow, error) {
+		return testRow{ID: "42", Name: "Widget"}, nil
+	})
+
+	result, err := ds.Fetch(context.Background(), nil)
+	assert.NoError(t, err)
+
+	obj, ok := result.(map[string]interface{})
+	assert.True(t, ok, "expected map[string]interface{}, got %T", result)
+	assert.Equal(t, "42", obj["id"])
+	assert.Equal(t, "Widget", obj["name"])
+}
+
+func TestNew_Fetch_ErrorPropagatedUnchanged(t *testing.T) {
+	sentinel := errors.New("fetch boom")
+	ds := datasource.New(func(_ context.Context, _ map[string]interface{}) ([]testRow, error) {
+		return nil, sentinel
+	})
+
+	result, err := ds.Fetch(context.Background(), nil)
+	assert.Nil(t, result)
+	assert.True(t, errors.Is(err, sentinel), "expected sentinel error, got %v", err)
+}
+
+func TestNew_Fetch_UnsupportedShape(t *testing.T) {
+	tests := []struct {
+		name string
+		run  func(t *testing.T)
+	}{
+		{
+			name: "slice of non-objects",
+			run: func(t *testing.T) {
+				ds := datasource.New(func(_ context.Context, _ map[string]interface{}) ([]int, error) {
+					return []int{1, 2, 3}, nil
+				})
+				result, err := ds.Fetch(context.Background(), nil)
+				assert.Nil(t, result)
+				assert.ErrorContains(t, err, "row 0")
+				assert.ErrorContains(t, err, "float64")
+			},
+		},
+		{
+			name: "bare scalar",
+			run: func(t *testing.T) {
+				ds := datasource.New(func(_ context.Context, _ map[string]interface{}) (string, error) {
+					return "not an object", nil
+				})
+				result, err := ds.Fetch(context.Background(), nil)
+				assert.Nil(t, result)
+				assert.ErrorContains(t, err, "string")
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.run)
+	}
+}
+
+func TestNew_TestConnection_DefaultsToNoOp(t *testing.T) {
+	ds := datasource.New(func(_ context.Context, _ map[string]interface{}) ([]testRow, error) {
+		return nil, nil
+	})
+
+	assert.NoError(t, ds.TestConnection(context.Background()))
+}
+
+func TestNew_TestConnection_WithOptionError(t *testing.T) {
+	sentinel := errors.New("connection boom")
+	ds := datasource.New(
+		func(_ context.Context, _ map[string]interface{}) ([]testRow, error) { return nil, nil },
+		datasource.WithTestConnection(func(_ context.Context) error { return sentinel }),
+	)
+
+	assert.True(t, errors.Is(ds.TestConnection(context.Background()), sentinel))
+}
+
+func TestNew_TestConnection_WithOptionSuccess(t *testing.T) {
+	ds := datasource.New(
+		func(_ context.Context, _ map[string]interface{}) ([]testRow, error) { return nil, nil },
+		datasource.WithTestConnection(func(_ context.Context) error { return nil }),
+	)
+
+	assert.NoError(t, ds.TestConnection(context.Background()))
+}
+
+func TestNew_Fetch_EmbeddedStructFieldPromotion(t *testing.T) {
+	ds := datasource.New(func(_ context.Context, _ map[string]interface{}) (testDetail, error) {
+		return testDetail{
+			testRow: testRow{ID: "7", Name: "Gadget"},
+			Extra:   "bonus",
+		}, nil
+	})
+
+	result, err := ds.Fetch(context.Background(), nil)
+	assert.NoError(t, err)
+
+	obj, ok := result.(map[string]interface{})
+	assert.True(t, ok, "expected map[string]interface{}, got %T", result)
+	assert.Equal(t, "7", obj["id"])
+	assert.Equal(t, "Gadget", obj["name"])
+	assert.Equal(t, "bonus", obj["extra"])
+}

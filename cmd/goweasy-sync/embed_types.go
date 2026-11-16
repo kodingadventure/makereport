@@ -1,0 +1,101 @@
+package main
+
+import (
+	"bytes"
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+
+	designerembed "github.com/kodingadventure/goweasy/frontend/embed"
+)
+
+// contractFiles maps each embed-contract filename to its embedded content.
+var contractFiles = map[string][]byte{
+	"goweasy-designer.tsx":           designerembed.DesignerComponent,
+	"goweasy-designer-elements.d.ts": designerembed.DesignerTypes,
+}
+
+func runEmbedTypes(args []string) error {
+	fs := flag.NewFlagSet("embed-types", flag.ContinueOnError)
+	out := fs.String("out", "", "destination directory")
+	check := fs.Bool("check", false, "verify without writing; exit non-zero on drift")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *out == "" {
+		return fmt.Errorf("embed-types: --out is required")
+	}
+
+	if *check {
+		drifted, err := checkContractFiles(*out)
+		if err != nil {
+			return err
+		}
+		if len(drifted) > 0 {
+			for _, name := range drifted {
+				fmt.Printf("drift: %s\n", filepath.Join(*out, name))
+			}
+			return fmt.Errorf("embed-types: %d file(s) out of date; run without --check to sync", len(drifted))
+		}
+		fmt.Println("embed-types: up to date")
+		return nil
+	}
+
+	written, err := writeContractFiles(*out)
+	if err != nil {
+		return err
+	}
+	for _, path := range written {
+		fmt.Printf("wrote %s\n", path)
+	}
+	return nil
+}
+
+// writeContractFiles writes every embed-contract file into outDir,
+// overwriting whatever is already there.
+func writeContractFiles(outDir string) ([]string, error) {
+	if err := os.MkdirAll(outDir, 0o755); err != nil {
+		return nil, fmt.Errorf("embed-types: %w", err)
+	}
+	names := contractFileNames()
+	written := make([]string, 0, len(names))
+	for _, name := range names {
+		path := filepath.Join(outDir, name)
+		if err := os.WriteFile(path, contractFiles[name], 0o644); err != nil {
+			return nil, fmt.Errorf("embed-types: writing %s: %w", path, err)
+		}
+		written = append(written, path)
+	}
+	return written, nil
+}
+
+// checkContractFiles reports which embed-contract filenames are missing
+// from outDir or differ from the embedded source, without writing.
+func checkContractFiles(outDir string) ([]string, error) {
+	var drifted []string
+	for _, name := range contractFileNames() {
+		current, err := os.ReadFile(filepath.Join(outDir, name))
+		if err != nil {
+			if os.IsNotExist(err) {
+				drifted = append(drifted, name)
+				continue
+			}
+			return nil, fmt.Errorf("embed-types: reading %s: %w", filepath.Join(outDir, name), err)
+		}
+		if !bytes.Equal(current, contractFiles[name]) {
+			drifted = append(drifted, name)
+		}
+	}
+	return drifted, nil
+}
+
+func contractFileNames() []string {
+	names := make([]string, 0, len(contractFiles))
+	for name := range contractFiles {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}

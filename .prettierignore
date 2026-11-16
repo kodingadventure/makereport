@@ -1,0 +1,17 @@
+node_modules/
+dist/
+frontend/dist/
+frontend/build/
+.moon/cache/
+.moon/docker/
+*.go
+*.mod
+*.sum
+go.work
+go.work.sum
+.fallow/
+.scratch/
+.gitignore
+.git/
+.claude/**/*
+skills-lock.json

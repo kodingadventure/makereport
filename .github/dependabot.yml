@@ -1,0 +1,39 @@
+version: 2
+
+updates:
+  - package-ecosystem: gomod
+    directories:
+      - "/"
+      - "/example"
+    schedule:
+      interval: weekly
+    groups:
+      go:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directories:
+      - "/"
+      - "/frontend"
+      - "/example/frontend"
+      - "/example/e2e"
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns: ["*"]
+    ignore:
+      # Node is pinned to 24 in .moon/toolchains.yml; keep the types in step.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  # The WeasyPrint version CI tests against. Bumps run the PDF tests before merge.
+  - package-ecosystem: pip
+    directory: "/tests"
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly

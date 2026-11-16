@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript"],
+  "env": {
+    "browser": true,
+    "es2020": true
+  },
+  "categories": {
+    "correctness": "error"
+  },
+  "jsPlugins": ["oxlint-plugin-complexity"],
+  "rules": {
+    "no-console": "warn",
+    "@typescript-eslint/no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }],
+    "max-lines": ["warn", { "max": 250, "skipBlankLines": true, "skipComments": true }],
+    "max-lines-per-function": [
+      "warn",
+      { "max": 120, "skipBlankLines": true, "skipComments": true }
+    ],
+    "complexity/complexity": ["warn", { "cyclomatic": 20, "cognitive": 15 }],
+    "react/react-in-jsx-scope": "off"
+  },
+  "ignorePatterns": ["dist/**", "build/**"]
+}

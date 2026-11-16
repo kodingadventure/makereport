@@ -1,0 +1,64 @@
+$schema: "https://moonrepo.dev/schemas/project.json"
+
+language: "go"
+
+project:
+  name: "Example"
+  description: "Advanced POC showcasing GoWeasy in a realistic invoicing app"
+
+tasks:
+  dev:
+    command: 'echo "Development servers running. Press Ctrl+C to stop."'
+    deps:
+      - "frontend:build-widget"
+      - "example-frontend:dev"
+      - "dev-go"
+    options:
+        cache: false
+
+  dev-go:
+    command: "go run ."
+    options:
+      persistent: true
+
+  build:
+    script: "go build -o bin/example . && go build -o bin/seed ./cmd/seed"
+    deps:
+      - "frontend:build-widget"
+    options:
+        cache: false
+
+  lint:
+    command: "golangci-lint run ./..."
+    deps:
+      - "example-frontend:lint"
+      - "frontend:build-widget"
+    inputs:
+      - "**/*.go"
+    options:
+      cache: false
+
+  test:
+    command: "go test -race -cover ./..."
+    deps:
+      - "frontend:build-widget"
+    options:
+      cache: false
+
+  reset:
+    command: "go run ./cmd/reset"
+    options:
+      cache: false
+      runInCI: false
+
+  seed:
+    command: "go run ./cmd/seed"
+    options:
+      cache: false
+      runInCI: false
+
+  sync-designer-types:
+    command: "go run github.com/kodingadventure/goweasy/cmd/goweasy-sync embed-types --out frontend/src/embed"
+    options:
+      cache: false
+      runInCI: false
