@@ -1,0 +1,81 @@
+# Designer tour
+
+This page answers one question: what is each screen of the designer for?
+
+The screenshots come from the example app that ships in the goweasy repository. Your data sources and templates will differ.
+
+## Report list
+
+The first screen lists saved reports with their name, description, data source and creation date. The pencil opens a report in the editor and the trash can deletes it. `New Report`, at the top right, starts a new one.
+
+![The report list with a table of saved reports, each row showing a name, a description, a data source badge, a date and edit and delete buttons.](./assets/report-list.png)
+
+An empty list shows `Create your first report` instead.
+
+## New report
+
+The new report form asks for four things.
+
+- **Report Name** is required.
+- **Description** is optional.
+- **Slug** is a stable identifier. Your own code can call a report by its slug, so it keeps working if you rename the report. See [Templates & Handlebars](./templates.md#print-a-saved-report-from-code). It fills in from the name until you edit it yourself, and it must be unique.
+- **Data Source** is one of the sources you registered with `RegisterDataSource`. It is optional; without one the template has no data.
+
+When you pick a data source, the form lists its fields with their types. goweasy reads them from a sample fetch, so you do not declare fields anywhere.
+
+![The new report form with the name Monthly orders, the slug monthly-orders and the orders data source selected, with its fields listed below.](./assets/create-report-wizard.png)
+
+`Create — Open Designer` saves the report and opens the editor. `Back` leaves without saving.
+
+## The editor
+
+The editor header has `Back`, `Preview`, `Download PDF` and `Save Report`. The left panel holds REPORT SETTINGS (the same name, description, slug and data source) and PAGE SETTINGS (page size, orientation and margins). The right panel, AVAILABLE FIELDS, lists the fields of the data source as ready-to-use `{{field}}` tags with their types. The tabs in the middle hold the template itself.
+
+### HTML Template
+
+The `HTML Template` tab is where you write the report as HTML with Handlebars tags. Typing `{{` offers the fields of your data source, block snippets such as `each` and `if`, helpers, and your uploaded images. The `Format` button tidies the HTML and `Help` explains the editor.
+
+![The HTML Template tab with an invoice written as HTML with Handlebars tags, next to the report settings on the left and the available fields on the right.](./assets/editor-html.png)
+
+There is no separate "computed field" feature. A computed value is a Handlebars expression in the template, such as `{{multiply qty price}}`. See [Templates & Handlebars](./templates.md).
+
+Extra CSS for the report goes in the same tab.
+
+### Header & Footer
+
+The `Header & Footer` tab holds one template for the top of every page and one for the bottom. They are Handlebars too. The page number and the page count are available as `{{page}}` and `{{totalPages}}`. Each has an optional margin override.
+
+![The Header and Footer tab with a header template, a footer template that prints the page number, and a margin override note for each.](./assets/editor-header-footer.png)
+
+### Assets
+
+The `Assets` tab lists the images you can use in templates. `Upload image` adds one, and you choose its asset ID. `Insert` adds an `<img>` tag for it at the end of your template. See [Fonts & images](./fonts-and-images.md).
+
+![The Assets tab showing one image with its ID, its size, an Insert button and a delete button, and an Upload image button.](./assets/assets-panel.png)
+
+### Fonts
+
+The `Fonts` tab lists the font families your server has registered and which faces each one has. It is read-only: fonts come from a folder on the server, and `Refresh` rescans it. See [Fonts & images](./fonts-and-images.md).
+
+![The Fonts tab listing three font families with their faces, and a Refresh button.](./assets/fonts-panel.png)
+
+### Preview
+
+`Preview` renders the template with live data and shows the page in the `Preview` tab. Opening the tab renders it too, so it is never stale.
+
+![The Preview tab showing a rendered invoice.](./assets/preview.png)
+
+The preview can show up to two warnings above the page.
+
+- **Some fields resolved to nothing** lists tags that have no matching data, which is usually a typo. In the screenshot below, `cusotmer` is one.
+- **Some images, fonts or stylesheets were blocked** lists URLs that goweasy refused to load because their host is not allowed. See [Security](./security.md#outside-urls-are-blocked).
+
+![The Preview tab with two yellow warnings, one for a misspelled field and one for a blocked image URL, above a rendered invoice with a broken logo.](./assets/preview-warnings.png)
+
+### Download PDF
+
+`Download PDF` renders the same page through WeasyPrint and downloads it as `<report name>.pdf`. If it fails, see the [FAQ](./faq.md).
+
+`Save Report` stores your changes. Preview and PDF use what is on screen, saved or not.
+
+Next: [Templates & Handlebars](./templates.md)

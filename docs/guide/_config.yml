@@ -1,0 +1,17 @@
+title: goweasy guide
+description: How to embed the goweasy report designer in a Go app and render reports to PDF.
+lang: en
+theme: minima
+repo_url: https://github.com/kodingadventure/goweasy
+
+header_pages:
+  - quick-start.md
+  - designer-tour.md
+  - security.md
+  - faq.md
+
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default

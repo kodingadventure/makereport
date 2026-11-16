@@ -1,0 +1,66 @@
+# Templates & Handlebars
+
+This page answers one question: how do you turn the rows of a data source into a report page?
+
+A template is HTML with [Handlebars](https://handlebarsjs.com/) tags in it. goweasy runs it against the data your data source returns and gets back an HTML page, which it shows in the preview or hands to WeasyPrint for a PDF.
+
+## What the template sees
+
+The shape of what your data source returns decides how you reach it.
+
+- A list of rows (a slice of structs or maps) shows up as `rows`. Loop over it with `{{#each rows}}`.
+- A single object (one struct or map) shows up at the top level. Use its fields directly, such as `{{companyName}}`.
+
+Anything else is rejected with an error that names the Go type. [Data shape](../../README.md#data-shape) has the details, including the loop variables `{{@index}}`, `{{@first}}` and `{{@last}}`.
+
+## A table
+
+```handlebars
+<table>
+  <thead>
+    <tr><th>Order</th><th>Customer</th><th>Amount</th></tr>
+  </thead>
+  <tbody>
+    {{#each rows}}
+      <tr>
+        <td>{{id}}</td>
+        <td>{{customer}}</td>
+        <td>{{formatNumber amount decimals=2}}</td>
+      </tr>
+    {{/each}}
+  </tbody>
+</table>
+```
+
+Inside `{{#each rows}}` a bare name is a field of the current row. Nested fields use a dot, such as `{{customer.name}}`.
+
+## Helpers
+
+Helpers change a value before it is printed. A few you will reach for first:
+
+- `{{uppercase customer}}` upper-cases text.
+- `{{formatNumber amount decimals=2}}` formats a number.
+- `{{formatDate date "DD/MM/YYYY"}}` formats a date.
+- `{{sum rows field="amount"}}` adds up one field across a list.
+
+This is also how you compute a value: put the expression in the template. For all helpers, and how to add your own, see [Handlebars authoring reference](../../README.md#handlebars-authoring-reference).
+
+## Headers, footers and page breaks
+
+Every page can carry a header and a footer. Set them on the `Header & Footer` tab; see the [Designer tour](./designer-tour.md#header--footer). For how their margins work, see [Header/footer margin](../../README.md#headerfooter-margin).
+
+To control where pages break, add one of the shipped CSS classes to an element: `page-break-before`, `page-break` or `avoid-break`. See [Page break controls](../../README.md#page-break-controls).
+
+## Print a saved report from code
+
+Every saved report has a slug (see the [Designer tour](./designer-tour.md#new-report)). Your code can render it by slug, without knowing its internal ID. With the base path from the [Quick start](./quick-start.md), the request looks like this:
+
+```sh
+curl -X POST -o report.pdf \
+  -H 'Content-Type: application/json' -d '{}' \
+  http://localhost:3000/designer/api/render/pdf-by-slug/monthly-orders
+```
+
+The request body must be JSON; `{}` renders the report from its saved data source. By default a caller may also send its own data in the request body. The by-slug routes and the option that turns this off are described in [REST API](../../README.md#rest-api) and [Security](./security.md#official-documents). Programs that render without HTTP can call `RenderHTML` and `RenderPDF` on the `Goweasy` value; see [Programmatic usage](../../README.md#programmatic-usage).
+
+Next: [Fonts & images](./fonts-and-images.md)
