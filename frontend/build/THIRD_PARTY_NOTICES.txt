@@ -598,7 +598,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ========================================================================
-@mantine/core@9.7.4 (MIT)
+@mantine/core@9.8.0 (MIT)
 ========================================================================
 
 MIT License
@@ -624,7 +624,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ========================================================================
-@mantine/hooks@9.7.4 (MIT)
+@mantine/hooks@9.8.0 (MIT)
 ========================================================================
 
 MIT License
@@ -676,7 +676,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ========================================================================
-@tabler/icons-react@3.50.0 (MIT)
+@tabler/icons-react@3.51.0 (MIT)
 ========================================================================
 
 MIT License
@@ -714,7 +714,7 @@ SOFTWARE.
 (no license file shipped; package.json declares MIT. Author: kenny wong.)
 
 ========================================================================
-axios@1.21.0 (MIT)
+axios@1.21.1 (MIT)
 ========================================================================
 
 # Copyright (c) 2014-present Matt Zabriskie & Collaborators
@@ -790,7 +790,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ========================================================================
-prettier@3.9.10 (MIT)
+prettier@3.10.1 (MIT)
 ========================================================================
 
 Copyright © James Long and contributors
