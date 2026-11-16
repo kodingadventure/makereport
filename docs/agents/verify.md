@@ -26,6 +26,8 @@ Run only the stacks a change touches. Always through `moon run`.
 
 `moon run example-e2e:test` — Playwright against the example app. Run it when the change touches the widget/embed, the `example/` UI, or the PDF/preview path. It is not part of `moon ci`.
 
+`moon run example-e2e:screenshots` — regenerates the guide screenshots in `docs/guide/assets/`. Run it when the designer UI changes; not a gate, not in CI.
+
 ## Tool versions
 
 Node, Go and golangci-lint versions are pinned in `.moon/toolchains.yml`; moon installs them. Do not install or bump them by hand. The minimum Go version for library users is set by `go.mod`.

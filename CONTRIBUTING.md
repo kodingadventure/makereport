@@ -43,6 +43,13 @@ separate step.
 PDF tests skip when WeasyPrint is missing. CI sets
 `GOWEASY_REQUIRE_WEASYPRINT=1`, which turns that skip into a failure.
 
+## User guide
+
+The user guide is in [`docs/guide/`](docs/guide/README.md), written as plain
+Markdown that renders the same on GitHub and Jekyll. Screenshots are regenerated
+with `moon run example-e2e:screenshots` when the designer UI changes; commit the
+updated PNGs in `docs/guide/assets/`. This task is not run in CI.
+
 ## Before you open a pull request
 
 - **Rebuild the widget if you changed `frontend/`.** `frontend/build/widget.js`

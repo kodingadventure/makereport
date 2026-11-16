@@ -31,6 +31,8 @@ chi, Gin, and Echo.
 
 > goweasy is pre-1.0: minor releases may contain breaking changes.
 
+New here? Follow the [guide](./docs/guide/README.md): a quick start in an empty Go project, a tour of the designer, and an FAQ.
+
 ## Mounting on your server
 
 `gw.Handler()` returns an `http.Handler` that serves the API at `<base>/api/*`

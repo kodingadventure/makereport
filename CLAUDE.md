@@ -46,15 +46,16 @@ Raw mode rendering uses a shared CSS + document wrapper pipeline:
 
 **Always use `moon run` for everything.** Don't use bare `go` or `npm` commands.
 
-| Task           | Command                                               |
-| -------------- | ----------------------------------------------------- |
-| Build all      | `moon run root:build`                                 |
-| Test all       | `moon run root:test` + `moon run frontend:test`       |
-| Lint Go        | `moon run root:lint`                                  |
-| Lint frontend  | `moon run frontend:lint`                              |
-| Build frontend | `moon run frontend:build-widget`                      |
-| Browser test   | `moon run example-e2e:test`                           |
-| Install deps   | `moon run root:install` + `moon run frontend:install` |
+| Task              | Command                                               |
+| ----------------- | ----------------------------------------------------- |
+| Build all         | `moon run root:build`                                 |
+| Test all          | `moon run root:test` + `moon run frontend:test`       |
+| Lint Go           | `moon run root:lint`                                  |
+| Lint frontend     | `moon run frontend:lint`                              |
+| Build frontend    | `moon run frontend:build-widget`                      |
+| Browser test      | `moon run example-e2e:test`                           |
+| Guide screenshots | `moon run example-e2e:screenshots`                    |
+| Install deps      | `moon run root:install` + `moon run frontend:install` |
 
 Before creating or modifying code, run `check-style` skill to understand coding conventions.
 
