@@ -8,5 +8,5 @@
     "types": ["node"],
     "skipLibCheck": true
   },
-  "include": ["playwright.config.ts", "tests", "support"]
+  "include": ["playwright.config.ts", "playwright.guide.config.ts", "tests", "support", "guide"]
 }

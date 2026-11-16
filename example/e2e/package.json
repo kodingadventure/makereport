@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "playwright test",
+    "screenshots": "playwright test -c playwright.guide.config.ts",
     "install-browsers": "playwright install --with-deps chromium",
     "lint": "tsc --noEmit",
     "format": "prettier --write \"**/*.{ts,json,md,yaml,yml}\"",

@@ -33,6 +33,17 @@ tasks:
       cache: false
       runInCI: false # not part of `moon ci`; see plan notes
 
+  # Writes PNGs to docs/guide/assets/; run by hand when the designer UI changes.
+  screenshots:
+    command: "npm run screenshots"
+    deps:
+      - "install"
+      - "install-browsers"
+      - "example:build" # bin/example + bin/seed; builds the widget first (go:embed)
+    options:
+      cache: false
+      runInCI: false
+
   lint:
     command: "npm run lint"
     deps:
