@@ -40,29 +40,7 @@ interface ReportEditorShellProps {
   onTabChange: (tab: string | null) => void;
 }
 
-export default function ReportEditorShell({
-  defaultPanelsCollapsed,
-  loading,
-  error,
-  renderError,
-  onCloseError,
-  header,
-  reportSettings,
-  pageSettings,
-  fieldsPanel,
-  tabs,
-  activeTab,
-  onTabChange,
-}: ReportEditorShellProps) {
-  // Initial state only: later changes to the prop do not move an open editor.
-  const [leftCollapsed, setLeftCollapsed] = useState(
-    () => resolveCollapsed(defaultPanelsCollapsed).left,
-  );
-  const [rightCollapsed, setRightCollapsed] = useState(
-    () => resolveCollapsed(defaultPanelsCollapsed).right,
-  );
-  const tabsPart = usePart("tabs");
-
+export default function ReportEditorShell({ loading, ...props }: ReportEditorShellProps) {
   if (loading) {
     return (
       <Card>
@@ -73,6 +51,34 @@ export default function ReportEditorShell({
       </Card>
     );
   }
+
+  // The layout (and its panel state) mounts only once the report has loaded,
+  // so `defaultPanelsCollapsed` is read after the host had a chance to set it
+  // — the custom element renders before a React wrapper's effects run.
+  return <EditorLayout {...props} />;
+}
+
+function EditorLayout({
+  defaultPanelsCollapsed,
+  error,
+  renderError,
+  onCloseError,
+  header,
+  reportSettings,
+  pageSettings,
+  fieldsPanel,
+  tabs,
+  activeTab,
+  onTabChange,
+}: Omit<ReportEditorShellProps, "loading">) {
+  // Initial state only: later changes to the prop do not move an open editor.
+  const [leftCollapsed, setLeftCollapsed] = useState(
+    () => resolveCollapsed(defaultPanelsCollapsed).left,
+  );
+  const [rightCollapsed, setRightCollapsed] = useState(
+    () => resolveCollapsed(defaultPanelsCollapsed).right,
+  );
+  const tabsPart = usePart("tabs");
 
   return (
     <Stack gap="md">

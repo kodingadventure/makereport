@@ -3,12 +3,14 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import ReportEditorShell from "./report-editor-shell";
 
-function renderShell(defaultPanelsCollapsed?: boolean | { left?: boolean; right?: boolean }) {
-  return render(
+type Collapsed = boolean | { left?: boolean; right?: boolean };
+
+function shell(defaultPanelsCollapsed?: Collapsed, loading = false) {
+  return (
     <MantineProvider>
       <ReportEditorShell
         defaultPanelsCollapsed={defaultPanelsCollapsed}
-        loading={false}
+        loading={loading}
         error={null}
         onCloseError={() => {}}
         header={null}
@@ -19,8 +21,12 @@ function renderShell(defaultPanelsCollapsed?: boolean | { left?: boolean; right?
         activeTab={null}
         onTabChange={() => {}}
       />
-    </MantineProvider>,
+    </MantineProvider>
   );
+}
+
+function renderShell(defaultPanelsCollapsed?: Collapsed) {
+  return render(shell(defaultPanelsCollapsed));
 }
 
 const SHOW_LEFT = { name: "Show Report Details" };
@@ -43,5 +49,14 @@ describe("ReportEditorShell defaultPanelsCollapsed", () => {
     renderShell();
     expect(screen.queryByRole("button", SHOW_LEFT)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", SHOW_RIGHT)).not.toBeInTheDocument();
+  });
+
+  it("reads the prop when loading finishes, not at first mount", () => {
+    // The custom element renders before a React wrapper sets the property.
+    const { rerender } = render(shell(undefined, true));
+    rerender(shell(true, true));
+    rerender(shell(true, false));
+    expect(screen.getByRole("button", SHOW_LEFT)).toBeInTheDocument();
+    expect(screen.getByRole("button", SHOW_RIGHT)).toBeInTheDocument();
   });
 });
