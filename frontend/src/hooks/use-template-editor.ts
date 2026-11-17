@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRender, useTemplates } from "./use-reports";
+import { useStableT, type LabelsApi } from "../i18n/labels";
 import {
   DataSourceConfig,
   ReportConfig,
@@ -49,10 +50,11 @@ async function executeSave(
     templateId: string;
   },
   updateTemplate: (id: string, data: UpdateTemplateRequest) => Promise<Template>,
+  t: LabelsApi["t"],
   beforeSave?: () => string | null,
 ): Promise<SaveResult> {
   if (!params.name.trim()) {
-    return { error: "Report name is required" };
+    return { error: t("wizard.nameRequired") };
   }
   if (beforeSave) {
     const validationError = beforeSave();
@@ -70,15 +72,16 @@ async function executeSave(
     });
     return { template };
   } catch (err) {
-    const conflict = slugConflictMessage(err);
+    const conflict = slugConflictMessage(err, t);
     if (conflict) {
       return { slugError: conflict };
     }
-    return { error: err instanceof Error ? err.message : "Failed to save template" };
+    return { error: err instanceof Error ? err.message : t("errors.saveTemplate") };
   }
 }
 
 export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTemplateEditorOptions) {
+  const t = useStableT();
   const { getTemplate, updateTemplate } = useTemplates();
   const {
     previewHtml,
@@ -115,13 +118,13 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
         setLoading(true);
         applyLoadedTemplate(await getTemplate(templateId));
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load template");
+        setError(err instanceof Error ? err.message : t("errors.loadTemplate"));
       } finally {
         setLoading(false);
       }
     };
     load();
-  }, [templateId, getTemplate, applyLoadedTemplate]);
+  }, [templateId, getTemplate, applyLoadedTemplate, t]);
 
   const dataSource = useMemo<DataSourceConfig | null>(
     () => (dataSourceType ? { type: dataSourceType, staticParams: {} } : null),
@@ -136,6 +139,7 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
       const result = await executeSave(
         { name, description, slug, dataSource, config, templateId },
         updateTemplate,
+        t,
         beforeSave,
       );
       if (result.template) onSaved?.(result.template);
@@ -143,7 +147,7 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
       if (result.error) setError(result.error);
       setSaving(false);
     },
-    [name, description, slug, dataSource, config, templateId, updateTemplate, onSaved],
+    [name, description, slug, dataSource, config, templateId, updateTemplate, onSaved, t],
   );
 
   const handlePreview = useCallback(async () => {

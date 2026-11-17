@@ -197,7 +197,7 @@ export default function CreateReportWizard({
       onSaved?.(template);
       onCreated(template);
     } catch (err) {
-      const conflict = slugConflictMessage(err);
+      const conflict = slugConflictMessage(err, t);
       if (conflict) {
         setSlugError(conflict);
       } else {

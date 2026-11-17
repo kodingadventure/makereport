@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { useApi } from "../api/api-context";
+import { useStableT } from "../i18n/labels";
 import { Font } from "../types";
 
 function errorMessage(err: unknown, fallback: string): string {
@@ -12,6 +13,7 @@ function errorMessage(err: unknown, fallback: string): string {
 
 export const useFonts = () => {
   const api = useApi();
+  const t = useStableT();
   const [fonts, setFonts] = useState<Font[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,12 +26,12 @@ export const useFonts = () => {
       setFonts(result ?? []);
       return result;
     } catch (err) {
-      setError(errorMessage(err, "Failed to load fonts"));
+      setError(errorMessage(err, t("errors.loadFonts")));
       throw err;
     } finally {
       setLoading(false);
     }
-  }, [api]);
+  }, [api, t]);
 
   const rescanFonts = useCallback(async () => {
     try {
@@ -40,12 +42,12 @@ export const useFonts = () => {
       setFonts(result ?? []);
       return result;
     } catch (err) {
-      setError(errorMessage(err, "Failed to rescan fonts"));
+      setError(errorMessage(err, t("errors.rescanFonts")));
       throw err;
     } finally {
       setLoading(false);
     }
-  }, [api]);
+  }, [api, t]);
 
   return { fonts, loading, error, listFonts, rescanFonts };
 };

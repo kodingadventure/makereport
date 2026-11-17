@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { useApi } from "../api/api-context";
 import { previewRequest } from "../api/client";
 import { useHostEvents } from "../host/host-events";
+import { useStableT } from "../i18n/labels";
 import { saveBlob } from "../utils/save-blob";
 import {
   CreateTemplateRequest,
@@ -68,6 +69,7 @@ export async function pdfErrorMessage(err: unknown, fallback: string): Promise<s
 
 export const useTemplates = () => {
   const api = useApi();
+  const t = useStableT();
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -81,13 +83,13 @@ export const useTemplates = () => {
         setTemplates(result.data ?? []);
         return result;
       } catch (err) {
-        setError(errorMessage(err, "Failed to load templates"));
+        setError(errorMessage(err, t("errors.loadTemplates")));
         throw err;
       } finally {
         setLoading(false);
       }
     },
-    [api],
+    [api, t],
   );
 
   const getTemplate = useCallback(
@@ -97,13 +99,13 @@ export const useTemplates = () => {
         setError(null);
         return await api.getTemplate(id);
       } catch (err) {
-        setError(errorMessage(err, "Failed to load template"));
+        setError(errorMessage(err, t("errors.loadTemplate")));
         throw err;
       } finally {
         setLoading(false);
       }
     },
-    [api],
+    [api, t],
   );
 
   const createTemplate = useCallback(
@@ -115,13 +117,13 @@ export const useTemplates = () => {
         setTemplates((prev) => [template, ...prev]);
         return template;
       } catch (err) {
-        setError(errorMessage(err, "Failed to create template"));
+        setError(errorMessage(err, t("errors.createTemplate")));
         throw err;
       } finally {
         setLoading(false);
       }
     },
-    [api],
+    [api, t],
   );
 
   const updateTemplate = useCallback(
@@ -130,16 +132,16 @@ export const useTemplates = () => {
         setLoading(true);
         setError(null);
         const updated = await api.updateTemplate(id, data);
-        setTemplates((prev) => prev.map((t) => (t.id === id ? updated : t)));
+        setTemplates((prev) => prev.map((tpl) => (tpl.id === id ? updated : tpl)));
         return updated;
       } catch (err) {
-        setError(errorMessage(err, "Failed to update template"));
+        setError(errorMessage(err, t("errors.updateTemplate")));
         throw err;
       } finally {
         setLoading(false);
       }
     },
-    [api],
+    [api, t],
   );
 
   const deleteTemplate = useCallback(
@@ -148,15 +150,15 @@ export const useTemplates = () => {
         setLoading(true);
         setError(null);
         await api.deleteTemplate(id);
-        setTemplates((prev) => prev.filter((t) => t.id !== id));
+        setTemplates((prev) => prev.filter((tpl) => tpl.id !== id));
       } catch (err) {
-        setError(errorMessage(err, "Failed to delete template"));
+        setError(errorMessage(err, t("errors.deleteTemplate")));
         throw err;
       } finally {
         setLoading(false);
       }
     },
-    [api],
+    [api, t],
   );
 
   return {
@@ -173,6 +175,7 @@ export const useTemplates = () => {
 
 export const useDataSources = () => {
   const api = useApi();
+  const t = useStableT();
   const [sources, setSources] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -185,12 +188,12 @@ export const useDataSources = () => {
       setSources(result ?? []);
       return result;
     } catch (err) {
-      setError(errorMessage(err, "Failed to load data sources"));
+      setError(errorMessage(err, t("errors.loadDataSources")));
       throw err;
     } finally {
       setLoading(false);
     }
-  }, [api]);
+  }, [api, t]);
 
   const discoverFields = useCallback(
     async (type: string): Promise<Field[]> => {
@@ -214,6 +217,7 @@ export const useDataSources = () => {
 
 export const useRender = () => {
   const api = useApi();
+  const t = useStableT();
   const hostEvents = useHostEvents();
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
   const [unresolvedFields, setUnresolvedFields] = useState<string[]>([]);
@@ -243,13 +247,13 @@ export const useRender = () => {
         setBlockedUrls(result.blockedUrls ?? []);
         return result;
       } catch (err) {
-        if (!isStale()) setError(errorMessage(err, "Failed to render preview"));
+        if (!isStale()) setError(errorMessage(err, t("errors.renderPreview")));
         throw err;
       } finally {
         if (!isStale()) setLoading(false);
       }
     },
-    [api],
+    [api, t],
   );
 
   const downloadPDF = useCallback(
@@ -265,13 +269,13 @@ export const useRender = () => {
         if (hostEvents.downloadPdf(blob, filename)) return;
         saveBlob(blob, filename);
       } catch (err) {
-        setError(await pdfErrorMessage(err, "Failed to generate PDF"));
+        setError(await pdfErrorMessage(err, t("errors.generatePdf")));
         throw err;
       } finally {
         setLoading(false);
       }
     },
-    [api, hostEvents],
+    [api, hostEvents, t],
   );
 
   return { previewHtml, unresolvedFields, blockedUrls, loading, error, preview, downloadPDF };

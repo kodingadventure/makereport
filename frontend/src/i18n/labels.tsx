@@ -1,4 +1,13 @@
-import { createContext, Fragment, useContext, useMemo, type ReactNode } from "react";
+import {
+  createContext,
+  Fragment,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactNode,
+} from "react";
 import {
   goweasyLabelsEn,
   type GoWeasyLabelKey,
@@ -81,4 +90,16 @@ export function useLabels(): LabelsApi {
       new Date(value).toLocaleDateString(locale);
     return { t, tNode, locale, formatDate };
   }, [rawLocale, labels]);
+}
+
+// Returns a `t` with a stable identity that always reads the latest
+// translations, so a locale change never re-creates fetch callbacks (and
+// never re-runs effects that depend on them).
+export function useStableT(): LabelsApi["t"] {
+  const { t } = useLabels();
+  const ref = useRef(t);
+  useEffect(() => {
+    ref.current = t;
+  }, [t]);
+  return useCallback((key, vars) => ref.current(key, vars), []);
 }

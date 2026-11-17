@@ -174,6 +174,21 @@ export const goweasyLabelsEn = {
     "{pageBreakBefore}, {pageBreak}, and {avoidBreak} utility classes are already built into every template's shared CSS — apply them from the HTML side rather than redefining them here.",
   "help.cssFontsNote":
     "Fonts come from what's registered in the Fonts panel — nothing shows in the dropdown until a font is registered there.",
+  "errors.loadTemplates": "Failed to load templates",
+  "errors.loadTemplate": "Failed to load template",
+  "errors.createTemplate": "Failed to create template",
+  "errors.updateTemplate": "Failed to update template",
+  "errors.deleteTemplate": "Failed to delete template",
+  "errors.loadDataSources": "Failed to load data sources",
+  "errors.renderPreview": "Failed to render preview",
+  "errors.generatePdf": "Failed to generate PDF",
+  "errors.loadAssets": "Failed to load assets",
+  "errors.uploadAsset": "Failed to upload asset",
+  "errors.deleteAsset": "Failed to delete asset",
+  "errors.loadFonts": "Failed to load fonts",
+  "errors.rescanFonts": "Failed to rescan fonts",
+  "errors.saveTemplate": "Failed to save template",
+  "errors.slugInUse": "Slug already in use",
 } as const;
 
 export type GoWeasyLabelKey = keyof typeof goweasyLabelsEn;
