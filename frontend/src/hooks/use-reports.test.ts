@@ -1,6 +1,16 @@
-import { describe, expect, it } from "vitest";
-import { flattenSchemaToFields, pdfErrorMessage } from "./use-reports";
+import { createElement, type ReactNode } from "react";
+import { renderHook, act } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { flattenSchemaToFields, pdfErrorMessage, useRender } from "./use-reports";
+import { api } from "../api/client";
+import { HostEventsContext } from "../host/host-events";
+import { emptyConfig } from "../types";
 import type { SchemaNode } from "../types";
+
+vi.mock("../api/client", () => ({
+  api: { renderPDF: vi.fn() },
+  previewRequest: (config: unknown, dataSource: unknown) => ({ config, dataSource }),
+}));
 
 // Axios' isAxiosError() duck-types on `isAxiosError === true` — a plain
 // object with a Blob-shaped response.data reproduces exactly what
@@ -111,5 +121,45 @@ describe("pdfErrorMessage", () => {
   it("falls back to the fallback string for an unrecognized error shape", async () => {
     const message = await pdfErrorMessage("boom", "Failed to generate PDF");
     expect(message).toBe("Failed to generate PDF");
+  });
+});
+
+describe("useRender.downloadPDF host takeover", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  async function run(
+    downloadPdf: (blob: Blob, filename: string) => boolean,
+    withProvider: boolean,
+  ) {
+    const blob = new Blob(["pdf"]);
+    vi.mocked(api.renderPDF).mockResolvedValue(blob);
+    const createObjectURL = vi.fn(() => "blob:x");
+    URL.createObjectURL = createObjectURL;
+    URL.revokeObjectURL = vi.fn();
+    const wrapper = withProvider
+      ? ({ children }: { children: ReactNode }) =>
+          createElement(
+            HostEventsContext.Provider,
+            { value: { requestClose: () => false, downloadPdf } },
+            children,
+          )
+      : undefined;
+    const { result } = renderHook(() => useRender(), { wrapper });
+    await act(async () => {
+      await result.current.downloadPDF(emptyConfig(), null, "a.pdf");
+    });
+    return { blob, createObjectURL };
+  }
+
+  it("skips the built-in download when the host handles it", async () => {
+    const downloadPdf = vi.fn(() => true);
+    const { blob, createObjectURL } = await run(downloadPdf, true);
+    expect(downloadPdf).toHaveBeenCalledWith(blob, "a.pdf");
+    expect(createObjectURL).not.toHaveBeenCalled();
+  });
+
+  it("uses the built-in download with the default context", async () => {
+    const { createObjectURL } = await run(() => true, false);
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
   });
 });

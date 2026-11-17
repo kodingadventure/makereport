@@ -1,11 +1,13 @@
-import { Alert, Card, List, Stack, Text } from "@mantine/core";
-import { IconAlertTriangle } from "@tabler/icons-react";
+import { Alert, Button, Card, Group, List, Stack, Text } from "@mantine/core";
+import { IconAlertTriangle, IconRefresh } from "@tabler/icons-react";
 import { useState } from "react";
 
 interface PreviewPanelProps {
   previewHtml: string | null;
   unresolvedFields?: string[];
   blockedUrls?: string[];
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }
 
 // Renders the server-produced HTML inside a sandboxed iframe. The sandbox
@@ -15,6 +17,8 @@ export default function PreviewPanel({
   previewHtml,
   unresolvedFields = [],
   blockedUrls = [],
+  onRefresh,
+  refreshing,
 }: PreviewPanelProps) {
   // Each dismissal remembers the list it applied to, so a fresh preview render
   // (a new list) re-shows the warning even if the author dismissed the last one.
@@ -23,18 +27,36 @@ export default function PreviewPanel({
   const dismissed = dismissedFor === unresolvedFields;
   const blockedDismissed = blockedDismissedFor === blockedUrls;
 
+  const refreshRow = onRefresh && (
+    <Group justify="flex-end">
+      <Button
+        variant="light"
+        size="xs"
+        leftSection={<IconRefresh size={14} />}
+        onClick={onRefresh}
+        loading={refreshing}
+      >
+        Refresh
+      </Button>
+    </Group>
+  );
+
   if (!previewHtml) {
     return (
-      <Card withBorder p="md">
-        <Text c="dimmed" ta="center" py="xl">
-          Click Preview to see rendered output
-        </Text>
-      </Card>
+      <Stack gap="md">
+        {refreshRow}
+        <Card withBorder p="md">
+          <Text c="dimmed" ta="center" py="xl">
+            Click Refresh to render the preview
+          </Text>
+        </Card>
+      </Stack>
     );
   }
 
   return (
     <Stack gap="md">
+      {refreshRow}
       {unresolvedFields.length > 0 && !dismissed && (
         <Alert
           icon={<IconAlertTriangle />}

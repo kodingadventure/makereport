@@ -20,6 +20,7 @@ import "./app.css";
 import type { Template } from "./types";
 import { GoweasyAPI, apiBaseURLFor, type AuthHeaderProvider } from "./api/client";
 import { ApiContext } from "./api/api-context";
+import { HostEventsContext, createHostEvents } from "./host/host-events";
 
 const TAG_NAME = "goweasy-designer";
 const SCOPE_ATTR = "data-goweasy-designer";
@@ -29,6 +30,7 @@ const SCOPE_ATTR = "data-goweasy-designer";
 const colorSchemeManager = localStorageColorSchemeManager({ key: "goweasy-designer-color-scheme" });
 
 type Part = "root" | "header" | "editorArea";
+type HostButton = false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
 
 /**
  * The widget's Mantine Portal target (`#portalEl`, see ADR 0009) lives
@@ -62,8 +64,11 @@ class GoweasyDesignerElement extends HTMLElement {
   #colorScheme: MantineColorScheme | null = null;
   #headerTitle: string | null | (TextProps & { children?: ReactNode }) | undefined;
   #icon: ReactNode | null | undefined;
-  #newReportButton:
-    false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> }) | undefined;
+  #newReportButton: HostButton | undefined;
+  // Stable across renders: the context value must not change identity.
+  #hostEvents = createHostEvents(this);
+  #backButton: HostButton | undefined;
+  #downloadPdfButton: HostButton | undefined;
   #styles: Partial<Record<Part, CSSProperties>> | null | undefined;
   #classNames: Partial<Record<Part, string>> | null | undefined;
 
@@ -128,15 +133,30 @@ class GoweasyDesignerElement extends HTMLElement {
     if (this.#root) this.#render();
   }
 
-  get newReportButton():
-    false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> }) | undefined {
+  get newReportButton(): HostButton | undefined {
     return this.#newReportButton;
   }
 
-  set newReportButton(
-    value: false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> }) | undefined,
-  ) {
+  set newReportButton(value: HostButton | undefined) {
     this.#newReportButton = value;
+    if (this.#root) this.#render();
+  }
+
+  get backButton(): HostButton | undefined {
+    return this.#backButton;
+  }
+
+  set backButton(value: HostButton | undefined) {
+    this.#backButton = value;
+    if (this.#root) this.#render();
+  }
+
+  get downloadPdfButton(): HostButton | undefined {
+    return this.#downloadPdfButton;
+  }
+
+  set downloadPdfButton(value: HostButton | undefined) {
+    this.#downloadPdfButton = value;
     if (this.#root) this.#render();
   }
 
@@ -279,16 +299,20 @@ class GoweasyDesignerElement extends HTMLElement {
         >
           <PortalColorSchemeSync portalEl={this.#portalTargetEl} />
           <ApiContext.Provider value={api}>
-            <App
-              key={`${basePath ?? ""}|${templateId ?? "list"}`}
-              templateId={templateId}
-              onSave={this.#handleSave}
-              title={this.#headerTitle}
-              icon={this.#icon}
-              newReportButton={this.#newReportButton}
-              styles={this.#styles}
-              classNames={this.#classNames}
-            />
+            <HostEventsContext.Provider value={this.#hostEvents}>
+              <App
+                key={`${basePath ?? ""}|${templateId ?? "list"}`}
+                templateId={templateId}
+                onSave={this.#handleSave}
+                title={this.#headerTitle}
+                icon={this.#icon}
+                newReportButton={this.#newReportButton}
+                backButton={this.#backButton}
+                downloadPdfButton={this.#downloadPdfButton}
+                styles={this.#styles}
+                classNames={this.#classNames}
+              />
+            </HostEventsContext.Provider>
           </ApiContext.Provider>
         </MantineProvider>
       </React.StrictMode>,

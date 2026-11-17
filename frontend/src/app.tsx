@@ -11,24 +11,77 @@ import { IconFileText, IconPlus } from "@tabler/icons-react";
 import { CSSProperties, MouseEventHandler, ReactNode, useState } from "react";
 import "./app.css";
 import CreateReportWizard from "./components/create-report-wizard";
+import { useHostEvents } from "./host/host-events";
 import DesignerPage from "./pages/raw-editor";
 import ReportList from "./pages/report-list";
 import { Template } from "./types";
 
 type Page = "list" | "editor" | "create";
 type Part = "root" | "header" | "editorArea";
+type HostButton = false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
 
 interface AppProps {
   templateId?: string | null;
   onSave?: (template: Template) => void;
   title?: string | null | (TextProps & { children?: ReactNode });
   icon?: ReactNode | null;
-  newReportButton?: false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
+  newReportButton?: HostButton;
+  backButton?: HostButton;
+  downloadPdfButton?: HostButton;
   styles?: Partial<Record<Part, CSSProperties>> | null;
   classNames?: Partial<Record<Part, string>> | null;
 }
 
 const cx = (...names: (string | undefined)[]) => names.filter(Boolean).join(" ");
+
+interface AppHeaderProps {
+  title: AppProps["title"];
+  icon: AppProps["icon"];
+  newReportButton: AppProps["newReportButton"];
+  onCreateNew: () => void;
+  className?: string;
+  style?: CSSProperties;
+}
+
+function AppHeader({
+  title,
+  icon,
+  newReportButton,
+  onCreateNew,
+  className,
+  style,
+}: AppHeaderProps) {
+  const titleProps: TextProps & { children?: ReactNode } = {
+    fw: 700,
+    size: "lg",
+    children: "Goweasy Designer",
+    ...(typeof title === "string" ? { children: title } : title),
+  };
+
+  const newReportButtonProps: ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> } = {
+    onClick: onCreateNew,
+    leftSection: <IconPlus size={18} />,
+    children: "New Report",
+    ...newReportButton,
+  };
+
+  return (
+    <Box
+      className={cx("header-area", className)}
+      style={{ borderBottom: "1px solid #e9ecef", ...style }}
+      h={60}
+      p="md"
+    >
+      <Group justify="space-between" h="100%">
+        <Group>
+          {icon !== null && (icon ?? <IconFileText size={28} />)}
+          {title !== null && title !== "" && <Text {...titleProps} />}
+        </Group>
+        {newReportButton !== false && <Button {...newReportButtonProps} />}
+      </Group>
+    </Box>
+  );
+}
 
 function App({
   templateId = null,
@@ -36,9 +89,12 @@ function App({
   title,
   icon,
   newReportButton,
+  backButton,
+  downloadPdfButton,
   styles,
   classNames,
 }: AppProps) {
+  const hostEvents = useHostEvents();
   const [currentPage, setCurrentPage] = useState<Page>(templateId ? "editor" : "list");
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(templateId);
 
@@ -57,18 +113,11 @@ function App({
     setSelectedTemplateId(null);
   };
 
-  const titleProps: TextProps & { children?: ReactNode } = {
-    fw: 700,
-    size: "lg",
-    children: "Goweasy Designer",
-    ...(typeof title === "string" ? { children: title } : title),
-  };
-
-  const newReportButtonProps: ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> } = {
-    onClick: handleCreateNew,
-    leftSection: <IconPlus size={18} />,
-    children: "New Report",
-    ...newReportButton,
+  // Back inside the editor: the host may take over via goweasy:close
+  // (preventDefault); otherwise return to the internal list.
+  const handleEditorBack = () => {
+    if (hostEvents.requestClose()) return;
+    handleBackToList();
   };
 
   return (
@@ -77,20 +126,14 @@ function App({
       style={styles?.root}
       fluid
     >
-      <Box
-        className={cx("header-area", classNames?.header ?? undefined)}
-        style={{ borderBottom: "1px solid #e9ecef", ...styles?.header }}
-        h={60}
-        p="md"
-      >
-        <Group justify="space-between" h="100%">
-          <Group>
-            {icon !== null && (icon ?? <IconFileText size={28} />)}
-            {title !== null && title !== "" && <Text {...titleProps} />}
-          </Group>
-          {newReportButton !== false && <Button {...newReportButtonProps} />}
-        </Group>
-      </Box>
+      <AppHeader
+        title={title}
+        icon={icon}
+        newReportButton={newReportButton}
+        onCreateNew={handleCreateNew}
+        className={classNames?.header ?? undefined}
+        style={styles?.header}
+      />
 
       <Box
         className={cx("editor-area", classNames?.editorArea ?? undefined)}
@@ -103,7 +146,9 @@ function App({
         {currentPage === "editor" && selectedTemplateId && (
           <DesignerPage
             templateId={selectedTemplateId}
-            onBack={handleBackToList}
+            onBack={handleEditorBack}
+            backButton={backButton}
+            downloadPdfButton={downloadPdfButton}
             onSaved={onSave}
           />
         )}

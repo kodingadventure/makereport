@@ -1,0 +1,31 @@
+import { createContext, useContext } from "react";
+
+export interface HostEvents {
+  /** true = the host called preventDefault(); skip the built-in navigation. */
+  requestClose: () => boolean;
+  /** true = the host called preventDefault(); skip the built-in <a download>. */
+  downloadPdf: (blob: Blob, filename: string) => boolean;
+}
+
+// Defaults to "no host": the standalone app has nobody to hand control to, so
+// the built-in behaviour always runs.
+export const HostEventsContext = createContext<HostEvents>({
+  requestClose: () => false,
+  downloadPdf: () => false,
+});
+
+export const useHostEvents = () => useContext(HostEventsContext);
+
+const EVENT_INIT = { bubbles: true, composed: true, cancelable: true } as const;
+
+// Dispatches cancelable events on `target`. dispatchEvent() returns false when
+// a listener called preventDefault(), which means the host took over.
+export function createHostEvents(target: EventTarget): HostEvents {
+  return {
+    requestClose: () => !target.dispatchEvent(new CustomEvent("goweasy:close", EVENT_INIT)),
+    downloadPdf: (blob, filename) =>
+      !target.dispatchEvent(
+        new CustomEvent("goweasy:download-pdf", { ...EVENT_INIT, detail: { blob, filename } }),
+      ),
+  };
+}

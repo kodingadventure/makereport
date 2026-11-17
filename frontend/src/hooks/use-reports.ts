@@ -2,6 +2,8 @@ import axios from "axios";
 import { useCallback, useRef, useState } from "react";
 import { useApi } from "../api/api-context";
 import { previewRequest } from "../api/client";
+import { useHostEvents } from "../host/host-events";
+import { saveBlob } from "../utils/save-blob";
 import {
   CreateTemplateRequest,
   DataSourceConfig,
@@ -212,6 +214,7 @@ export const useDataSources = () => {
 
 export const useRender = () => {
   const api = useApi();
+  const hostEvents = useHostEvents();
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
   const [unresolvedFields, setUnresolvedFields] = useState<string[]>([]);
   const [blockedUrls, setBlockedUrls] = useState<string[]>([]);
@@ -259,14 +262,8 @@ export const useRender = () => {
         setLoading(true);
         setError(null);
         const blob = await api.renderPDF(previewRequest(config, dataSource));
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
+        if (hostEvents.downloadPdf(blob, filename)) return;
+        saveBlob(blob, filename);
       } catch (err) {
         setError(await pdfErrorMessage(err, "Failed to generate PDF"));
         throw err;
@@ -274,7 +271,7 @@ export const useRender = () => {
         setLoading(false);
       }
     },
-    [api],
+    [api, hostEvents],
   );
 
   return { previewHtml, unresolvedFields, blockedUrls, loading, error, preview, downloadPDF };

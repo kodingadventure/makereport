@@ -5,7 +5,8 @@ import {
   IconPhoto,
   IconTypography,
 } from "@tabler/icons-react";
-import { useEffect, useState } from "react";
+import type { ButtonProps } from "@mantine/core";
+import { useEffect, useState, type MouseEventHandler } from "react";
 import AssetsPanel from "../components/assets-panel";
 import DesignerHeader from "../components/designer-header";
 import FontsPanel from "../components/fonts-panel";
@@ -20,9 +21,13 @@ import TemplateEditor from "../components/template-editor";
 import { useEditorPage } from "../hooks/use-editor-page";
 import { LayoutConfig, ReportConfig, SchemaNode, Template } from "../types";
 
+type HostButton = false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
+
 interface RawEditorProps {
   templateId: string;
   onBack: () => void;
+  backButton?: HostButton;
+  downloadPdfButton?: HostButton;
   onSaved?: (template: Template) => void;
 }
 
@@ -61,6 +66,8 @@ interface BuildTabsArgs {
   unresolvedFields: string[];
   blockedUrls: string[];
   onInsertHtml: (_snippet: string) => void;
+  onRefreshPreview: () => void;
+  rendering: boolean;
 }
 
 function buildTabs({
@@ -71,6 +78,8 @@ function buildTabs({
   unresolvedFields,
   blockedUrls,
   onInsertHtml,
+  onRefreshPreview,
+  rendering,
 }: BuildTabsArgs) {
   return [
     {
@@ -114,6 +123,8 @@ function buildTabs({
           previewHtml={previewHtml}
           unresolvedFields={unresolvedFields}
           blockedUrls={blockedUrls}
+          onRefresh={onRefreshPreview}
+          refreshing={rendering}
         />
       ),
     },
@@ -122,7 +133,13 @@ function buildTabs({
 
 const EMPTY_SCHEMA_MAP: Record<string, SchemaNode> = {};
 
-export default function RawEditor({ templateId, onBack, onSaved }: RawEditorProps) {
+export default function RawEditor({
+  templateId,
+  onBack,
+  backButton,
+  downloadPdfButton,
+  onSaved,
+}: RawEditorProps) {
   const {
     sources,
     discoverSchema,
@@ -187,7 +204,8 @@ export default function RawEditor({ templateId, onBack, onSaved }: RawEditorProp
           saving={saving}
           rendering={rendering}
           onBack={onBack}
-          onPreview={handlePreview}
+          backButton={backButton}
+          downloadPdfButton={downloadPdfButton}
           onGeneratePDF={handleGeneratePDF}
           onSave={() =>
             handleSave(() => (!config.rawHTML?.trim() ? "HTML template is required" : null))
@@ -223,6 +241,8 @@ export default function RawEditor({ templateId, onBack, onSaved }: RawEditorProp
         unresolvedFields,
         blockedUrls,
         onInsertHtml: handleInsertHtml,
+        onRefreshPreview: handlePreview,
+        rendering,
       })}
       activeTab={activeTab}
       onTabChange={handleTabChange}

@@ -1,6 +1,6 @@
 import { MantineProvider } from "@mantine/core";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import PreviewPanel from "./preview-panel";
 
 function renderPanel(props: React.ComponentProps<typeof PreviewPanel>) {
@@ -23,5 +23,29 @@ describe("PreviewPanel blocked URLs warning", () => {
   it("hides the alert when blockedUrls is empty", () => {
     renderPanel({ previewHtml: "<p>x</p>", blockedUrls: [] });
     expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+  });
+});
+
+describe("PreviewPanel Refresh button", () => {
+  it("shows Refresh in the empty state and calls onRefresh", () => {
+    const onRefresh = vi.fn();
+    renderPanel({ previewHtml: null, onRefresh });
+    expect(screen.getByText("Click Refresh to render the preview")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows Refresh when a preview is rendered and calls onRefresh", () => {
+    const onRefresh = vi.fn();
+    renderPanel({ previewHtml: "<p>x</p>", onRefresh });
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides Refresh without onRefresh", () => {
+    renderPanel({ previewHtml: "<p>x</p>" });
+    expect(screen.queryByRole("button", { name: "Refresh" })).not.toBeInTheDocument();
+    renderPanel({ previewHtml: null });
+    expect(screen.queryByRole("button", { name: "Refresh" })).not.toBeInTheDocument();
   });
 });
