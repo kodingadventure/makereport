@@ -13,6 +13,7 @@ import {
 import { IconEdit, IconTrash } from "@tabler/icons-react";
 import { useEffect } from "react";
 import { useTemplates } from "../hooks/use-reports";
+import { useLabels } from "../i18n/labels";
 import { Template } from "../types";
 
 interface ReportListProps {
@@ -22,13 +23,14 @@ interface ReportListProps {
 
 export default function ReportList({ onSelect, onCreate }: ReportListProps) {
   const { templates, loading, error, listTemplates, deleteTemplate } = useTemplates();
+  const { t, formatDate } = useLabels();
 
   useEffect(() => {
     listTemplates(0, 50).catch(() => {});
   }, [listTemplates]);
 
   const handleDelete = async (id: string) => {
-    if (window.confirm("Are you sure you want to delete this report?")) {
+    if (window.confirm(t("list.confirmDelete"))) {
       try {
         await deleteTemplate(id);
       } catch {
@@ -42,7 +44,7 @@ export default function ReportList({ onSelect, onCreate }: ReportListProps) {
       <Center>
         <Stack align="center" gap="md">
           <Loader />
-          <Text>Loading reports...</Text>
+          <Text>{t("list.loading")}</Text>
         </Stack>
       </Center>
     );
@@ -53,10 +55,10 @@ export default function ReportList({ onSelect, onCreate }: ReportListProps) {
       <Card withBorder p="lg" bg="var(--mantine-color-red-0)">
         <Stack gap="md">
           <Text fw={700} c="red">
-            Error Loading Reports
+            {t("list.errorTitle")}
           </Text>
           <Text size="sm">{error}</Text>
-          <Button onClick={() => listTemplates(0, 50)}>Try Again</Button>
+          <Button onClick={() => listTemplates(0, 50)}>{t("list.tryAgain")}</Button>
         </Stack>
       </Card>
     );
@@ -66,8 +68,8 @@ export default function ReportList({ onSelect, onCreate }: ReportListProps) {
     return (
       <Card withBorder p="lg">
         <Stack align="center" gap="md">
-          <Text c="dimmed">No reports found</Text>
-          <Button onClick={onCreate}>Create your first report</Button>
+          <Text c="dimmed">{t("list.empty")}</Text>
+          <Button onClick={onCreate}>{t("list.createFirst")}</Button>
         </Stack>
       </Card>
     );
@@ -78,11 +80,11 @@ export default function ReportList({ onSelect, onCreate }: ReportListProps) {
       <Table striped highlightOnHover>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th>Name</Table.Th>
-            <Table.Th>Description</Table.Th>
-            <Table.Th>Data Source</Table.Th>
-            <Table.Th>Created</Table.Th>
-            <Table.Th>Actions</Table.Th>
+            <Table.Th>{t("list.colName")}</Table.Th>
+            <Table.Th>{t("list.colDescription")}</Table.Th>
+            <Table.Th>{t("list.colDataSource")}</Table.Th>
+            <Table.Th>{t("list.colCreated")}</Table.Th>
+            <Table.Th>{t("list.colActions")}</Table.Th>
           </Table.Tr>
         </Table.Thead>
         <Table.Tbody>
@@ -99,14 +101,14 @@ export default function ReportList({ onSelect, onCreate }: ReportListProps) {
                   "-"
                 )}
               </Table.Td>
-              <Table.Td>{new Date(template.createdAt).toLocaleDateString()}</Table.Td>
+              <Table.Td>{formatDate(template.createdAt)}</Table.Td>
               <Table.Td>
                 <Group gap="xs" justify="flex-end">
                   <ActionIcon
                     variant="light"
                     color="blue"
                     onClick={() => onSelect(template)}
-                    title="Edit"
+                    title={t("list.edit")}
                   >
                     <IconEdit size={18} />
                   </ActionIcon>
@@ -114,7 +116,7 @@ export default function ReportList({ onSelect, onCreate }: ReportListProps) {
                     variant="light"
                     color="red"
                     onClick={() => handleDelete(template.id)}
-                    title="Delete"
+                    title={t("list.delete")}
                   >
                     <IconTrash size={18} />
                   </ActionIcon>

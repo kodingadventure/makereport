@@ -13,6 +13,7 @@ import {
 import { IconAlertCircle, IconArrowLeft, IconArrowRight } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { useDataSources, useTemplates } from "../hooks/use-reports";
+import { useLabels } from "../i18n/labels";
 import { Field, Template, emptyConfig } from "../types";
 import { slugConflictMessage } from "../utils/api-errors";
 import { slugify } from "../utils/slug";
@@ -59,13 +60,14 @@ function CreateReportForm({
   setError: (_v: string | null) => void;
   onBack: () => void;
 }) {
+  const { t } = useLabels();
   return (
     <Stack gap="md">
       {error && (
         <Alert
           icon={<IconAlertCircle />}
           color="red"
-          title="Error"
+          title={t("wizard.error")}
           withCloseButton
           onClose={() => setError(null)}
         >
@@ -75,45 +77,45 @@ function CreateReportForm({
       <Group justify="space-between">
         <Group>
           <Button variant="light" leftSection={<IconArrowLeft size={18} />} onClick={onBack}>
-            Back
+            {t("wizard.back")}
           </Button>
-          <Text fw={700}>Create New Report</Text>
+          <Text fw={700}>{t("wizard.title")}</Text>
         </Group>
       </Group>
       <Container size="sm" my="xl" w="100%">
         <Card withBorder p="lg">
           <Stack gap="md">
             <Text fw={600} size="lg">
-              Report Details
+              {t("wizard.detailsTitle")}
             </Text>
             <Text size="sm" c="dimmed">
-              Design your report using a free-form Handlebars HTML template.
+              {t("wizard.intro")}
             </Text>
             <TextInput
-              label="Report Name"
-              placeholder="e.g., Monthly Sales Report"
+              label={t("wizard.nameLabel")}
+              placeholder={t("wizard.namePlaceholder")}
               value={name}
               onChange={(e) => setName(e.currentTarget.value)}
               required
             />
             <Textarea
-              label="Description"
-              placeholder="Describe what this report is for"
+              label={t("wizard.descriptionLabel")}
+              placeholder={t("wizard.descriptionPlaceholder")}
               value={description}
               onChange={(e) => setDescription(e.currentTarget.value)}
               minRows={2}
             />
             <TextInput
-              label="Slug"
-              description="Stable identifier a consumer app can hardcode to always resolve this template. Optional."
-              placeholder="e.g., invoice-default"
+              label={t("wizard.slugLabel")}
+              description={t("wizard.slugDescription")}
+              placeholder={t("wizard.slugPlaceholder")}
               value={slug}
               onChange={(e) => onSlugChange(e.currentTarget.value)}
               error={slugError}
             />
             <Select
-              label="Data Source"
-              placeholder="Select a data source (optional)"
+              label={t("wizard.dataSourceLabel")}
+              placeholder={t("wizard.dataSourcePlaceholder")}
               data={sources}
               value={selectedDataSource}
               onChange={setSelectedDataSource}
@@ -127,7 +129,7 @@ function CreateReportForm({
                 loading={saving}
                 disabled={!name.trim()}
               >
-                Create — Open Designer
+                {t("wizard.submit")}
               </Button>
             </Group>
           </Stack>
@@ -158,6 +160,7 @@ export default function CreateReportWizard({
 
   const { sources, listDataSources, discoverFields } = useDataSources();
   const { createTemplate } = useTemplates();
+  const { t } = useLabels();
 
   const fields = selectedDataSource ? discoveredFields : NO_FIELDS;
 
@@ -177,7 +180,7 @@ export default function CreateReportWizard({
 
   const handleCreate = async () => {
     if (!name.trim()) {
-      setError("Report name is required");
+      setError(t("wizard.nameRequired"));
       return;
     }
     try {
@@ -198,7 +201,7 @@ export default function CreateReportWizard({
       if (conflict) {
         setSlugError(conflict);
       } else {
-        setError(err instanceof Error ? err.message : "Failed to create report");
+        setError(err instanceof Error ? err.message : t("wizard.createFailed"));
       }
     } finally {
       setSaving(false);
