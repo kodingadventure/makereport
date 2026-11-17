@@ -36,7 +36,9 @@ export default function CssEditorHelpModal({ opened, onClose }: CssEditorHelpMod
           <Title order={6} mb={4}>
             {t("help.cssFormattingTitle")}
           </Title>
-          <Text size="sm">{tNode("help.cssFormattingBody", { format: <Code>Format</Code> })}</Text>
+          <Text size="sm">
+            {tNode("help.cssFormattingBody", { format: <Code>{t("editor.format")}</Code> })}
+          </Text>
         </div>
 
         <div>

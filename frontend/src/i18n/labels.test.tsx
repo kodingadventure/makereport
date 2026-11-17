@@ -22,6 +22,7 @@ describe("useLabels", () => {
   });
 
   it("resolves labels > exact locale > base language > en", () => {
+    const originalId = dictionaries.id;
     dictionaries["id-ID"] = { "header.back": "Kembali (id-ID)" };
     dictionaries.id = {
       "header.back": "Kembali (id)",
@@ -40,7 +41,7 @@ describe("useLabels", () => {
       expect(exact.result.current.t("app.title")).toBe("Goweasy Designer");
     } finally {
       delete dictionaries["id-ID"];
-      delete dictionaries.id;
+      dictionaries.id = originalId;
     }
   });
 
