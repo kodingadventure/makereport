@@ -1,17 +1,19 @@
 import { Badge, Code, Group, Paper, Stack, Text } from "@mantine/core";
 import { Field } from "../types";
+import { useLabels } from "../i18n/labels";
 
 interface FieldListProps {
   fields: Field[];
 }
 
 export default function FieldList({ fields }: FieldListProps) {
+  const { t } = useLabels();
   if (fields.length === 0) return null;
 
   return (
     <div>
       <Text fw={600} mb="xs" size="sm">
-        Available Fields:
+        {t("settings.availableFields")}
       </Text>
       <Stack gap={4}>
         {fields.map((field) => (

@@ -1,5 +1,6 @@
 import { Group, Select, Stack, TextInput } from "@mantine/core";
 import { PageSettings as PageSettingsModel } from "../types";
+import { useLabels } from "../i18n/labels";
 import MarginInput from "./margin-input";
 
 interface PageSettingsProps {
@@ -10,14 +11,17 @@ interface PageSettingsProps {
 const PAGE_SIZES = ["A3", "A4", "A5", "Letter", "Legal", "Custom"];
 
 export default function PageSettings({ page, onChange }: PageSettingsProps) {
+  const { t } = useLabels();
   const set = (patch: Partial<PageSettingsModel>) => onChange({ ...page, ...patch });
 
   return (
     <>
       <Stack gap="sm">
         <Select
-          label="Page Size"
-          data={PAGE_SIZES}
+          label={t("settings.pageSize")}
+          data={PAGE_SIZES.map((size) =>
+            size === "Custom" ? { value: size, label: t("settings.pageSizeCustom") } : size,
+          )}
           value={page.size || "A4"}
           onChange={(v) => set({ size: v || "A4" })}
         />
@@ -25,14 +29,14 @@ export default function PageSettings({ page, onChange }: PageSettingsProps) {
         {page.size === "Custom" && (
           <Group grow>
             <TextInput
-              label="Width"
-              placeholder="e.g., 100mm"
+              label={t("settings.width")}
+              placeholder={t("settings.widthPlaceholder")}
               value={page.width || ""}
               onChange={(e) => set({ width: e.currentTarget.value })}
             />
             <TextInput
-              label="Height"
-              placeholder="e.g., 150mm"
+              label={t("settings.height")}
+              placeholder={t("settings.heightPlaceholder")}
               value={page.height || ""}
               onChange={(e) => set({ height: e.currentTarget.value })}
             />
@@ -40,10 +44,10 @@ export default function PageSettings({ page, onChange }: PageSettingsProps) {
         )}
 
         <Select
-          label="Orientation"
+          label={t("settings.orientation")}
           data={[
-            { value: "portrait", label: "Portrait" },
-            { value: "landscape", label: "Landscape" },
+            { value: "portrait", label: t("settings.portrait") },
+            { value: "landscape", label: t("settings.landscape") },
           ]}
           value={page.orientation || "portrait"}
           onChange={(v) => set({ orientation: v || "portrait" })}

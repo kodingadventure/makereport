@@ -1,4 +1,5 @@
 import { Select, Stack, TextInput, Textarea } from "@mantine/core";
+import { useLabels } from "../i18n/labels";
 
 interface ReportSettingsProps {
   name: string;
@@ -25,36 +26,37 @@ export default function ReportSettings({
   onDataSourceChange,
   sources,
 }: ReportSettingsProps) {
+  const { t } = useLabels();
   return (
     <>
       <Stack gap="md">
         <TextInput
-          label="Report Name"
-          placeholder="e.g., Monthly Sales Report"
+          label={t("settings.reportName")}
+          placeholder={t("settings.reportNamePlaceholder")}
           value={name}
           onChange={(e) => onNameChange(e.currentTarget.value)}
         />
 
         <Textarea
-          label="Description"
-          placeholder="Describe what this report is for"
+          label={t("settings.description")}
+          placeholder={t("settings.descriptionPlaceholder")}
           value={description}
           onChange={(e) => onDescriptionChange(e.currentTarget.value)}
           minRows={2}
         />
 
         <TextInput
-          label="Slug"
-          description="Stable identifier a consumer app can hardcode to always resolve this template. Optional."
-          placeholder="e.g., invoice-default"
+          label={t("settings.slug")}
+          description={t("settings.slugDescription")}
+          placeholder={t("settings.slugPlaceholder")}
           value={slug}
           onChange={(e) => onSlugChange(e.currentTarget.value)}
           error={slugError}
         />
 
         <Select
-          label="Data Source"
-          placeholder="Select a data source"
+          label={t("settings.dataSource")}
+          placeholder={t("settings.dataSourcePlaceholder")}
           data={sources}
           value={selectedDataSource}
           onChange={onDataSourceChange}

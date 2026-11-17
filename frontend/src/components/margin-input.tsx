@@ -9,7 +9,9 @@ import {
   Text,
   Tooltip,
 } from "@mantine/core";
+import type { GoWeasyLabelKey } from "../../embed/goweasy-designer-labels";
 import { IconLock, IconLockOpen } from "@tabler/icons-react";
+import { useLabels } from "../i18n/labels";
 import {
   MARGIN_UNITS,
   MarginSides,
@@ -28,14 +30,15 @@ interface MarginInputProps {
 
 type Side = Exclude<keyof MarginSides, "unit">;
 
-const SIDES: { key: Side; label: string }[] = [
-  { key: "top", label: "Top" },
-  { key: "right", label: "Right" },
-  { key: "bottom", label: "Bottom" },
-  { key: "left", label: "Left" },
+const SIDES: { key: Side; label: GoWeasyLabelKey }[] = [
+  { key: "top", label: "settings.marginTop" },
+  { key: "right", label: "settings.marginRight" },
+  { key: "bottom", label: "settings.marginBottom" },
+  { key: "left", label: "settings.marginLeft" },
 ];
 
-export default function MarginInput({ label = "Margin", value, onChange }: MarginInputProps) {
+export default function MarginInput({ label, value, onChange }: MarginInputProps) {
+  const { t } = useLabels();
   const lastEmitted = useRef(value);
   const [sides, setSides] = useState<MarginSides>(() => parseMarginShorthand(value));
   const [locked, setLocked] = useState(() => isUniform(parseMarginShorthand(value)));
@@ -69,13 +72,13 @@ export default function MarginInput({ label = "Margin", value, onChange }: Margi
   return (
     <Stack gap={4}>
       <Text size="sm" fw={500}>
-        {label}
+        {label ?? t("settings.margin")}
       </Text>
       <SimpleGrid cols={2} spacing="xs">
         {SIDES.map(({ key, label: sideLabel }) => (
           <NumberInput
             key={key}
-            label={sideLabel}
+            label={t(sideLabel)}
             size="xs"
             value={sides[key]}
             onChange={(v) => setSide(key, typeof v === "number" ? v : 0)}
@@ -84,7 +87,7 @@ export default function MarginInput({ label = "Margin", value, onChange }: Margi
       </SimpleGrid>
       <Group gap="xs" align="flex-end">
         <Select
-          label="Unit"
+          label={t("settings.unit")}
           size="xs"
           data={MARGIN_UNITS}
           value={sides.unit}
@@ -92,12 +95,12 @@ export default function MarginInput({ label = "Margin", value, onChange }: Margi
           style={{ flex: 1 }}
           allowDeselect={false}
         />
-        <Tooltip label={locked ? "Unlock sides" : "Lock sides equal"}>
+        <Tooltip label={locked ? t("settings.unlockSides") : t("settings.lockSides")}>
           <ActionIcon
             variant="light"
             size="lg"
             onClick={() => setLocked((l) => !l)}
-            aria-label="Toggle uniform margin"
+            aria-label={t("settings.toggleUniformMargin")}
           >
             {locked ? <IconLock size={16} /> : <IconLockOpen size={16} />}
           </ActionIcon>
