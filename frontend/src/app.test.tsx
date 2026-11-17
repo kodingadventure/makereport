@@ -55,6 +55,18 @@ describe("App header customization", () => {
     await act(async () => {});
     expect(container.querySelector("svg.tabler-icon-file-text")).not.toBeInTheDocument();
   });
+
+  it("does not render the header row when icon, title and button are all hidden", async () => {
+    const { container } = renderApp({ icon: null, title: null, newReportButton: false });
+    await act(async () => {});
+    expect(container.querySelector(".header-area")).not.toBeInTheDocument();
+  });
+
+  it("keeps the header row when only two of the three are hidden", async () => {
+    const { container } = renderApp({ icon: null, title: null });
+    await act(async () => {});
+    expect(container.querySelector(".header-area")).toBeInTheDocument();
+  });
 });
 
 describe("App styles/classNames customization", () => {

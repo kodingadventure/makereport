@@ -23,7 +23,7 @@ body {
 .preview-frame {
   width: 100%;
   min-height: 600px;
-  border: 1px solid var(--mantine-color-gray-3);
+  border: 1px solid var(--mantine-color-default-border);
   border-radius: 4px;
   background: white;
 }
@@ -35,9 +35,9 @@ body {
 }
 
 .tree-node-row:hover {
-  background: var(--mantine-color-gray-0);
+  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
 }
 
 .tree-node-row[data-selected="true"] {
-  background: var(--mantine-color-blue-0);
+  background: light-dark(var(--mantine-color-blue-0), var(--mantine-color-dark-5));
 }

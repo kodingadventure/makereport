@@ -65,10 +65,12 @@ function AppHeader({
     ...newReportButton,
   };
 
+  if (icon === null && (title === null || title === "") && newReportButton === false) return null;
+
   return (
     <Box
       className={cx("header-area", className)}
-      style={{ borderBottom: "1px solid #e9ecef", ...style }}
+      style={{ borderBottom: "1px solid var(--mantine-color-default-border)", ...style }}
       h={60}
       p="md"
     >

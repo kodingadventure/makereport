@@ -9,6 +9,7 @@ import cssPlugin from "prettier/plugins/postcss";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useFonts } from "../hooks/use-fonts";
 import type { SchemaNode } from "../types";
+import { codeEditorTheme } from "./code-editor-theme";
 import CssEditorHelpModal from "./css-editor-help-modal";
 import { fontFamilyCompletions } from "./css-font-completions";
 import HandlebarsHtmlEditor from "./handlebars-html-editor";
@@ -84,6 +85,7 @@ export default function TemplateEditor({
       // keeps working alongside the font-family-scoped source.
       cssLanguage.data.of({ autocomplete: fontFamilyCompletions(fonts) }),
       autocompletion(),
+      codeEditorTheme,
     ],
     [fonts],
   );

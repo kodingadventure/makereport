@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useAssets } from "../hooks/use-assets";
 import type { SchemaNode } from "../types";
+import { codeEditorTheme } from "./code-editor-theme";
 import { handlebarsCompletions } from "./handlebars-completions";
 
 interface HandlebarsHtmlEditorProps {
@@ -66,7 +67,7 @@ export default function HandlebarsHtmlEditor({
   // Without this, a new array/extension instance on every render causes a full
   // CodeMirror re-initialization, which kills snippet tab-stop state.
   const extensions = useMemo(
-    () => [html(), handlebarsCompletions(schemaMap, assets)],
+    () => [html(), handlebarsCompletions(schemaMap, assets), codeEditorTheme],
     [schemaMap, assets],
   );
 
