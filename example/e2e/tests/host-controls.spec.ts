@@ -20,6 +20,50 @@ test("host controls: onClose navigates the host, download-pdf event is handed to
     await expect(page.getByText(`Raw Template — ${TEMPLATE}`)).toHaveCount(0);
   });
 
+  await test.step("inner seams take host classes", async () => {
+    await page.goto("/templates/designer");
+    await page.evaluate(() => {
+      const el = document.querySelector("goweasy-designer") as (HTMLElement & { classNames?: unknown }) | null;
+      if (el) {
+        el.classNames = {
+          sidePanelLeft: "e2e-left",
+          sidePanelRight: "e2e-right",
+          tabs: "e2e-tabs",
+          codeEditor: "e2e-code",
+          previewPanel: "e2e-preview",
+        };
+      }
+    });
+    await page
+      .getByRole("row", { name: new RegExp(TEMPLATE) })
+      .getByTitle("Edit")
+      .click();
+    await expect(page.getByText(`Raw Template — ${TEMPLATE}`)).toBeVisible();
+    await expect(page.locator(".e2e-left").first()).toBeVisible();
+    await expect(page.locator(".e2e-right").first()).toBeVisible();
+    await expect(page.locator(".e2e-tabs").first()).toBeVisible();
+    expect(await page.locator(".e2e-code").count()).toBeGreaterThanOrEqual(1);
+    await page.getByRole("tab", { name: "Preview" }).click();
+    await expect(page.locator(".e2e-preview").first()).toBeVisible();
+  });
+
+  await test.step("defaultPanelsCollapsed starts the editor with panels collapsed", async () => {
+    await page.goto("/templates/designer");
+    await page.evaluate(() => {
+      const el = document.querySelector("goweasy-designer") as
+        (HTMLElement & { defaultPanelsCollapsed?: unknown }) | null;
+      if (el) el.defaultPanelsCollapsed = true;
+    });
+    await page
+      .getByRole("row", { name: new RegExp(TEMPLATE) })
+      .getByTitle("Edit")
+      .click();
+    await expect(page.getByText(`Raw Template — ${TEMPLATE}`)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Show Report Details" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Show Available Fields" })).toBeVisible();
+    await expect(page.getByText("Report Settings")).toHaveCount(0);
+  });
+
   await test.step("Download PDF is handed to the host when the event is cancelled", async () => {
     if (!weasyprintAvailable()) {
       expect(process.env.GOWEASY_REQUIRE_WEASYPRINT, "WeasyPrint is required but missing").not.toBe("1");

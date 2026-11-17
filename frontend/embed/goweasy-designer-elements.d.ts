@@ -165,11 +165,16 @@ export interface GoWeasyDesignerProps {
    */
   downloadPdfButton?: false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
   /**
+   * Starts the editor with the side panels collapsed: `true` for both,
+   * or `{ left?, right? }` per side. Read each time the editor opens;
+   * the user can still toggle the panels.
+   */
+  defaultPanelsCollapsed?: boolean | { left?: boolean; right?: boolean };
+  /**
    * Applies inline styles to specific parts of the widget's internal
-   * layout, keyed by part name. This part list is deliberately narrow —
-   * only the seams that already have CSS-class hooks in the widget's
-   * internal layout — and is copy-pasted into consumer repos: adding a
-   * part later is additive/non-breaking, renaming or removing one is not.
+   * layout, keyed by part name. The part list (see `GoWeasyDesignerPart`) is
+   * copy-pasted into consumer repos: adding a part later is
+   * additive/non-breaking, renaming or removing one is not.
    */
   styles?: GoWeasyDesignerStyles;
   /**
@@ -183,12 +188,29 @@ export interface GoWeasyDesignerProps {
 
 /**
  * The named seams inside the widget's internal layout that `styles` and
- * `classNames` can target. Deliberately narrow — only parts with existing
- * CSS-class hooks (`app-container`, `header-area`, `editor-area`); anything
- * inside `ReportEditorShell` (Report Details / Available Fields / tabs) is
- * out of scope for now.
+ * `classNames` can target:
+ *
+ * - `root`: the widget's outer container.
+ * - `header`: the top header bar.
+ * - `editorArea`: the editor area below the header.
+ * - `sidePanelLeft`: the left side panel (Report Details).
+ * - `sidePanelRight`: the right side panel (Available Fields).
+ * - `tabs`: the editor's tab strip.
+ * - `codeEditor`: the code editor.
+ * - `previewPanel`: the preview panel.
+ *
+ * The list is additive: seams may be added later but are never renamed or
+ * removed.
  */
-export type GoWeasyDesignerPart = "root" | "header" | "editorArea";
+export type GoWeasyDesignerPart =
+  | "root"
+  | "header"
+  | "editorArea"
+  | "sidePanelLeft"
+  | "sidePanelRight"
+  | "tabs"
+  | "codeEditor"
+  | "previewPanel";
 
 export type GoWeasyDesignerStyles = Partial<Record<GoWeasyDesignerPart, CSSProperties>>;
 

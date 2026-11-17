@@ -44,6 +44,7 @@ export function GoWeasyDesigner({
   newReportButton,
   backButton,
   downloadPdfButton,
+  defaultPanelsCollapsed,
   styles,
   classNames,
   className,
@@ -60,6 +61,7 @@ export function GoWeasyDesigner({
       backButton?: false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
       downloadPdfButton?:
         false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
+      defaultPanelsCollapsed?: GoWeasyDesignerProps["defaultPanelsCollapsed"];
       styles?: GoWeasyDesignerStyles | null;
       classNames?: GoWeasyDesignerClassNames | null;
     }
@@ -114,6 +116,12 @@ export function GoWeasyDesigner({
     if (!el) return;
     el.downloadPdfButton = downloadPdfButton;
   }, [downloadPdfButton]);
+
+  useEffect(() => {
+    const el = elRef.current;
+    if (!el) return;
+    el.defaultPanelsCollapsed = defaultPanelsCollapsed;
+  }, [defaultPanelsCollapsed]);
 
   useEffect(() => {
     const el = elRef.current;
