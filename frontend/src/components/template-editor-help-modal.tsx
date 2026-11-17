@@ -1,88 +1,117 @@
 import { Anchor, Code, List, Modal, Stack, Text, Title } from "@mantine/core";
+import { Fragment } from "react";
+import { useLabels } from "../i18n/labels";
 
 interface TemplateEditorHelpModalProps {
   opened: boolean;
   onClose: () => void;
 }
 
+function codeList(items: string[]) {
+  return items.map((item, index) => (
+    <Fragment key={item}>
+      {index > 0 && ", "}
+      <Code>{item}</Code>
+    </Fragment>
+  ));
+}
+
 export default function TemplateEditorHelpModal({ opened, onClose }: TemplateEditorHelpModalProps) {
+  const { t, tNode } = useLabels();
   return (
-    <Modal opened={opened} onClose={onClose} title="HTML template help" size="lg">
+    <Modal opened={opened} onClose={onClose} title={t("help.templateTitle")} size="lg">
       <Stack gap="md">
         <div>
           <Title order={6} mb={4}>
-            Data shape
+            {t("help.templateDataShapeTitle")}
           </Title>
           <Text size="sm">
-            Array-shaped data is exposed as <Code>rows</Code> — iterate with{" "}
-            <Code>{"{{#each rows}}"}</Code>. Inside the loop, use <Code>{"{{this}}"}</Code> for the
-            row value, <Code>{"{{@index}}"}</Code>/<Code>{"{{@first}}"}</Code>/
-            <Code>{"{{@last}}"}</Code> for loop position, and any field name for that row's fields.
+            {tNode("help.templateDataShapeBody", {
+              rows: <Code>rows</Code>,
+              eachRows: <Code>{"{{#each rows}}"}</Code>,
+              this: <Code>{"{{this}}"}</Code>,
+              index: <Code>{"{{@index}}"}</Code>,
+              first: <Code>{"{{@first}}"}</Code>,
+              last: <Code>{"{{@last}}"}</Code>,
+            })}
           </Text>
         </div>
 
         <div>
           <Title order={6} mb={4}>
-            Inserting assets
+            {t("help.templateAssetsTitle")}
           </Title>
           <Text size="sm">
-            Typing <Code>{"{{"}</Code> also lists your registered assets alongside schema fields.
-            Picking one inserts a ready-to-render <Code>{'<img src="{{asset "id"}}">'}</Code> in one
-            step. If a field and an asset happen to share a name, the dropdown groups them under
-            separate <Code>Fields</Code> / <Code>Assets</Code> section headers so it's always clear
-            which one you're picking.
+            {tNode("help.templateAssetsBody", {
+              open: <Code>{"{{"}</Code>,
+              img: <Code>{'<img src="{{asset "id"}}">'}</Code>,
+              fields: <Code>Fields</Code>,
+              assets: <Code>Assets</Code>,
+            })}
           </Text>
         </div>
 
         <div>
           <Title order={6} mb={4}>
-            Built-in helpers
+            {t("help.templateHelpersTitle")}
           </Title>
           <List size="sm" spacing={4}>
             <List.Item>
-              String: <Code>uppercase</Code>, <Code>lowercase</Code>, <Code>trim</Code>,{" "}
-              <Code>concat</Code>, <Code>substr</Code>, <Code>split</Code>
+              {tNode("help.templateHelpersString", {
+                helpers: codeList(["uppercase", "lowercase", "trim", "concat", "substr", "split"]),
+              })}
             </List.Item>
             <List.Item>
-              Number: <Code>add</Code>, <Code>subtract</Code>, <Code>multiply</Code>,{" "}
-              <Code>divide</Code>, <Code>round</Code>,{" "}
-              <Code>{'formatNumber value decimals=2 locale="id"'}</Code>
+              {tNode("help.templateHelpersNumber", {
+                helpers: codeList([
+                  "add",
+                  "subtract",
+                  "multiply",
+                  "divide",
+                  "round",
+                  'formatNumber value decimals=2 locale="id"',
+                ]),
+              })}
             </List.Item>
             <List.Item>
-              Date: <Code>{'formatDate value "DD/MM/YYYY"'}</Code>, <Code>parseDate</Code>
+              {tNode("help.templateHelpersDate", {
+                helpers: codeList(['formatDate value "DD/MM/YYYY"', "parseDate"]),
+              })}
             </List.Item>
             <List.Item>
-              Aggregate: <Code>{'sum items field="amount"'}</Code>, <Code>avg</Code>,{" "}
-              <Code>min</Code>, <Code>max</Code>, <Code>count</Code>
+              {tNode("help.templateHelpersAggregate", {
+                helpers: codeList(['sum items field="amount"', "avg", "min", "max", "count"]),
+              })}
             </List.Item>
             <List.Item>
-              Comparison: <Code>eq</Code>, <Code>gt</Code>, <Code>gte</Code>, <Code>lt</Code>,{" "}
-              <Code>lte</Code> — usable inline or in <Code>{"{{#if (eq a b)}}"}</Code>
+              {tNode("help.templateHelpersComparison", {
+                helpers: codeList(["eq", "gt", "gte", "lt", "lte"]),
+                example: <Code>{"{{#if (eq a b)}}"}</Code>,
+              })}
             </List.Item>
           </List>
         </div>
 
         <div>
           <Title order={6} mb={4}>
-            Page break controls
+            {t("help.pageBreakTitle")}
           </Title>
           <Text size="sm" mb={8}>
-            No dedicated config — use plain Handlebars plus these CSS utility classes, already built
-            into every template's shared CSS:
+            {t("help.templatePageBreakIntro")}
           </Text>
           <List size="sm" spacing={4} mb={8}>
             <List.Item>
-              <Code>page-break-before</Code> — force a break before an element
+              {tNode("help.templatePageBreakBefore", { name: <Code>page-break-before</Code> })}
             </List.Item>
             <List.Item>
-              <Code>page-break</Code> — force a break after an element
+              {tNode("help.templatePageBreakAfter", { name: <Code>page-break</Code> })}
             </List.Item>
             <List.Item>
-              <Code>avoid-break</Code> — keep an element from splitting across pages
+              {tNode("help.templateAvoidBreak", { name: <Code>avoid-break</Code> })}
             </List.Item>
           </List>
           <Text size="sm" fw={600} mb={4}>
-            Break between repeated items, skipping the first:
+            {t("help.templateBreakBetweenTitle")}
           </Text>
           <Code block mb={8}>
             {"{{#each rows}}\n" +
@@ -91,7 +120,7 @@ export default function TemplateEditorHelpModal({ opened, onClose }: TemplateEdi
               "{{/each}}"}
           </Code>
           <Text size="sm" fw={600} mb={4}>
-            Keep the first item from splitting:
+            {t("help.templateKeepFirstTitle")}
           </Text>
           <Code block>
             {"{{#each rows}}\n" +
@@ -101,15 +130,17 @@ export default function TemplateEditorHelpModal({ opened, onClose }: TemplateEdi
         </div>
 
         <Text size="xs" c="dimmed">
-          See the full authoring reference in{" "}
-          <Anchor
-            href="https://github.com/kodingadventure/goweasy#handlebars-authoring-reference"
-            target="_blank"
-            rel="noreferrer"
-          >
-            README.md
-          </Anchor>
-          .
+          {tNode("help.templateReadmeNote", {
+            readme: (
+              <Anchor
+                href="https://github.com/kodingadventure/goweasy#handlebars-authoring-reference"
+                target="_blank"
+                rel="noreferrer"
+              >
+                README.md
+              </Anchor>
+            ),
+          })}
         </Text>
       </Stack>
     </Modal>

@@ -139,6 +139,41 @@ export const goweasyLabelsEn = {
   "fonts.faceBold": "Bold",
   "fonts.faceItalic": "Italic",
   "fonts.faceBoldItalic": "Bold Italic",
+  "help.pageBreakTitle": "Page break controls",
+  "help.templateTitle": "HTML template help",
+  "help.templateDataShapeTitle": "Data shape",
+  "help.templateDataShapeBody":
+    "Array-shaped data is exposed as {rows} — iterate with {eachRows}. Inside the loop, use {this} for the row value, {index}/{first}/{last} for loop position, and any field name for that row's fields.",
+  "help.templateAssetsTitle": "Inserting assets",
+  "help.templateAssetsBody":
+    "Typing {open} also lists your registered assets alongside schema fields. Picking one inserts a ready-to-render {img} in one step. If a field and an asset happen to share a name, the dropdown groups them under separate {fields} / {assets} section headers so it's always clear which one you're picking.",
+  "help.templateHelpersTitle": "Built-in helpers",
+  "help.templateHelpersString": "String: {helpers}",
+  "help.templateHelpersNumber": "Number: {helpers}",
+  "help.templateHelpersDate": "Date: {helpers}",
+  "help.templateHelpersAggregate": "Aggregate: {helpers}",
+  "help.templateHelpersComparison": "Comparison: {helpers} — usable inline or in {example}",
+  "help.templatePageBreakIntro":
+    "No dedicated config — use plain Handlebars plus these CSS utility classes, already built into every template's shared CSS:",
+  "help.templatePageBreakBefore": "{name} — force a break before an element",
+  "help.templatePageBreakAfter": "{name} — force a break after an element",
+  "help.templateAvoidBreak": "{name} — keep an element from splitting across pages",
+  "help.templateBreakBetweenTitle": "Break between repeated items, skipping the first:",
+  "help.templateKeepFirstTitle": "Keep the first item from splitting:",
+  "help.templateReadmeNote": "See the full authoring reference in {readme}.",
+  "help.cssTitle": "CSS editor help",
+  "help.cssAutocompleteTitle": "Autocomplete",
+  "help.cssAutocompleteBody":
+    "Standard CSS keyword and property completion works anywhere in the editor — start typing a property ({example}) or value and suggestions appear as you type.",
+  "help.cssFontFamilyTitle": "Font family autocomplete",
+  "help.cssFontFamilyBody":
+    "Inside a {fontFamily} declaration, typing an opening quote ({singleQuote} or {doubleQuote}) lists your registered font families. Selecting one inserts the quoted family name, replacing whatever you'd typed — including a leading {open} if you started a Handlebars expression instead.",
+  "help.cssFormattingTitle": "Formatting",
+  "help.cssFormattingBody": "The {format} button reformats the whole stylesheet with Prettier.",
+  "help.cssPageBreakBody":
+    "{pageBreakBefore}, {pageBreak}, and {avoidBreak} utility classes are already built into every template's shared CSS — apply them from the HTML side rather than redefining them here.",
+  "help.cssFontsNote":
+    "Fonts come from what's registered in the Fonts panel — nothing shows in the dropdown until a font is registered there.",
 } as const;
 
 export type GoWeasyLabelKey = keyof typeof goweasyLabelsEn;
