@@ -2,18 +2,23 @@ import { Badge, Button, Card, Group, Loader, Stack, Text } from "@mantine/core";
 import { IconRefresh } from "@tabler/icons-react";
 import { useEffect } from "react";
 import { useFonts } from "../hooks/use-fonts";
+import { useLabels, type LabelsApi } from "../i18n/labels";
+import type { GoWeasyLabelKey } from "../../embed/goweasy-designer-labels";
 import { Font } from "../types";
 
-const FACE_LABELS: { key: "regular" | "bold" | "italic" | "boldItalic"; label: string }[] = [
-  { key: "regular", label: "Regular" },
-  { key: "bold", label: "Bold" },
-  { key: "italic", label: "Italic" },
-  { key: "boldItalic", label: "Bold Italic" },
+const FACE_LABELS: {
+  key: "regular" | "bold" | "italic" | "boldItalic";
+  label: GoWeasyLabelKey;
+}[] = [
+  { key: "regular", label: "fonts.faceRegular" },
+  { key: "bold", label: "fonts.faceBold" },
+  { key: "italic", label: "fonts.faceItalic" },
+  { key: "boldItalic", label: "fonts.faceBoldItalic" },
 ];
 
-function presentFaces(font: Font): string {
+function presentFaces(font: Font, t: LabelsApi["t"]): string {
   return FACE_LABELS.filter((slot) => Boolean(font[slot.key]))
-    .map((slot) => slot.label)
+    .map((slot) => t(slot.label))
     .join(", ");
 }
 
@@ -23,6 +28,7 @@ interface RegisteredFontsListProps {
 }
 
 function RegisteredFontsList({ fonts, loading }: RegisteredFontsListProps) {
+  const { t } = useLabels();
   if (loading && fonts.length === 0) {
     return (
       <Group justify="center">
@@ -33,7 +39,7 @@ function RegisteredFontsList({ fonts, loading }: RegisteredFontsListProps) {
   if (fonts.length === 0) {
     return (
       <Text size="sm" c="dimmed">
-        No fonts registered — drop font files into the configured directory and hit Refresh.
+        {t("fonts.empty")}
       </Text>
     );
   }
@@ -43,7 +49,7 @@ function RegisteredFontsList({ fonts, loading }: RegisteredFontsListProps) {
         <Group key={font.id} justify="space-between">
           <Text size="sm">{font.family}</Text>
           <Badge size="xs" variant="light">
-            {presentFaces(font)}
+            {presentFaces(font, t)}
           </Badge>
         </Group>
       ))}
@@ -52,6 +58,7 @@ function RegisteredFontsList({ fonts, loading }: RegisteredFontsListProps) {
 }
 
 export default function FontsPanel() {
+  const { t } = useLabels();
   const { fonts, loading, error, listFonts, rescanFonts } = useFonts();
 
   useEffect(() => {
@@ -67,7 +74,7 @@ export default function FontsPanel() {
       <Stack gap="md">
         <Group justify="space-between">
           <Text fw={600} size="sm">
-            Fonts
+            {t("fonts.title")}
           </Text>
           <Button
             size="compact-xs"
@@ -76,13 +83,12 @@ export default function FontsPanel() {
             disabled={loading}
             onClick={handleRefresh}
           >
-            {loading ? "Refreshing..." : "Refresh"}
+            {loading ? t("fonts.refreshing") : t("fonts.refresh")}
           </Button>
         </Group>
 
         <Text size="xs" c="dimmed">
-          Fonts are registered by the host app from a configured directory — drop font files there
-          and hit Refresh to pick up changes.
+          {t("fonts.intro")}
         </Text>
 
         {error && (

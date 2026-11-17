@@ -14,6 +14,7 @@ import { IconPhoto, IconTrash, IconUpload, IconX } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { useApi } from "../api/api-context";
 import { useAssets } from "../hooks/use-assets";
+import { useLabels } from "../i18n/labels";
 import type { Asset } from "../types";
 
 interface AssetsPanelProps {
@@ -61,6 +62,7 @@ function PendingUploadForm({
   onConfirm,
   onCancel,
 }: PendingUploadFormProps) {
+  const { t } = useLabels();
   return (
     <Card withBorder p="xs">
       <Stack gap="xs">
@@ -68,9 +70,9 @@ function PendingUploadForm({
           {file.name} ({formatSize(file.size)})
         </Text>
         <TextInput
-          label="Asset ID"
-          description={'Used to reference this asset in templates, e.g. {{asset "logo"}}'}
-          placeholder="company-logo"
+          label={t("assets.idLabel")}
+          description={t("assets.idDescription")}
+          placeholder={t("assets.idPlaceholder")}
           value={assetId}
           onChange={(e) => onAssetIdChange(e.currentTarget.value)}
           error={idError}
@@ -78,7 +80,7 @@ function PendingUploadForm({
         />
         <Group gap="xs">
           <Button size="compact-xs" loading={loading} onClick={onConfirm}>
-            Upload
+            {t("assets.upload")}
           </Button>
           <Button
             size="compact-xs"
@@ -87,7 +89,7 @@ function PendingUploadForm({
             leftSection={<IconX size={14} />}
             onClick={onCancel}
           >
-            Cancel
+            {t("assets.cancel")}
           </Button>
         </Group>
       </Stack>
@@ -103,6 +105,7 @@ interface AssetCardProps {
 
 function AssetCard({ asset, onInsert, onDelete }: AssetCardProps) {
   const api = useApi();
+  const { t } = useLabels();
   return (
     <Card withBorder p="xs">
       <Card.Section>
@@ -132,7 +135,7 @@ function AssetCard({ asset, onInsert, onDelete }: AssetCardProps) {
           leftSection={<IconPhoto size={14} />}
           onClick={() => onInsert(`<img src="{{asset "${asset.id}"}}">`)}
         >
-          Insert
+          {t("assets.insert")}
         </Button>
         <Button size="compact-xs" variant="light" color="red" onClick={() => onDelete(asset.id)}>
           <IconTrash size={14} />
@@ -143,6 +146,7 @@ function AssetCard({ asset, onInsert, onDelete }: AssetCardProps) {
 }
 
 export default function AssetsPanel({ onInsert }: AssetsPanelProps) {
+  const { t } = useLabels();
   const { assets, loading, error, listAssets, uploadAsset, deleteAsset } = useAssets();
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [assetId, setAssetId] = useState("");
@@ -168,7 +172,7 @@ export default function AssetsPanel({ onInsert }: AssetsPanelProps) {
   const handleConfirmUpload = async () => {
     if (!pendingFile) return;
     if (!ASSET_ID_PATTERN.test(assetId)) {
-      setIdError("Lowercase letters, numbers, and hyphens only (e.g. company-logo)");
+      setIdError(t("assets.idInvalid"));
       return;
     }
     try {
@@ -182,7 +186,7 @@ export default function AssetsPanel({ onInsert }: AssetsPanelProps) {
   };
 
   const handleDelete = async (id: string) => {
-    if (window.confirm("Are you sure you want to delete this asset?")) {
+    if (window.confirm(t("assets.confirmDelete"))) {
       try {
         await deleteAsset(id);
       } catch {
@@ -196,13 +200,13 @@ export default function AssetsPanel({ onInsert }: AssetsPanelProps) {
       <Stack gap="md">
         <Group justify="space-between">
           <Text fw={600} size="sm">
-            Assets
+            {t("assets.title")}
           </Text>
           {!pendingFile && (
             <FileButton onChange={handleFileSelect} accept="image/*">
               {(props) => (
                 <Button {...props} size="compact-sm" leftSection={<IconUpload size={14} />}>
-                  Upload image
+                  {t("assets.uploadImage")}
                 </Button>
               )}
             </FileButton>
@@ -236,7 +240,7 @@ export default function AssetsPanel({ onInsert }: AssetsPanelProps) {
           </Group>
         ) : assets.length === 0 ? (
           <Text size="sm" c="dimmed">
-            No assets yet — upload an image to get started.
+            {t("assets.empty")}
           </Text>
         ) : (
           <SimpleGrid cols={{ base: 2, sm: 3, md: 4 }}>

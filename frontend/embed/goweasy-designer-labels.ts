@@ -117,6 +117,28 @@ export const goweasyLabelsEn = {
   "settings.lockSides": "Lock sides equal",
   "settings.toggleUniformMargin": "Toggle uniform margin",
   "settings.availableFields": "Available Fields:",
+  "assets.title": "Assets",
+  "assets.uploadImage": "Upload image",
+  "assets.empty": "No assets yet — upload an image to get started.",
+  "assets.idLabel": "Asset ID",
+  "assets.idDescription": 'Used to reference this asset in templates, e.g. {{asset "logo"}}',
+  "assets.idPlaceholder": "company-logo",
+  "assets.idInvalid": "Lowercase letters, numbers, and hyphens only (e.g. company-logo)",
+  "assets.upload": "Upload",
+  "assets.cancel": "Cancel",
+  "assets.insert": "Insert",
+  "assets.confirmDelete": "Are you sure you want to delete this asset?",
+  "fonts.title": "Fonts",
+  "fonts.refresh": "Refresh",
+  "fonts.refreshing": "Refreshing...",
+  "fonts.intro":
+    "Fonts are registered by the host app from a configured directory — drop font files there and hit Refresh to pick up changes.",
+  "fonts.empty":
+    "No fonts registered — drop font files into the configured directory and hit Refresh.",
+  "fonts.faceRegular": "Regular",
+  "fonts.faceBold": "Bold",
+  "fonts.faceItalic": "Italic",
+  "fonts.faceBoldItalic": "Bold Italic",
 } as const;
 
 export type GoWeasyLabelKey = keyof typeof goweasyLabelsEn;
