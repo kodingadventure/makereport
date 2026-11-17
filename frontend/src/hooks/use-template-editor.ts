@@ -8,7 +8,7 @@ import {
   UpdateTemplateRequest,
   emptyConfig,
 } from "../types";
-import { slugConflictMessage } from "../utils/api-errors";
+import { apiErrorMessage, slugConflictMessage } from "../utils/api-errors";
 
 interface UseTemplateEditorOptions {
   templateId: string;
@@ -76,7 +76,7 @@ async function executeSave(
     if (conflict) {
       return { slugError: conflict };
     }
-    return { error: err instanceof Error ? err.message : t("errors.saveTemplate") };
+    return { error: apiErrorMessage(err, t, "errors.saveTemplate") };
   }
 }
 

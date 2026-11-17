@@ -15,7 +15,7 @@ import { useEffect, useState } from "react";
 import { useDataSources, useTemplates } from "../hooks/use-reports";
 import { useLabels } from "../i18n/labels";
 import { Field, Template, emptyConfig } from "../types";
-import { slugConflictMessage } from "../utils/api-errors";
+import { apiErrorMessage, slugConflictMessage } from "../utils/api-errors";
 import { slugify } from "../utils/slug";
 import FieldList from "./field-list";
 
@@ -201,7 +201,7 @@ export default function CreateReportWizard({
       if (conflict) {
         setSlugError(conflict);
       } else {
-        setError(err instanceof Error ? err.message : t("wizard.createFailed"));
+        setError(apiErrorMessage(err, t, "wizard.createFailed"));
       }
     } finally {
       setSaving(false);

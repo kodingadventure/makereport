@@ -257,3 +257,131 @@ func TestSetLogger_NilRestoresDefault(t *testing.T) {
 		t.Error("SetLogger(nil) should restore slog.Default()")
 	}
 }
+
+// codedBody returns status and the decoded JSON body of a response.
+func codedBody(t *testing.T, resp *http.Response) (int, map[string]interface{}) {
+	t.Helper()
+	defer func() { _ = resp.Body.Close() }()
+	var body map[string]interface{}
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		t.Fatalf("decode (status %d): %v", resp.StatusCode, err)
+	}
+	return resp.StatusCode, body
+}
+
+//nolint:funlen // one table of representative cases
+func TestErrorCodes(t *testing.T) {
+	gw, app, _ := newErrorPolicyApp(t)
+	gw.RegisterDataSource("private", stubDataSource{fetchErr: errors.New(secretErrText)})
+	gw.RegisterDataSource("public", stubDataSource{fetchErr: PublicError(errors.New("customer 42 not found"))})
+	gw.RegisterDataSource("plain", stubDataSource{})
+	assetStorage := NewLocalAssetStorage(t.TempDir())
+	gw.SetAssetStorage(assetStorage)
+	assetApp := app
+
+	seed := map[string]interface{}{"name": "T", "slug": "invoice"}
+	if st, _ := postJSON(t, app, "/api/templates", seed); st != http.StatusCreated {
+		t.Fatalf("seed template: got %d", st)
+	}
+
+	do := func(method, path string, body interface{}) (int, map[string]interface{}) {
+		raw, _ := json.Marshal(body)
+		req := httptest.NewRequest(method, path, bytes.NewReader(raw))
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := assetApp.Test(req)
+		if err != nil {
+			t.Fatalf("request: %v", err)
+		}
+		return codedBody(t, resp)
+	}
+
+	cases := []struct {
+		name, method, path string
+		body               interface{}
+		status             int
+		errText, code      string
+		params             map[string]string
+	}{
+		{"slug in use", "POST", "/api/templates", map[string]interface{}{"name": "T", "slug": "invoice"},
+			409, "slug already in use: invoice", "slug-in-use", map[string]string{"slug": "invoice"}},
+		{"template not found", "GET", "/api/templates/nope", nil, 404, "Template not found", "template-not-found", nil},
+		{"name required", "POST", "/api/templates", map[string]interface{}{}, 400, "name is required", "name-required", nil},
+		{"fetch failed private", "POST", "/api/data-sources/private/test-fetch", map[string]interface{}{},
+			500, "Fetch failed", "data-source-fetch-failed", nil},
+		{"fetch failed public", "POST", "/api/data-sources/public/test-fetch", map[string]interface{}{},
+			500, "Fetch failed: customer 42 not found", "data-source-fetch-failed",
+			map[string]string{"detail": "customer 42 not found"}},
+		{"template error", "POST", "/api/render/preview", map[string]interface{}{
+			"config": map[string]interface{}{"rawHTML": "{{#each items}}<p>x</p>"},
+			"data":   map[string]interface{}{"items": []interface{}{}},
+		}, 400, "", "template-error", nil},
+		{"unknown route", "GET", "/api/nothing", nil, 404, "route not found", "route-not-found", nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			status, body := do(tc.method, tc.path, tc.body)
+			if status != tc.status {
+				t.Fatalf("status: want %d, got %d (%v)", tc.status, status, body)
+			}
+			if tc.errText != "" && body["error"] != tc.errText {
+				t.Errorf("error: want %q, got %v", tc.errText, body["error"])
+			}
+			if body["code"] != tc.code {
+				t.Errorf("code: want %q, got %v", tc.code, body["code"])
+			}
+			if tc.code == "template-error" {
+				params, _ := body["params"].(map[string]interface{})
+				if params["detail"] != body["error"] {
+					t.Errorf("detail should equal error text, got %v", body["params"])
+				}
+				return
+			}
+			got, hasParams := body["params"].(map[string]interface{})
+			if len(tc.params) == 0 && hasParams {
+				t.Errorf("unexpected params %v", got)
+			}
+			for k, v := range tc.params {
+				if got[k] != v {
+					t.Errorf("params[%s]: want %q, got %v", k, v, got[k])
+				}
+			}
+		})
+	}
+
+	t.Run("unsupported upload type", func(t *testing.T) {
+		resp := uploadText(t, app, "plain-file", "a.png", "just plain text")
+		status, body := codedBody(t, resp)
+		params, _ := body["params"].(map[string]interface{})
+		if status != 400 || body["code"] != "file-type-unsupported" || params["type"] == "" || params["type"] == nil {
+			t.Errorf("got %d %v", status, body)
+		}
+	})
+}
+
+func TestErrorCodes_ConsumerPublicErrorHasNoCode(t *testing.T) {
+	gw, app, _ := newErrorPolicyApp(t)
+	gw.RegisterDataSource("public", stubDataSource{fetchErr: PublicError(errors.New("customer 42 not found"))})
+	req := httptest.NewRequest(http.MethodPost, "/api/render/preview", strings.NewReader(
+		`{"config":{"rawHTML":"x"},"dataSource":{"type":"public"}}`))
+	req.Header.Set("Content-Type", "application/json")
+	resp, _ := app.Test(req)
+	status, body := codedBody(t, resp)
+	if status != 400 || body["error"] != "customer 42 not found" {
+		t.Fatalf("got %d %v", status, body)
+	}
+	if _, ok := body["code"]; ok {
+		t.Errorf("consumer PublicError must carry no code, got %v", body["code"])
+	}
+}
+
+func TestErrorCodes_NonPublicIsInternalError(t *testing.T) {
+	gw, app, _ := newErrorPolicyApp(t)
+	gw.SetStorage(failingStorage{NewMemoryStorage()})
+	req := httptest.NewRequest(http.MethodPost, "/api/templates", strings.NewReader(`{"name":"T"}`))
+	req.Header.Set("Content-Type", "application/json")
+	resp, _ := app.Test(req)
+	status, body := codedBody(t, resp)
+	if status != 500 || body["error"] != "internal error" || body["code"] != "internal-error" {
+		t.Errorf("got %d %v", status, body)
+	}
+}

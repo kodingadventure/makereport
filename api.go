@@ -81,7 +81,7 @@ func (gw *Goweasy) registerAPINotFound(mux *http.ServeMux) {
 	// UI shell's "GET /" in ServeMux.
 	notFound := func(w http.ResponseWriter, r *http.Request) {
 		if _, pattern := routes.Handler(r); pattern == "" && !pathHasRoute(routes, r) {
-			gw.writeJSON(w, http.StatusNotFound, map[string]interface{}{"error": "route not found"})
+			gw.codeJSON(w, http.StatusNotFound, "route-not-found", "route not found")
 			return
 		}
 		// Reached for a known path with the wrong method (or a method-less
@@ -118,19 +118,17 @@ func (gw *Goweasy) createTemplateHandler(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if req.Name == "" {
-		gw.writeJSON(w, http.StatusBadRequest, map[string]interface{}{"error": "name is required"})
+		gw.codeJSON(w, http.StatusBadRequest, "name-required", "name is required")
 		return
 	}
 	if req.DataSource.Type != "" && !gw.dataSourceRegistry.Exists(req.DataSource.Type) {
-		gw.writeJSON(w, http.StatusBadRequest, map[string]interface{}{
-			"error": fmt.Sprintf("data source not found: %s", req.DataSource.Type),
-		})
+		gw.codeJSON(w, http.StatusBadRequest, "data-source-not-found",
+			fmt.Sprintf("data source not found: %s", req.DataSource.Type), "type", req.DataSource.Type)
 		return
 	}
 	if req.Slug != "" && gw.slugTaken(r.Context(), req.Slug, "") {
-		gw.writeJSON(w, http.StatusConflict, map[string]interface{}{
-			"error": fmt.Sprintf("slug already in use: %s", req.Slug),
-		})
+		gw.codeJSON(w, http.StatusConflict, "slug-in-use",
+			fmt.Sprintf("slug already in use: %s", req.Slug), "slug", req.Slug)
 		return
 	}
 
@@ -179,7 +177,7 @@ func (gw *Goweasy) listTemplatesHandler(w http.ResponseWriter, r *http.Request) 
 func (gw *Goweasy) getTemplateHandler(w http.ResponseWriter, r *http.Request) {
 	template, err := gw.storage.Get(r.Context(), r.PathValue("id"))
 	if err != nil {
-		gw.writeJSON(w, http.StatusNotFound, map[string]interface{}{"error": "Template not found"})
+		gw.codeJSON(w, http.StatusNotFound, "template-not-found", "Template not found")
 		return
 	}
 	gw.writeJSON(w, http.StatusOK, template)
@@ -189,12 +187,12 @@ func (gw *Goweasy) getTemplateHandler(w http.ResponseWriter, r *http.Request) {
 func (gw *Goweasy) getTemplateBySlugHandler(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
 	if slug == "" {
-		gw.writeJSON(w, http.StatusBadRequest, map[string]interface{}{"error": "slug is required"})
+		gw.codeJSON(w, http.StatusBadRequest, "slug-required", "slug is required")
 		return
 	}
 	template, err := gw.storage.GetBySlug(r.Context(), slug)
 	if err != nil {
-		gw.writeJSON(w, http.StatusNotFound, map[string]interface{}{"error": "Template not found"})
+		gw.codeJSON(w, http.StatusNotFound, "template-not-found", "Template not found")
 		return
 	}
 	gw.writeJSON(w, http.StatusOK, template)
@@ -219,7 +217,7 @@ func (gw *Goweasy) updateTemplateHandler(w http.ResponseWriter, r *http.Request)
 
 	template, err := gw.storage.Get(r.Context(), r.PathValue("id"))
 	if err != nil {
-		gw.writeJSON(w, http.StatusNotFound, map[string]interface{}{"error": "Template not found"})
+		gw.codeJSON(w, http.StatusNotFound, "template-not-found", "Template not found")
 		return
 	}
 
@@ -231,18 +229,16 @@ func (gw *Goweasy) updateTemplateHandler(w http.ResponseWriter, r *http.Request)
 	}
 	if req.Slug != nil {
 		if *req.Slug != "" && gw.slugTaken(r.Context(), *req.Slug, template.ID) {
-			gw.writeJSON(w, http.StatusConflict, map[string]interface{}{
-				"error": fmt.Sprintf("slug already in use: %s", *req.Slug),
-			})
+			gw.codeJSON(w, http.StatusConflict, "slug-in-use",
+				fmt.Sprintf("slug already in use: %s", *req.Slug), "slug", *req.Slug)
 			return
 		}
 		template.Slug = *req.Slug
 	}
 	if req.DataSource != nil {
 		if req.DataSource.Type != "" && !gw.dataSourceRegistry.Exists(req.DataSource.Type) {
-			gw.writeJSON(w, http.StatusBadRequest, map[string]interface{}{
-				"error": fmt.Sprintf("data source not found: %s", req.DataSource.Type),
-			})
+			gw.codeJSON(w, http.StatusBadRequest, "data-source-not-found",
+				fmt.Sprintf("data source not found: %s", req.DataSource.Type), "type", req.DataSource.Type)
 			return
 		}
 		template.DataSource = *req.DataSource
@@ -264,7 +260,7 @@ func (gw *Goweasy) updateTemplateHandler(w http.ResponseWriter, r *http.Request)
 func (gw *Goweasy) deleteTemplateHandler(w http.ResponseWriter, r *http.Request) {
 	if err := gw.storage.Delete(r.Context(), r.PathValue("id")); err != nil {
 		if errors.Is(err, ErrNotFound) {
-			gw.writeJSON(w, http.StatusNotFound, map[string]interface{}{"error": "Template not found"})
+			gw.codeJSON(w, http.StatusNotFound, "template-not-found", "Template not found")
 			return
 		}
 		gw.errorJSON(w, r, http.StatusInternalServerError, err)
@@ -288,9 +284,8 @@ func (gw *Goweasy) testDataSourceHandler(w http.ResponseWriter, r *http.Request)
 
 	source := gw.dataSourceRegistry.Get(sourceType)
 	if source == nil {
-		gw.writeJSON(w, http.StatusNotFound, map[string]interface{}{
-			"error": fmt.Sprintf("Data source not found: %s", sourceType),
-		})
+		gw.codeJSON(w, http.StatusNotFound, "data-source-not-found",
+			fmt.Sprintf("Data source not found: %s", sourceType), "type", sourceType)
 		return
 	}
 

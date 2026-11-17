@@ -1,9 +1,9 @@
-import axios from "axios";
 import { useCallback, useRef, useState } from "react";
 import { useApi } from "../api/api-context";
 import { previewRequest } from "../api/client";
 import { useHostEvents } from "../host/host-events";
 import { useStableT } from "../i18n/labels";
+import { apiErrorMessage, apiErrorMessageAsync } from "../utils/api-errors";
 import { saveBlob } from "../utils/save-blob";
 import {
   CreateTemplateRequest,
@@ -43,30 +43,6 @@ export function flattenSchemaToFields(schema: SchemaNode[]): Field[] {
   return fields;
 }
 
-function errorMessage(err: unknown, fallback: string): string {
-  if (err && typeof err === "object" && "response" in err) {
-    const response = (err as { response?: { data?: { error?: string } } }).response;
-    if (response?.data?.error) return response.data.error;
-  }
-  return err instanceof Error ? err.message : fallback;
-}
-
-// renderPDF requests responseType: "blob", so a non-2xx JSON error body (e.g.
-// WeasyPrint missing) arrives as a Blob, not parsed JSON — errorMessage()
-// alone can never see it and falls back to a generic axios status message.
-// Read the blob's text and surface the server's actual error instead.
-export async function pdfErrorMessage(err: unknown, fallback: string): Promise<string> {
-  if (axios.isAxiosError(err) && err.response?.data instanceof Blob) {
-    try {
-      const { error } = JSON.parse(await err.response.data.text());
-      if (typeof error === "string") return error;
-    } catch {
-      // Not JSON — fall through to the generic message below.
-    }
-  }
-  return errorMessage(err, fallback);
-}
-
 export const useTemplates = () => {
   const api = useApi();
   const t = useStableT();
@@ -83,7 +59,7 @@ export const useTemplates = () => {
         setTemplates(result.data ?? []);
         return result;
       } catch (err) {
-        setError(errorMessage(err, t("errors.loadTemplates")));
+        setError(apiErrorMessage(err, t, "errors.loadTemplates"));
         throw err;
       } finally {
         setLoading(false);
@@ -99,7 +75,7 @@ export const useTemplates = () => {
         setError(null);
         return await api.getTemplate(id);
       } catch (err) {
-        setError(errorMessage(err, t("errors.loadTemplate")));
+        setError(apiErrorMessage(err, t, "errors.loadTemplate"));
         throw err;
       } finally {
         setLoading(false);
@@ -117,7 +93,7 @@ export const useTemplates = () => {
         setTemplates((prev) => [template, ...prev]);
         return template;
       } catch (err) {
-        setError(errorMessage(err, t("errors.createTemplate")));
+        setError(apiErrorMessage(err, t, "errors.createTemplate"));
         throw err;
       } finally {
         setLoading(false);
@@ -135,7 +111,7 @@ export const useTemplates = () => {
         setTemplates((prev) => prev.map((tpl) => (tpl.id === id ? updated : tpl)));
         return updated;
       } catch (err) {
-        setError(errorMessage(err, t("errors.updateTemplate")));
+        setError(apiErrorMessage(err, t, "errors.updateTemplate"));
         throw err;
       } finally {
         setLoading(false);
@@ -152,7 +128,7 @@ export const useTemplates = () => {
         await api.deleteTemplate(id);
         setTemplates((prev) => prev.filter((tpl) => tpl.id !== id));
       } catch (err) {
-        setError(errorMessage(err, t("errors.deleteTemplate")));
+        setError(apiErrorMessage(err, t, "errors.deleteTemplate"));
         throw err;
       } finally {
         setLoading(false);
@@ -188,7 +164,7 @@ export const useDataSources = () => {
       setSources(result ?? []);
       return result;
     } catch (err) {
-      setError(errorMessage(err, t("errors.loadDataSources")));
+      setError(apiErrorMessage(err, t, "errors.loadDataSources"));
       throw err;
     } finally {
       setLoading(false);
@@ -247,7 +223,7 @@ export const useRender = () => {
         setBlockedUrls(result.blockedUrls ?? []);
         return result;
       } catch (err) {
-        if (!isStale()) setError(errorMessage(err, t("errors.renderPreview")));
+        if (!isStale()) setError(apiErrorMessage(err, t, "errors.renderPreview"));
         throw err;
       } finally {
         if (!isStale()) setLoading(false);
@@ -269,7 +245,7 @@ export const useRender = () => {
         if (hostEvents.downloadPdf(blob, filename)) return;
         saveBlob(blob, filename);
       } catch (err) {
-        setError(await pdfErrorMessage(err, t("errors.generatePdf")));
+        setError(await apiErrorMessageAsync(err, t, "errors.generatePdf"));
         throw err;
       } finally {
         setLoading(false);

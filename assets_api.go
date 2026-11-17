@@ -50,13 +50,12 @@ func isAcceptedMimeType(mimeType string) bool {
 func (gw *Goweasy) uploadID(w http.ResponseWriter, r *http.Request) (string, bool) {
 	id := r.PostFormValue("id")
 	if id == "" {
-		gw.writeJSON(w, http.StatusBadRequest, map[string]interface{}{"error": "id is required"})
+		gw.codeJSON(w, http.StatusBadRequest, "asset-id-required", "id is required")
 		return "", false
 	}
 	if !ValidAssetID(id) {
-		gw.writeJSON(w, http.StatusBadRequest, map[string]interface{}{
-			"error": "id must be lowercase alphanumeric segments separated by hyphens",
-		})
+		gw.codeJSON(w, http.StatusBadRequest, "asset-id-invalid",
+			"id must be lowercase alphanumeric segments separated by hyphens")
 		return "", false
 	}
 	return id, true
@@ -87,7 +86,7 @@ func (gw *Goweasy) uploadAssetHandler(w http.ResponseWriter, r *http.Request) {
 
 	f, fileHeader, err := r.FormFile("file")
 	if err != nil {
-		gw.writeJSON(w, http.StatusBadRequest, map[string]interface{}{"error": "file is required"})
+		gw.codeJSON(w, http.StatusBadRequest, "file-required", "file is required")
 		return
 	}
 	defer func() { _ = f.Close() }()
@@ -102,9 +101,8 @@ func (gw *Goweasy) uploadAssetHandler(w http.ResponseWriter, r *http.Request) {
 
 	sniffed := http.DetectContentType(head)
 	if !isAcceptedMimeType(sniffed) {
-		gw.writeJSON(w, http.StatusBadRequest, map[string]interface{}{
-			"error": fmt.Sprintf("unsupported file type: %s", sniffed),
-		})
+		gw.codeJSON(w, http.StatusBadRequest, "file-type-unsupported",
+			fmt.Sprintf("unsupported file type: %s", sniffed), "type", sniffed)
 		return
 	}
 
@@ -122,9 +120,9 @@ func (gw *Goweasy) uploadAssetHandler(w http.ResponseWriter, r *http.Request) {
 func (gw *Goweasy) createAssetError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, ErrInvalidAssetID):
-		gw.writeJSON(w, http.StatusBadRequest, map[string]interface{}{"error": err.Error()})
+		gw.codeJSON(w, http.StatusBadRequest, "asset-id-invalid", err.Error())
 	case errors.Is(err, ErrAssetIDExists):
-		gw.writeJSON(w, http.StatusConflict, map[string]interface{}{"error": err.Error()})
+		gw.codeJSON(w, http.StatusConflict, "asset-id-exists", err.Error())
 	default:
 		gw.errorJSON(w, r, http.StatusInternalServerError, err)
 	}
@@ -173,7 +171,7 @@ func (gw *Goweasy) assetContentHandler(w http.ResponseWriter, r *http.Request) {
 
 	rc, asset, err := reader.ReadContent(r.Context(), r.PathValue("id"))
 	if err != nil {
-		gw.writeJSON(w, http.StatusNotFound, map[string]interface{}{"error": "asset not found"})
+		gw.codeJSON(w, http.StatusNotFound, "asset-not-found", "asset not found")
 		return
 	}
 	defer func() { _ = rc.Close() }()
@@ -196,7 +194,7 @@ func (gw *Goweasy) deleteAssetHandler(w http.ResponseWriter, r *http.Request) {
 
 	if err := gw.assetStorage.Delete(r.Context(), r.PathValue("id")); err != nil {
 		if errors.Is(err, ErrNotFound) {
-			gw.writeJSON(w, http.StatusNotFound, map[string]interface{}{"error": "asset not found"})
+			gw.codeJSON(w, http.StatusNotFound, "asset-not-found", "asset not found")
 			return
 		}
 		gw.errorJSON(w, r, http.StatusInternalServerError, err)

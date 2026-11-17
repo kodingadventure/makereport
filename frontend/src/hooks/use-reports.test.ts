@@ -1,7 +1,8 @@
 import { createElement, type ReactNode } from "react";
 import { renderHook, act } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { flattenSchemaToFields, pdfErrorMessage, useRender } from "./use-reports";
+import { apiErrorMessageAsync } from "../utils/api-errors";
+import { flattenSchemaToFields, useRender } from "./use-reports";
 import { api } from "../api/client";
 import { HostEventsContext } from "../host/host-events";
 import { emptyConfig } from "../types";
@@ -98,28 +99,29 @@ describe("flattenSchemaToFields", () => {
   });
 });
 
-describe("pdfErrorMessage", () => {
+describe("apiErrorMessageAsync (PDF)", () => {
+  const t = (key: string) => (key === "errors.generatePdf" ? "Failed to generate PDF" : key);
   it("extracts the server's error from a blob-shaped JSON error response", async () => {
     const blob = new Blob([JSON.stringify({ error: "weasyprint: command not found" })], {
       type: "application/json",
     });
-    const message = await pdfErrorMessage(fakeBlobError(500, blob), "Failed to generate PDF");
+    const message = await apiErrorMessageAsync(fakeBlobError(500, blob), t, "errors.generatePdf");
     expect(message).toBe("weasyprint: command not found");
   });
 
   it("falls back to the generic message when the blob isn't JSON", async () => {
     const blob = new Blob(["<html>not json</html>"], { type: "text/html" });
-    const message = await pdfErrorMessage(fakeBlobError(500, blob), "Failed to generate PDF");
+    const message = await apiErrorMessageAsync(fakeBlobError(500, blob), t, "errors.generatePdf");
     expect(message).toBe("Failed to generate PDF");
   });
 
   it("falls back to the generic message for a non-axios error", async () => {
-    const message = await pdfErrorMessage(new Error("network down"), "Failed to generate PDF");
+    const message = await apiErrorMessageAsync(new Error("network down"), t, "errors.generatePdf");
     expect(message).toBe("network down");
   });
 
   it("falls back to the fallback string for an unrecognized error shape", async () => {
-    const message = await pdfErrorMessage("boom", "Failed to generate PDF");
+    const message = await apiErrorMessageAsync("boom", t, "errors.generatePdf");
     expect(message).toBe("Failed to generate PDF");
   });
 });

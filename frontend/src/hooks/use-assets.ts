@@ -1,15 +1,8 @@
 import { useCallback, useState } from "react";
 import { useApi } from "../api/api-context";
 import { useStableT } from "../i18n/labels";
+import { apiErrorMessage } from "../utils/api-errors";
 import { Asset } from "../types";
-
-function errorMessage(err: unknown, fallback: string): string {
-  if (err && typeof err === "object" && "response" in err) {
-    const response = (err as { response?: { data?: { error?: string } } }).response;
-    if (response?.data?.error) return response.data.error;
-  }
-  return err instanceof Error ? err.message : fallback;
-}
 
 export const useAssets = () => {
   const api = useApi();
@@ -27,7 +20,7 @@ export const useAssets = () => {
         setAssets(result.data ?? []);
         return result;
       } catch (err) {
-        setError(errorMessage(err, t("errors.loadAssets")));
+        setError(apiErrorMessage(err, t, "errors.loadAssets"));
         throw err;
       } finally {
         setLoading(false);
@@ -45,7 +38,7 @@ export const useAssets = () => {
         setAssets((prev) => [asset, ...prev]);
         return asset;
       } catch (err) {
-        setError(errorMessage(err, t("errors.uploadAsset")));
+        setError(apiErrorMessage(err, t, "errors.uploadAsset"));
         throw err;
       } finally {
         setLoading(false);
@@ -62,7 +55,7 @@ export const useAssets = () => {
         await api.deleteAsset(id);
         setAssets((prev) => prev.filter((a) => a.id !== id));
       } catch (err) {
-        setError(errorMessage(err, t("errors.deleteAsset")));
+        setError(apiErrorMessage(err, t, "errors.deleteAsset"));
         throw err;
       } finally {
         setLoading(false);

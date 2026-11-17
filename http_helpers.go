@@ -17,7 +17,7 @@ func (gw *Goweasy) writeJSON(w http.ResponseWriter, status int, v interface{}) {
 	raw, err := json.Marshal(v)
 	if err != nil {
 		gw.logger.Error("goweasy: encode response", "err", err)
-		raw = []byte(`{"error":"internal error"}`)
+		raw = []byte(`{"error":"internal error","code":"internal-error"}`)
 		status = http.StatusInternalServerError
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -66,7 +66,7 @@ func (gw *Goweasy) bindJSON(w http.ResponseWriter, r *http.Request, out interfac
 	if errors.Is(err, errRequestTooLarge) {
 		gw.errorJSON(w, r, http.StatusRequestEntityTooLarge, err)
 	} else {
-		gw.writeJSON(w, http.StatusBadRequest, map[string]interface{}{"error": "Invalid request body"})
+		gw.codeJSON(w, http.StatusBadRequest, "invalid-body", "Invalid request body")
 	}
 	return false
 }

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 )
 
 // ErrNotFound is the error a Storage or AssetStorage returns from Delete when
@@ -37,6 +38,37 @@ func PublicError(err error) error {
 	return &publicError{err: err}
 }
 
+// codedError carries a stable machine-readable code (and string params) for
+// the designer to translate. It never changes the error text.
+type codedError struct {
+	code   string
+	params map[string]string
+	err    error
+}
+
+func (e *codedError) Error() string { return e.err.Error() }
+
+func (e *codedError) Unwrap() error { return e.err }
+
+// withCode tags err with code. params are key/value pairs.
+func withCode(code string, err error, params ...string) error {
+	return &codedError{code: code, params: withCodeParams(params), err: err}
+}
+
+// publicCode returns the code of a PublicError's content. Errors a consumer
+// marks public carry no code.
+func publicCode(err error) (string, map[string]string) {
+	var pe *publicError
+	if !errors.As(err, &pe) {
+		return "", nil
+	}
+	var ce *codedError
+	if errors.As(pe.err, &ce) {
+		return ce.code, ce.params
+	}
+	return "", nil
+}
+
 // publicMessage returns the message of the first PublicError in err's chain.
 func publicMessage(err error) (string, bool) {
 	var pe *publicError
@@ -57,7 +89,7 @@ func (e *templateError) Unwrap() error { return e.error }
 
 // newTemplateError wraps err as a public template error.
 func newTemplateError(err error) error {
-	return &templateError{error: PublicError(err)}
+	return &templateError{error: PublicError(withCode("template-error", err, "detail", err.Error()))}
 }
 
 // renderErrorStatus maps a render error to its HTTP status: 400 for a broken
@@ -72,16 +104,22 @@ func renderErrorStatus(err error) int {
 
 // Errors goweasy raises itself for bad input; all are public.
 var (
-	errRequestTooLarge       = PublicError(errors.New("request body too large"))
-	errSlugRequired          = PublicError(errors.New("slug is required"))
-	errInvalidBody           = PublicError(errors.New("invalid request body"))
-	errSlugClientData        = PublicError(errors.New("client data is not accepted for by-slug rendering"))
-	errAssetStorageMissing   = PublicError(errors.New("asset storage not configured"))
-	errFontStorageMissing    = PublicError(errors.New("font storage not configured"))
-	errContentNotSupported   = PublicError(errors.New("asset storage does not support content serving"))
-	errFontRescanUnsupported = PublicError(errors.New("asset storage does not support font rescanning"))
-	errImgRescanUnsupported  = PublicError(errors.New("asset storage does not support image rescanning"))
+	errRequestTooLarge = publicCoded("request-too-large", "request body too large")
+	errSlugRequired    = publicCoded("slug-required", "slug is required")
+	errInvalidBody     = publicCoded("invalid-body", "invalid request body")
+	errSlugClientData  = publicCoded("slug-client-data-forbidden",
+		"client data is not accepted for by-slug rendering")
+	errAssetStorageMissing   = publicCoded("asset-storage-missing", "asset storage not configured")
+	errFontStorageMissing    = publicCoded("font-storage-missing", "font storage not configured")
+	errContentNotSupported   = publicCoded("content-not-supported", "asset storage does not support content serving")
+	errFontRescanUnsupported = publicCoded("font-rescan-unsupported", "asset storage does not support font rescanning")
+	errImgRescanUnsupported  = publicCoded("image-rescan-unsupported", "asset storage does not support image rescanning")
 )
+
+// publicCoded builds a public sentinel error carrying code.
+func publicCoded(code, msg string) error {
+	return PublicError(withCode(code, errors.New(msg)))
+}
 
 // SetLogger sets the logger that receives the details of errors withheld from
 // API callers. A nil logger restores slog.Default().
@@ -98,26 +136,66 @@ func (gw *Goweasy) logRequestError(r *http.Request, status int, err error) {
 		"method", r.Method, "path", r.URL.Path, "status", status, "err", err)
 }
 
-// errorJSON answers with {"error": message}. A PublicError's message is sent
-// as-is; any other error is logged and replaced by a generic message.
+// codeJSON answers with {"error": msg, "code": code, "params": {...}}.
+func (gw *Goweasy) codeJSON(w http.ResponseWriter, status int, code, msg string, params ...string) {
+	gw.writeJSON(w, status, errorBody(msg, code, withCodeParams(params)))
+}
+
+func withCodeParams(params []string) map[string]string {
+	var m map[string]string
+	for i := 0; i+1 < len(params); i += 2 {
+		if m == nil {
+			m = map[string]string{}
+		}
+		m[params[i]] = params[i+1]
+	}
+	return m
+}
+
+func errorBody(msg, code string, params map[string]string) map[string]interface{} {
+	body := map[string]interface{}{"error": msg}
+	if code != "" {
+		body["code"] = code
+		if len(params) > 0 {
+			body["params"] = params
+		}
+	}
+	return body
+}
+
+// errorJSON answers with {"error": message, "code": code}. A PublicError's
+// message is sent as-is (with its code, if it has one); any other error is
+// logged and replaced by a generic message.
 func (gw *Goweasy) errorJSON(w http.ResponseWriter, r *http.Request, status int, err error) {
 	if msg, ok := publicMessage(err); ok {
-		gw.writeJSON(w, status, map[string]interface{}{"error": msg})
+		code, params := publicCode(err)
+		gw.writeJSON(w, status, errorBody(msg, code, params))
 		return
 	}
 	gw.logRequestError(r, status, err)
-	gw.writeJSON(w, status, map[string]interface{}{"error": genericMessage(status)})
+	gw.writeJSON(w, status, genericBody(status))
 }
 
 // stageError is errorJSON for a named stage ("Connection failed"). A public
 // cause is appended to the stage; otherwise only the stage is sent.
 func (gw *Goweasy) stageError(w http.ResponseWriter, r *http.Request, status int, stage string, err error) {
+	code := "data-source-fetch-failed"
+	if stage == "Connection failed" {
+		code = "data-source-connection-failed"
+	}
 	if msg, ok := publicMessage(err); ok {
-		gw.writeJSON(w, status, map[string]interface{}{"error": stage + ": " + msg})
+		gw.writeJSON(w, status, errorBody(stage+": "+msg, code, map[string]string{"detail": msg}))
 		return
 	}
 	gw.logRequestError(r, status, err)
-	gw.writeJSON(w, status, map[string]interface{}{"error": stage})
+	gw.writeJSON(w, status, errorBody(stage, code, nil))
+}
+
+func genericBody(status int) map[string]interface{} {
+	if status >= http.StatusInternalServerError {
+		return errorBody(genericMessage(status), "internal-error", nil)
+	}
+	return errorBody(genericMessage(status), "request-failed", map[string]string{"status": strconv.Itoa(status)})
 }
 
 func genericMessage(status int) string {
