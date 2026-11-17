@@ -908,8 +908,9 @@ prop contract for the wrapper:
 | `newReportButton` | `false \| ButtonProps` | no | Controls the header's "New Report" button. Omit to show it with the default label; pass `false` to hide it; pass Mantine `ButtonProps` (e.g. `{ children, size, color, ... }`) for a custom label and/or full styling control. |
 | `backButton` | `false \| ButtonProps` | no | Controls the editor's "Back" button. Omit to show it with the default label; pass `false` to hide it; pass Mantine `ButtonProps` (e.g. `{ children, size, ... }`) for a custom label and/or styling. |
 | `downloadPdfButton` | `false \| ButtonProps` | no | Controls the editor's "Download PDF" button. Omit to show it with the default label; pass `false` to hide it; pass Mantine `ButtonProps` for a custom label and/or styling. |
-| `styles` | `Partial<Record<"root" \| "header" \| "editorArea", CSSProperties>>` | no | Inline styles applied to specific parts of the widget's internal layout. See "Styling internal parts" below. |
-| `classNames` | `Partial<Record<"root" \| "header" \| "editorArea", string>>` | no | Extra CSS classes applied to specific parts of the widget's internal layout. See "Styling internal parts" below. |
+| `defaultPanelsCollapsed` | `boolean \| { left?: boolean; right?: boolean }` | no | Starts the editor with the side panels collapsed: `true` for both, or `left` / `right` per side. Read each time the editor opens; the user can still open the panels. |
+| `styles` | `Partial<Record<GoWeasyDesignerPart, CSSProperties>>` | no | Inline styles applied to specific parts of the widget's internal layout. See "Styling internal parts" below. |
+| `classNames` | `Partial<Record<GoWeasyDesignerPart, string>>` | no | Extra CSS classes applied to specific parts of the widget's internal layout. See "Styling internal parts" below. |
 | `className` | `string` | no | CSS class applied to the wrapper element. |
 | `style` | `CSSProperties` | no | Inline styles applied to the wrapper element — use this to size it (see above). |
 
@@ -1017,9 +1018,11 @@ its portal container), not written to `document.documentElement`/`:root` — so 
 overrides colors elsewhere on your page, even if your app's own top-level `MantineProvider` also
 manages the `<html>` element.
 
+The code editors use the theme's monospace font (`theme.fontFamilyMonospace`) at the theme's `sm` font size (`theme.fontSizes.sm`), not the browser's default monospace at 16px.
+
 ### Customizing the header
 
-The header's title, icon, and "New Report" button, and the editor's "Back" and "Download PDF" buttons, are each independently overridable. `title`,
+The header's title, icon, and "New Report" button, and the editor's "Back" and "Download PDF" buttons, are each independently overridable. When `title={null}`, `icon={null}` and `newReportButton={false}` are all given, the header row is not rendered at all. `title`,
 `newReportButton`, `backButton` and `downloadPdfButton` accept either a shorthand (a plain string, or nothing) or the full Mantine
 `TextProps`/`ButtonProps` shape for size, color, weight, or any other styling:
 
@@ -1059,8 +1062,8 @@ shown above) is always safe. A custom icon *component* that itself calls hooks c
 
 ### Styling internal parts
 
-`styles` and `classNames` let you reach into three named seams of the widget's internal
-layout — its outer container, the header bar, and the editor area:
+`styles` and `classNames` let you reach into eight named seams of the widget's internal
+layout:
 
 ```tsx
 <GoWeasyDesigner
@@ -1075,12 +1078,25 @@ layout — its outer container, the header bar, and the editor area:
 | `root` | The widget's outer container. |
 | `header` | The header bar (title, icon, "New Report" button). |
 | `editorArea` | The content area below the header (template list / editor / create wizard). |
+| `sidePanelLeft` | The Report Details panel. |
+| `sidePanelRight` | The Available Fields panel. |
+| `tabs` | The tabs in the middle of the editor. |
+| `codeEditor` | Each HTML/CSS code editor. |
+| `previewPanel` | The content of the Preview tab. |
 
-This part list is deliberately narrow — it only covers seams that already have CSS-class hooks
-in the widget's internal layout. It's copy-pasted into consumer repos along with the rest of the
-contract, so a future release may add parts (additive, non-breaking) but won't rename or remove
-existing ones. Reaching further in — e.g. the individual panels inside the template editor — is
-out of scope for now.
+The part list is copy-pasted into consumer repos along with the rest of the contract, so a
+future release may add parts (additive, non-breaking) but won't rename or remove existing ones
+(see [ADR 0016](docs/adr/0016-named-styling-seams.md)).
+
+- The side panels carry a `data-collapsed` attribute (`"true"` or `"false"`). When collapsed,
+  their width is always 40px, whatever you set in `styles`, so the user can reopen them.
+- `header` has no target when the header collapses (see "Customizing the header").
+
+Mantine components inside the widget (Accordion, Tabs, Button, Text, Tooltip, ...) can be styled
+through the `theme` prop, for example
+`theme={{ components: { Tabs: { styles: { ... }, defaultProps: { ... } } } }}`. CodeMirror is not
+a Mantine component: use the `codeEditor` seam, plus `theme.fontFamilyMonospace` and
+`theme.fontSizes.sm`.
 
 ### Styling and Mantine portals
 
