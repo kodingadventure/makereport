@@ -64,6 +64,26 @@ test("host controls: onClose navigates the host, download-pdf event is handed to
     await expect(page.getByText("Report Settings")).toHaveCount(0);
   });
 
+  await test.step("locale switches UI language in place", async () => {
+    await openEditor();
+    const setProps = (props: { locale?: string | null; labels?: Record<string, string> | null }) =>
+      page.evaluate((p) => {
+        const el = document.querySelector("goweasy-designer") as
+          (HTMLElement & { locale?: unknown; labels?: unknown }) | null;
+        if (!el) return;
+        if ("locale" in p) el.locale = p.locale;
+        if ("labels" in p) el.labels = p.labels;
+      }, props);
+    await setProps({ locale: "id" });
+    await expect(page.getByRole("button", { name: "Kembali" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Unduh PDF" })).toBeVisible();
+    await setProps({ labels: { "header.back": "Tutup" } });
+    await expect(page.getByRole("button", { name: "Tutup" })).toBeVisible();
+    await setProps({ locale: null, labels: null });
+    await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
+    await expect(page.getByText(`Raw Template — ${TEMPLATE}`)).toBeVisible();
+  });
+
   await test.step("Download PDF is handed to the host when the event is cancelled", async () => {
     if (!weasyprintAvailable()) {
       expect(process.env.GOWEASY_REQUIRE_WEASYPRINT, "WeasyPrint is required but missing").not.toBe("1");

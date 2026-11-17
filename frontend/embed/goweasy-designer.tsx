@@ -13,6 +13,7 @@ import type {
   GoWeasyDesignerStyles,
   GoWeasyPdfDownload,
 } from "./goweasy-designer-elements.d.ts";
+import type { GoWeasyLabels } from "./goweasy-designer-labels.ts";
 
 export type {
   GoWeasyDesignerClassNames,
@@ -22,6 +23,8 @@ export type {
   GoWeasyDesignerStyles,
   GoWeasyPdfDownload,
 } from "./goweasy-designer-elements.d.ts";
+export { goweasyLabelsEn } from "./goweasy-designer-labels.ts";
+export type { GoWeasyLabelKey, GoWeasyLabels } from "./goweasy-designer-labels.ts";
 
 /**
  * Requires a static `<script src="{basePath}/widget.js">` tag added once to
@@ -39,6 +42,8 @@ export function GoWeasyDesigner({
   getAuthHeaders,
   theme,
   colorScheme,
+  locale,
+  labels,
   title,
   icon,
   newReportButton,
@@ -55,6 +60,8 @@ export function GoWeasyDesigner({
       authHeaderProvider?: GoWeasyDesignerProps["getAuthHeaders"] | null;
       theme?: MantineThemeOverride | null;
       colorScheme?: MantineColorScheme | null;
+      locale?: string | null;
+      labels?: Partial<GoWeasyLabels> | null;
       headerTitle?: string | null | (TextProps & { children?: ReactNode });
       icon?: ReactNode | null;
       newReportButton?: false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
@@ -84,6 +91,18 @@ export function GoWeasyDesigner({
     if (!el) return;
     el.colorScheme = colorScheme ?? null;
   }, [colorScheme]);
+
+  useEffect(() => {
+    const el = elRef.current;
+    if (!el) return;
+    el.locale = locale ?? null;
+  }, [locale]);
+
+  useEffect(() => {
+    const el = elRef.current;
+    if (!el) return;
+    el.labels = labels ?? null;
+  }, [labels]);
 
   useEffect(() => {
     const el = elRef.current;

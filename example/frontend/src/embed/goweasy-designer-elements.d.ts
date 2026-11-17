@@ -11,6 +11,7 @@ import type {
   MantineThemeOverride,
   TextProps,
 } from "@mantine/core";
+import type { GoWeasyLabels } from "./goweasy-designer-labels.ts";
 
 declare module "react" {
   namespace JSX {
@@ -118,6 +119,21 @@ export interface GoWeasyDesignerProps {
    * it; omit for the widget's own default (`"light"`).
    */
   colorScheme?: MantineColorScheme;
+  /**
+   * UI language, as a BCP 47 tag ("en", "id", "id-ID", "hi", ...). Built-in
+   * dictionaries: "en" (default) and "id". Any other tag also formats dates
+   * for that locale; supply its text through `labels`. Changing it re-renders
+   * in place — editor state is kept.
+   */
+  locale?: string;
+  /**
+   * Overrides individual UI texts on top of `locale`'s dictionary; keys missing
+   * here fall back to it, then to English. For a full translation, type your
+   * dictionary as `GoWeasyLabels` (start from `goweasyLabelsEn`) so a missing
+   * key fails to compile. A button's own `children` (e.g. `backButton`) wins
+   * over both. Keep the object stable (a constant or `useMemo`).
+   */
+  labels?: Partial<GoWeasyLabels>;
   /**
    * Header title. Omit for the default "Goweasy Designer"; pass `null` or
    * `""` to hide the title text entirely (the icon, if shown, stays); pass
