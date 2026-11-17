@@ -38,6 +38,16 @@ export interface GoWeasySavedTemplate {
 }
 
 /**
+ * Payload of the `goweasy:download-pdf` CustomEvent's `detail`, and the
+ * arguments of the `onDownloadPdf` prop: the rendered PDF and the filename
+ * the widget would have used for its built-in download.
+ */
+export interface GoWeasyPdfDownload {
+  blob: Blob;
+  filename: string;
+}
+
+/**
  * Canonical contract for the `<GoWeasyDesigner/>` React wrapper
  * (`goweasy-designer.tsx`). Treat this interface as fixed — don't edit it
  * in your copy. If you need extra props on your own wrapper, extend it
@@ -59,8 +69,14 @@ export interface GoWeasyDesignerProps {
   templateId?: string | null;
   /** Fires after a template is successfully created or updated. */
   onSave?: (template: GoWeasySavedTemplate) => void;
-  /** Forward-compat: nothing in the current widget UI fires this yet. */
+  /** Fires when the user clicks the editor's Back button. When given, the
+   * widget does NOT navigate to its internal template list — the host owns
+   * navigation. Omit to keep the built-in list. */
   onClose?: () => void;
+  /** When given, the widget skips its built-in `<a download>` and hands the
+   * rendered PDF to the host (e.g. a native save dialog in a desktop
+   * webview, where `<a download>` silently does nothing). */
+  onDownloadPdf?: (blob: Blob, filename: string) => void;
   /**
    * Called fresh on every request the widget's internal API client makes;
    * its return value is merged into that request's headers. Use this to
@@ -132,6 +148,22 @@ export interface GoWeasyDesignerProps {
    * object omits them.
    */
   newReportButton?: false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
+  /**
+   * Controls the editor's "Back" button. Omit to show it with the default
+   * label; pass `false` to hide it entirely; pass Mantine `ButtonProps`
+   * (e.g. `{ children: "Close", size: "xs" }`) for a custom label and/or
+   * styling — `children` falls back to "Back" whenever the object omits it.
+   * `onClick` overrides the built-in behavior, including `goweasy:close`.
+   */
+  backButton?: false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
+  /**
+   * Controls the editor's "Download PDF" button. Omit to show it with the
+   * default label; pass `false` to hide it entirely; pass Mantine
+   * `ButtonProps` for a custom label and/or styling — `children` falls back
+   * to "Download PDF" whenever the object omits it. `onClick` overrides the
+   * built-in behavior, including `goweasy:download-pdf`.
+   */
+  downloadPdfButton?: false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
   /**
    * Applies inline styles to specific parts of the widget's internal
    * layout, keyed by part name. This part list is deliberately narrow —

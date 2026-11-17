@@ -12,7 +12,6 @@ const UNRESOLVED_TITLE = "Some fields resolved to nothing";
 test("designer: edit, preview, blocked URL warning, PDF", async ({ page }) => {
   const htmlPanel = page.getByRole("tabpanel", { name: "HTML Template" });
   const preview = page.frameLocator('iframe[title="Report preview"]');
-  const headerPreview = page.getByRole("button", { name: "Preview", exact: true });
 
   // insertText is one input event: avoids CodeMirror auto-close and autocomplete popups.
   const replaceHtml = async (html: string) => {
@@ -32,11 +31,12 @@ test("designer: edit, preview, blocked URL warning, PDF", async ({ page }) => {
       .getByTitle("Edit")
       .click();
     await expect(page.getByText(`Raw Template — ${TEMPLATE}`)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Preview", exact: true })).toHaveCount(0);
     await replaceHtml(HTML_V1);
   });
 
   await test.step("preview shows blocked URL and unresolved field warnings", async () => {
-    await headerPreview.click();
+    await page.getByRole("tab", { name: "Preview" }).click();
     await expect(page.getByRole("tab", { name: "Preview", selected: true })).toBeVisible();
     await expect(page.getByText(BLOCKED_TITLE)).toBeVisible();
     await expect(page.getByText(BLOCKED_URL)).toBeVisible();
@@ -60,18 +60,18 @@ test("designer: edit, preview, blocked URL warning, PDF", async ({ page }) => {
     console.log(`PDF bytes: ${size}`);
   });
 
-  await test.step("second preview (a): edit then header Preview", async () => {
+  await test.step("second preview (a): edit then Preview tab", async () => {
     await page.getByRole("tab", { name: "HTML Template" }).click();
     await replaceHtml(HTML_V2);
-    await headerPreview.click();
+    await page.getByRole("tab", { name: "Preview" }).click();
     await expect(preview.getByRole("heading", { name: "E2E report v2" })).toBeVisible();
     await expect(preview.locator("body")).not.toBeEmpty();
     await expect(page.getByText(BLOCKED_TITLE)).toBeHidden();
     await expect(page.getByText(UNRESOLVED_TITLE)).toBeHidden();
   });
 
-  await test.step("second preview (b): header Preview again on the Preview tab", async () => {
-    await headerPreview.click();
+  await test.step("second preview (b): Refresh on the Preview tab", async () => {
+    await page.getByRole("button", { name: "Refresh" }).click();
     await expect(preview.getByRole("heading", { name: "E2E report v2" })).toBeVisible();
   });
 

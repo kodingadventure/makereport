@@ -72,7 +72,7 @@ test("guide screenshots: designer walkthrough", async ({ page }) => {
   });
 
   await test.step("preview", async () => {
-    await page.getByRole("button", { name: "Preview", exact: true }).click();
+    await tab("Preview").click();
     await expect(tab("Preview")).toHaveAttribute("aria-selected", "true");
     await expect(preview.locator("body")).not.toBeEmpty();
     await expect(preview.locator(".letterhead")).toBeVisible();
@@ -86,7 +86,7 @@ test("guide screenshots: designer walkthrough", async ({ page }) => {
     await page.keyboard.press("ControlOrMeta+Home");
     // insertText is one input event: avoids CodeMirror auto-close and autocomplete popups.
     await page.keyboard.insertText('<img src="https://cdn.example.com/logo.png" alt="Logo"><p>{{this.cusotmer}}</p>\n');
-    await page.getByRole("button", { name: "Preview", exact: true }).click();
+    await tab("Preview").click();
     await expect(tab("Preview")).toHaveAttribute("aria-selected", "true");
     await expect(page.getByText("Some images, fonts or stylesheets were blocked")).toBeVisible();
     await expect(page.getByText("Some fields resolved to nothing")).toBeVisible();
