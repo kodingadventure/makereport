@@ -29,7 +29,7 @@ When you pick a data source, the form lists its fields with their types. goweasy
 
 ## The editor
 
-The editor header has `Back`, `Preview`, `Download PDF` and `Save Report`. The left panel holds REPORT SETTINGS (the same name, description, slug and data source) and PAGE SETTINGS (page size, orientation and margins). The right panel, AVAILABLE FIELDS, lists the fields of the data source as ready-to-use `{{field}}` tags with their types. The tabs in the middle hold the template itself.
+The editor header has `Back`, `Download PDF` and `Save Report`. The left panel holds REPORT SETTINGS (the same name, description, slug and data source) and PAGE SETTINGS (page size, orientation and margins). The right panel, AVAILABLE FIELDS, lists the fields of the data source as ready-to-use `{{field}}` tags with their types. The tabs in the middle hold the template itself.
 
 ### HTML Template
 
@@ -61,7 +61,7 @@ The `Fonts` tab lists the font families your server has registered and which fac
 
 ### Preview
 
-`Preview` renders the template with live data and shows the page in the `Preview` tab. Opening the tab renders it too, so it is never stale.
+The `Preview` tab renders the template with live data each time you open it. `Refresh` renders it again while the tab is open.
 
 ![The Preview tab showing a rendered invoice.](./assets/preview.png)
 

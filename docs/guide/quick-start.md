@@ -95,7 +95,7 @@ Open `http://localhost:3000/designer/`.
    ```
 
    The rows of your data source are available as `rows`. [Templates & Handlebars](./templates.md) explains why.
-6. Click `Preview` to see the rendered page, then `Download PDF` to get the file.
+6. Open the `Preview` tab to see the rendered page, then click `Download PDF` to get the file.
 7. Click `Save Report` to keep the template.
 
 ## Use Fiber instead of net/http
