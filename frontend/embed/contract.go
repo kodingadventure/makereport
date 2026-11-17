@@ -1,5 +1,6 @@
 // Package embed exposes the React embed contract
-// (goweasy-designer.tsx + goweasy-designer-elements.d.ts) as embedded
+// (goweasy-designer.tsx + goweasy-designer-elements.d.ts +
+// goweasy-designer-labels.ts) as embedded
 // bytes, so cmd/goweasy-sync can copy them into a consumer app without
 // the consumer needing an npm package or a manual copy-paste.
 package embed
@@ -17,3 +18,10 @@ var DesignerComponent []byte
 //
 //go:embed goweasy-designer-elements.d.ts
 var DesignerTypes []byte
+
+// DesignerLabels is the contents of goweasy-designer-labels.ts — the
+// built-in English label dictionary and the label key/dictionary types
+// consumers translate against.
+//
+//go:embed goweasy-designer-labels.ts
+var DesignerLabels []byte

@@ -11,6 +11,7 @@ import { IconFileText, IconPlus } from "@tabler/icons-react";
 import { CSSProperties, MouseEventHandler, ReactNode, useMemo, useState } from "react";
 import "./app.css";
 import CreateReportWizard from "./components/create-report-wizard";
+import { useLabels } from "./i18n/labels";
 import { useHostEvents } from "./host/host-events";
 import { PartsContext, usePart, type Part } from "./host/parts";
 import DesignerPage from "./pages/raw-editor";
@@ -41,6 +42,7 @@ interface AppHeaderProps {
 }
 
 function AppHeader({ title, icon, newReportButton, onCreateNew }: AppHeaderProps) {
+  const { t } = useLabels();
   const part = usePart("header", {
     className: "header-area",
     style: { borderBottom: "1px solid var(--mantine-color-default-border)" },
@@ -48,14 +50,14 @@ function AppHeader({ title, icon, newReportButton, onCreateNew }: AppHeaderProps
   const titleProps: TextProps & { children?: ReactNode } = {
     fw: 700,
     size: "lg",
-    children: "Goweasy Designer",
+    children: t("app.title"),
     ...(typeof title === "string" ? { children: title } : title),
   };
 
   const newReportButtonProps: ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> } = {
     onClick: onCreateNew,
     leftSection: <IconPlus size={18} />,
-    children: "New Report",
+    children: t("app.newReport"),
     ...newReportButton,
   };
 

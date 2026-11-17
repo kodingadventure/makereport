@@ -1,6 +1,7 @@
 import { Button, type ButtonProps, Group, Text } from "@mantine/core";
 import { IconArrowLeft, IconDownload } from "@tabler/icons-react";
 import type { MouseEventHandler } from "react";
+import { useLabels } from "../i18n/labels";
 
 type HostButton = false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
 
@@ -25,6 +26,7 @@ export default function DesignerHeader({
   backButton,
   downloadPdfButton,
 }: DesignerHeaderProps) {
+  const { t } = useLabels();
   return (
     <Group justify="space-between">
       <Group>
@@ -33,7 +35,7 @@ export default function DesignerHeader({
             {...{
               variant: "light",
               leftSection: <IconArrowLeft size={18} />,
-              children: "Back",
+              children: t("header.back"),
               onClick: onBack,
               ...backButton,
             }}
@@ -47,7 +49,7 @@ export default function DesignerHeader({
             {...{
               variant: "light",
               leftSection: <IconDownload size={18} />,
-              children: "Download PDF",
+              children: t("header.downloadPdf"),
               onClick: onGeneratePDF,
               ...downloadPdfButton,
             }}
@@ -55,7 +57,7 @@ export default function DesignerHeader({
           />
         )}
         <Button onClick={onSave} loading={saving}>
-          Save Report
+          {t("header.saveReport")}
         </Button>
       </Group>
     </Group>

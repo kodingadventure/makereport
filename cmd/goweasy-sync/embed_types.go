@@ -15,6 +15,7 @@ import (
 var contractFiles = map[string][]byte{
 	"goweasy-designer.tsx":           designerembed.DesignerComponent,
 	"goweasy-designer-elements.d.ts": designerembed.DesignerTypes,
+	"goweasy-designer-labels.ts":     designerembed.DesignerLabels,
 }
 
 func runEmbedTypes(args []string) error {

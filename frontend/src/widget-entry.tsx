@@ -1,14 +1,8 @@
-import React, {
-  useEffect,
-  type CSSProperties,
-  type MouseEventHandler,
-  type ReactNode,
-} from "react";
+import React, { type CSSProperties, type MouseEventHandler, type ReactNode } from "react";
 import ReactDOM from "react-dom/client";
 import {
   MantineProvider,
   localStorageColorSchemeManager,
-  useComputedColorScheme,
   type ButtonProps,
   type MantineColorScheme,
   type MantineThemeOverride,
@@ -20,8 +14,11 @@ import "./app.css";
 import type { Template } from "./types";
 import { GoweasyAPI, apiBaseURLFor, type AuthHeaderProvider } from "./api/client";
 import { ApiContext } from "./api/api-context";
+import { PortalColorSchemeSync } from "./host/portal-color-scheme-sync";
 import { HostEventsContext, createHostEvents } from "./host/host-events";
 import type { Part } from "./host/parts";
+import { LabelsProvider } from "./i18n/labels";
+import type { GoWeasyLabels } from "../embed/goweasy-designer-labels";
 
 const TAG_NAME = "goweasy-designer";
 const SCOPE_ATTR = "data-goweasy-designer";
@@ -32,24 +29,6 @@ const colorSchemeManager = localStorageColorSchemeManager({ key: "goweasy-design
 
 type PanelsCollapsed = boolean | { left?: boolean; right?: boolean };
 type HostButton = false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
-
-/**
- * The widget's Mantine Portal target (`#portalEl`, see ADR 0009) lives
- * outside `#mountEl`'s subtree — appended straight to `document.body` — so
- * it never inherits the `data-mantine-color-scheme` attribute `MantineProvider`
- * writes onto `#mountEl` via `getRootElement`. Without this, portal content
- * (Modal/Select dropdown/Tooltip/Menu) would resolve its dark/light CSS
- * variables against whatever scheme happened to be there before (or none),
- * independently of the rest of the widget. Mirrors the resolved scheme onto
- * the portal element every time it changes.
- */
-function PortalColorSchemeSync({ portalEl }: { portalEl: HTMLElement | null }) {
-  const computedColorScheme = useComputedColorScheme("light", { getInitialValueInEffect: false });
-  useEffect(() => {
-    portalEl?.setAttribute("data-mantine-color-scheme", computedColorScheme);
-  }, [computedColorScheme, portalEl]);
-  return null;
-}
 
 class GoweasyDesignerElement extends HTMLElement {
   static observedAttributes = ["template-id", "base-path"];
@@ -73,6 +52,8 @@ class GoweasyDesignerElement extends HTMLElement {
   #defaultPanelsCollapsed: PanelsCollapsed | undefined;
   #styles: Partial<Record<Part, CSSProperties>> | null | undefined;
   #classNames: Partial<Record<Part, string>> | null | undefined;
+  #locale: string | null = null;
+  #labels: Partial<GoWeasyLabels> | null = null;
 
   get authHeaderProvider(): AuthHeaderProvider | null {
     return this.#authHeaderProvider;
@@ -189,6 +170,24 @@ class GoweasyDesignerElement extends HTMLElement {
     if (this.#root) this.#render();
   }
 
+  get locale(): string | null {
+    return this.#locale;
+  }
+
+  set locale(value: string | null) {
+    this.#locale = value;
+    if (this.#root) this.#render();
+  }
+
+  get labels(): Partial<GoWeasyLabels> | null {
+    return this.#labels;
+  }
+
+  set labels(value: Partial<GoWeasyLabels> | null) {
+    this.#labels = value;
+    if (this.#root) this.#render();
+  }
+
   connectedCallback() {
     if (this.#root) return; // re-insertion after a disconnect; ignore
 
@@ -290,6 +289,10 @@ class GoweasyDesignerElement extends HTMLElement {
     };
     const forcedColorScheme =
       this.#colorScheme === "light" || this.#colorScheme === "dark" ? this.#colorScheme : undefined;
+    // Not part of the App `key` below: switching language must not remount.
+    const locale = this.#locale || "en";
+    if (this.#mountEl) this.#mountEl.lang = locale;
+    this.#portalTargetEl.lang = locale;
     // key forces a full App remount when template-id or base-path changes
     // post-mount (e.g. a consumer swaps which template a mounted widget points
     // at, or which backend).
@@ -311,19 +314,21 @@ class GoweasyDesignerElement extends HTMLElement {
           <PortalColorSchemeSync portalEl={this.#portalTargetEl} />
           <ApiContext.Provider value={api}>
             <HostEventsContext.Provider value={this.#hostEvents}>
-              <App
-                key={`${basePath ?? ""}|${templateId ?? "list"}`}
-                templateId={templateId}
-                onSave={this.#handleSave}
-                title={this.#headerTitle}
-                icon={this.#icon}
-                newReportButton={this.#newReportButton}
-                backButton={this.#backButton}
-                downloadPdfButton={this.#downloadPdfButton}
-                defaultPanelsCollapsed={this.#defaultPanelsCollapsed}
-                styles={this.#styles}
-                classNames={this.#classNames}
-              />
+              <LabelsProvider locale={locale} labels={this.#labels}>
+                <App
+                  key={`${basePath ?? ""}|${templateId ?? "list"}`}
+                  templateId={templateId}
+                  onSave={this.#handleSave}
+                  title={this.#headerTitle}
+                  icon={this.#icon}
+                  newReportButton={this.#newReportButton}
+                  backButton={this.#backButton}
+                  downloadPdfButton={this.#downloadPdfButton}
+                  defaultPanelsCollapsed={this.#defaultPanelsCollapsed}
+                  styles={this.#styles}
+                  classNames={this.#classNames}
+                />
+              </LabelsProvider>
             </HostEventsContext.Provider>
           </ApiContext.Provider>
         </MantineProvider>

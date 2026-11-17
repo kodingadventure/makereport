@@ -1,3 +1,4 @@
+import { within } from "@testing-library/react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MantineColorScheme, MantineProviderProps, MantineThemeOverride } from "@mantine/core";
@@ -30,6 +31,9 @@ import "./widget-entry";
 type ThemedElement = HTMLElement & {
   theme?: MantineThemeOverride | null;
   colorScheme?: MantineColorScheme | null;
+  labels?: Record<string, string> | null;
+  locale?: string | null;
+  newReportButton?: unknown;
 };
 
 describe("GoweasyDesignerElement theme passthrough", () => {
@@ -109,5 +113,56 @@ describe("GoweasyDesignerElement theme passthrough", () => {
 
     expect(themeCapture.forceColorScheme).toBeUndefined();
     expect(themeCapture.defaultColorScheme).toBe("auto");
+  });
+});
+
+describe("GoweasyDesignerElement labels", () => {
+  let el: ThemedElement;
+
+  const newReportButton = () => within(el).getByRole("button", { name: /New Report|Baru|Tutup/ });
+
+  beforeEach(() => {
+    el = document.createElement("goweasy-designer") as ThemedElement;
+    act(() => {
+      document.body.appendChild(el);
+    });
+  });
+
+  afterEach(() => {
+    act(() => {
+      el.remove();
+    });
+  });
+
+  it("renders English by default and sets lang on the mount element", () => {
+    expect(newReportButton()).toHaveTextContent("New Report");
+    expect(el.querySelector("[data-goweasy-designer]")?.getAttribute("lang")).toBe("en");
+  });
+
+  it("swaps labels after mount without remounting", () => {
+    const before = newReportButton();
+    act(() => {
+      el.labels = { "app.newReport": "Baru" };
+    });
+    const after = newReportButton();
+    expect(after).toBe(before);
+    expect(after).toHaveTextContent("Baru");
+  });
+
+  it("sets lang from locale without remounting", () => {
+    const before = newReportButton();
+    act(() => {
+      el.locale = "id";
+    });
+    expect(el.querySelector("[data-goweasy-designer]")?.getAttribute("lang")).toBe("id");
+    expect(newReportButton()).toBe(before);
+  });
+
+  it("lets a host button prop win over labels", () => {
+    act(() => {
+      el.labels = { "app.newReport": "Baru" };
+      el.newReportButton = { children: "Tutup" };
+    });
+    expect(newReportButton()).toHaveTextContent("Tutup");
   });
 });
