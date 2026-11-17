@@ -98,7 +98,7 @@ e.Any("/designer/*", echo.WrapHandler(h))
 ### Request body limit
 
 The core rejects request bodies above 4 MiB with `413` and the JSON body
-`{"error":"request body too large"}`. Change the limit with
+`{"error":"request body too large","code":"request-too-large"}`. Change the limit with
 `gw.SetMaxBodySize(n)` (bytes). On Fiber, raise `fiber.Config.BodyLimit` as
 well: Fiber enforces its own limit first and answers a plain-text
 `Request Entity Too Large`.
@@ -108,7 +108,7 @@ well: Fiber enforces its own limit first and answers a plain-text
 - The `/api` routes no longer accept a trailing slash or upper-case paths.
   Fiber was lenient about both; `net/http`'s `ServeMux` is not. The frontend
   does not use either form.
-- Unknown `/api/...` paths answer `404` with `{"error":"route not found"}`
+- Unknown `/api/...` paths answer `404` with `{"error":"route not found","code":"route-not-found"}`
   instead of the designer HTML shell, for any method. A known path with the
   wrong method still answers `405`.
 - `DELETE /api/templates/{id}` and `DELETE /api/assets/{id}` answer `404` for
@@ -710,7 +710,10 @@ requests then get `403`, and an empty body renders from the template's stored
 ### Errors
 
 Failures are answered with the matching HTTP status and a JSON body
-`{"error": "<message>"}`. The message depends on where the error came from:
+`{"error": "<message>", "code": "<code>", "params": {...}}`. `error` is always an
+English message; `code` is a stable identifier the designer translates (see
+"Translating the designer"); `params` holds the values that go into the text and
+is left out when empty. The message depends on where the error came from:
 
 - Errors goweasy raises itself are sent as-is: invalid input (`invalid request
   body`, `slug is required`, an unknown data source or slug), and template
@@ -721,6 +724,40 @@ Failures are answered with the matching HTTP status and a JSON body
   details, so the caller only gets `internal error` (5xx) or the HTTP status
   text such as `Bad Request` (4xx). The original error is logged with
   `log/slog`; route it with `gw.SetLogger(slog.New(...))`.
+
+Codes goweasy raises itself (the list only grows; a code is never renamed):
+
+| Code | Status | Params |
+| --- | --- | --- |
+| `invalid-body` | 400 | |
+| `request-too-large` | 413 | |
+| `route-not-found` | 404 | |
+| `name-required` | 400 | |
+| `slug-required` | 400 | |
+| `slug-in-use` | 409 | `slug` |
+| `slug-client-data-forbidden` | 403 | |
+| `template-not-found` | 404 | |
+| `data-source-not-found` | 400, 404 | `type` |
+| `data-source-connection-failed` | 500 | `detail` when the cause is a `PublicError` |
+| `data-source-fetch-failed` | 500 | `detail` when the cause is a `PublicError` |
+| `template-error` | 400 | `detail` |
+| `asset-id-required` | 400 | |
+| `asset-id-invalid` | 400 | |
+| `asset-id-exists` | 409 | |
+| `file-required` | 400 | |
+| `file-type-unsupported` | 400 | `type` |
+| `asset-not-found` | 404 | |
+| `asset-storage-missing` | 503 | |
+| `font-storage-missing` | 503 | |
+| `content-not-supported` | 501 | |
+| `font-rescan-unsupported` | 501 | |
+| `image-rescan-unsupported` | 501 | |
+| `internal-error` | 5xx | |
+| `request-failed` | 4xx | `status` |
+
+An error you wrap with `goweasy.PublicError` carries no `code`, so the designer
+shows its message as-is. `request-failed` is also shown as the server's own `error`
+text (for example `Bad Request`).
 
 To let a message from your own code reach the designer, wrap it with
 `goweasy.PublicError`:
@@ -903,6 +940,8 @@ prop contract for the wrapper:
 | `getAuthHeaders` | `() => Record<string, string> \| undefined \| null` | no | Called fresh on every request the widget's internal API client makes; the returned object is merged into that request's headers. Use it to attach your host app's auth token. Omit if your backend already authenticates the widget's requests some other way (e.g. a same-origin session cookie). |
 | `theme` | `MantineThemeOverride` | no | Mantine theme override applied to the widget's own internal `MantineProvider` — see "Theming the widget" below. |
 | `colorScheme` | `"light" \| "dark" \| "auto"` | no | Light/dark mode for the widget's own internal `MantineProvider` — see "Theming the widget" below. |
+| `locale` | `string` | no | UI language as a BCP 47 tag. Built-in dictionaries: `en` (default) and `id`. Any other tag formats dates for that locale and takes its text from `labels`. Can change at runtime without losing editor state. See "Translating the designer" below. |
+| `labels` | `Partial<GoWeasyLabels>` | no | Overrides individual UI texts, per key. Precedence: a button's own `children` (`backButton`, `downloadPdfButton`, `newReportButton`) > `labels` > the `locale` dictionary > English. See "Translating the designer" below. |
 | `title` | `string \| null \| TextProps` | no | Header title. Omit for the default "Goweasy Designer"; pass `null` or `""` to hide it; pass a string to just change the text; pass Mantine `TextProps` (e.g. `{ children, fw, c, ... }`) for full control over content and styling. |
 | `icon` | `ReactNode \| null` | no | Header icon, replacing the default file-text icon. Pass `null` to hide it. See "Customizing the header" below for a caveat on custom icon components. |
 | `newReportButton` | `false \| ButtonProps` | no | Controls the header's "New Report" button. Omit to show it with the default label; pass `false` to hide it; pass Mantine `ButtonProps` (e.g. `{ children, size, color, ... }`) for a custom label and/or full styling control. |
@@ -1019,6 +1058,44 @@ overrides colors elsewhere on your page, even if your app's own top-level `Manti
 manages the `<html>` element.
 
 The code editors use the theme's monospace font (`theme.fontFamilyMonospace`) at the theme's `sm` font size (`theme.fontSizes.sm`), not the browser's default monospace at 16px.
+
+### Translating the designer
+
+The designer's UI text is English by default. Pass `locale="id"` for the built-in Indonesian dictionary:
+
+```tsx
+<GoWeasyDesigner templateId={templateId} locale="id" />
+```
+
+For another language, write a full dictionary and pass it with its locale tag. Start from `goweasyLabelsEn`
+(the English template, exported from `goweasy-designer-labels.ts` and re-exported by `goweasy-designer.tsx`) and
+type the result as `GoWeasyLabels`, so a missing key fails to compile:
+
+```tsx
+import { goweasyLabelsEn, type GoWeasyLabels } from "./goweasy-designer";
+
+const hi: GoWeasyLabels = { ...goweasyLabelsEn, "header.back": "वापस" /* ...the other keys */ };
+
+<GoWeasyDesigner templateId={templateId} locale="hi" labels={hi} />;
+```
+
+To follow a language picker in your own Settings page, drive `locale` from your state. The designer re-renders
+in place, so the open template and unsaved edits stay:
+
+```tsx
+const { language } = useSettings(); // "en" | "id" | ...
+return <GoWeasyDesigner templateId={templateId} locale={language} />;
+```
+
+- Label keys are `<area>.<name>` (for example `header.back`); server error texts use `error.<code>`. Text with
+  a variable uses a `{name}` placeholder.
+- Keep `labels` stable: a module constant or `useMemo`, not an object literal built on every render.
+- `goweasy-designer-labels.ts` is part of the contract `goweasy-sync embed-types` copies into your app, so
+  re-run it after upgrading.
+- The key set is additive (see [ADR 0017](docs/adr/0017-ui-language-labels-and-error-codes.md)). A key added in
+  a later release falls back to English until you translate it.
+- Template content, the Preview and the PDF are not translated; they are whatever the template author wrote.
+- The CodeMirror search panel (`Ctrl+F`) and the autocomplete section names stay English.
 
 ### Customizing the header
 

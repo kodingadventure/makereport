@@ -41,6 +41,14 @@ _Avoid_: Whitelisted domain, trusted origin.
 An error whose message the REST API may send to the browser as-is: goweasy's own input and template errors, and any host error wrapped with `goweasy.PublicError`. All other errors are logged (`Goweasy.SetLogger`) and answered with a generic message. See [ADR 0007](./docs/adr/0007-public-error-messages.md).
 _Avoid_: Safe error, user-facing error.
 
+**Label key**:
+The stable `<area>.<name>` identifier (for example `header.back`) of one UI text in the designer's label dictionary, with `{name}` placeholders for variables. Hosts translate by supplying a dictionary keyed by Label keys (`locale` + `labels`); keys are only ever added. Server error texts use the keys `error.<code>`. See [ADR 0017](./docs/adr/0017-ui-language-labels-and-error-codes.md).
+_Avoid_: Translation key, string id, message id.
+
+**Error code**:
+The stable kebab-case identifier (for example `slug-in-use`) the REST API sends in the `code` field of an error body, with `params` for the values in the text. The designer translates it through the Label key `error.<code>`; the server never translates. A Public Error a host wraps with `goweasy.PublicError` carries no Error code. See [ADR 0017](./docs/adr/0017-ui-language-labels-and-error-codes.md).
+_Avoid_: Error id, error key, status code (that is the HTTP status).
+
 **Template Slug**:
 An optional, human-chosen, stable string identifier on a `Template` (distinct from its storage-generated `ID`) that a consumer app hardcodes in source to always resolve the same template regardless of environment or reseeding. Empty string is a valid, non-unique value (multiple templates may have no slug); a non-empty slug must be unique across all templates in a given `Storage`. Uniqueness is enforced centrally by the `goweasy` package handlers via `Storage.GetBySlug`, not delegated to individual `Storage` implementations.
 _Avoid_: Template key, template code, template identifier (as a distinct term from slug).
