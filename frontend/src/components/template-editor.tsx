@@ -9,6 +9,7 @@ import cssPlugin from "prettier/plugins/postcss";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useFonts } from "../hooks/use-fonts";
 import { usePart } from "../host/parts";
+import { useLabels } from "../i18n/labels";
 import type { SchemaNode } from "../types";
 import { codeEditorTheme } from "./code-editor-theme";
 import CssEditorHelpModal from "./css-editor-help-modal";
@@ -43,6 +44,7 @@ export default function TemplateEditor({
   onCssStylesChange,
   schemaMap,
 }: TemplateEditorProps) {
+  const { t } = useLabels();
   // Ref-based callback so onChange prop is a stable reference (empty deps).
   // This prevents CodeMirror's React.memo from failing due to a new onChange
   // function on every parent render.
@@ -117,7 +119,7 @@ export default function TemplateEditor({
     <Card withBorder p="md">
       <Stack gap="md">
         <HandlebarsHtmlEditor
-          label="HTML Template (Handlebars syntax)"
+          label={t("editor.htmlTemplateLabel")}
           value={htmlContent}
           onChange={onHtmlContentChange}
           schemaMap={schemaMap}
@@ -130,7 +132,7 @@ export default function TemplateEditor({
               onClick={openHelp}
               leftSection={<IconHelp size={14} />}
             >
-              Help
+              {t("editor.help")}
             </Button>
           }
         />
@@ -138,7 +140,7 @@ export default function TemplateEditor({
         <div>
           <Group justify="space-between" mb="xs">
             <Text fw={600} size="sm">
-              CSS Styles (Optional)
+              {t("editor.cssStylesLabel")}
             </Text>
             <Group gap="xs">
               <Button
@@ -147,7 +149,7 @@ export default function TemplateEditor({
                 onClick={openCssHelp}
                 leftSection={<IconHelp size={14} />}
               >
-                Help
+                {t("editor.help")}
               </Button>
               <Button
                 size="compact-xs"
@@ -155,7 +157,7 @@ export default function TemplateEditor({
                 onClick={handleCssFormat}
                 leftSection={<IconCode size={14} />}
               >
-                Format
+                {t("editor.format")}
               </Button>
             </Group>
           </Group>

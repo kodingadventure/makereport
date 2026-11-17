@@ -3,6 +3,7 @@ import { IconAlertCircle } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { usePart } from "../host/parts";
+import { useLabels } from "../i18n/labels";
 import CollapsiblePanel from "./collapsible-panel";
 import classes from "./report-editor-shell.module.css";
 
@@ -41,12 +42,13 @@ interface ReportEditorShellProps {
 }
 
 export default function ReportEditorShell({ loading, ...props }: ReportEditorShellProps) {
+  const { t } = useLabels();
   if (loading) {
     return (
       <Card>
         <Stack align="center" gap="md">
           <Loader />
-          <Text>Loading report...</Text>
+          <Text>{t("editor.loading")}</Text>
         </Stack>
       </Card>
     );
@@ -78,6 +80,7 @@ function EditorLayout({
   const [rightCollapsed, setRightCollapsed] = useState(
     () => resolveCollapsed(defaultPanelsCollapsed).right,
   );
+  const { t } = useLabels();
   const tabsPart = usePart("tabs");
 
   return (
@@ -86,7 +89,7 @@ function EditorLayout({
         <Alert
           icon={<IconAlertCircle />}
           color="red"
-          title="Error"
+          title={t("editor.error")}
           withCloseButton
           onClose={onCloseError}
         >
@@ -98,7 +101,7 @@ function EditorLayout({
 
       <Group align="flex-start" gap="md" wrap="nowrap">
         <CollapsiblePanel
-          title="Report Details"
+          title={t("editor.reportDetails")}
           side="left"
           collapsed={leftCollapsed}
           onToggle={() => setLeftCollapsed((v) => !v)}
@@ -110,11 +113,11 @@ function EditorLayout({
             multiple
           >
             <Accordion.Item value="report-settings">
-              <Accordion.Control>Report Settings</Accordion.Control>
+              <Accordion.Control>{t("editor.reportSettings")}</Accordion.Control>
               <Accordion.Panel>{reportSettings}</Accordion.Panel>
             </Accordion.Item>
             <Accordion.Item value="page-settings">
-              <Accordion.Control>Page Settings</Accordion.Control>
+              <Accordion.Control>{t("editor.pageSettings")}</Accordion.Control>
               <Accordion.Panel>{pageSettings}</Accordion.Panel>
             </Accordion.Item>
           </Accordion>
@@ -144,7 +147,7 @@ function EditorLayout({
         </Box>
 
         <CollapsiblePanel
-          title="Available Fields"
+          title={t("editor.availableFields")}
           side="right"
           collapsed={rightCollapsed}
           onToggle={() => setRightCollapsed((v) => !v)}

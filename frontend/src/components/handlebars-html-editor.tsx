@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useAssets } from "../hooks/use-assets";
 import { usePart } from "../host/parts";
+import { useLabels } from "../i18n/labels";
 import type { SchemaNode } from "../types";
 import { codeEditorTheme } from "./code-editor-theme";
 import { handlebarsCompletions } from "./handlebars-completions";
@@ -40,6 +41,7 @@ export default function HandlebarsHtmlEditor({
   minHeight = "320px",
   headerExtra,
 }: HandlebarsHtmlEditorProps) {
+  const { t } = useLabels();
   // Refs capture latest props so callbacks don't need them in deps.
   // This prevents CodeMirror's React.memo from failing due to a new onChange
   // function on every parent render.
@@ -117,7 +119,7 @@ export default function HandlebarsHtmlEditor({
             onClick={handleFormat}
             leftSection={<IconCode size={14} />}
           >
-            Format
+            {t("editor.format")}
           </Button>
         </Group>
       </Group>

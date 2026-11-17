@@ -1,4 +1,5 @@
 import { Card, Stack, Switch, Text } from "@mantine/core";
+import { useLabels } from "../i18n/labels";
 import type { SchemaNode } from "../types";
 import HandlebarsHtmlEditor from "./handlebars-html-editor";
 import MarginInput from "./margin-input";
@@ -36,7 +37,7 @@ const footerPlaceholder = `<div>Page {{page}} of {{totalPages}}</div>`;
 const DEFAULT_PAGE_MARGIN = "20mm 15mm";
 
 interface MarginOverrideProps {
-  label: string;
+  kind: "header" | "footer";
   // Which page margin strip the content lives in: a header sits in the top
   // margin, a footer in the bottom one.
   edge: "top" | "bottom";
@@ -58,7 +59,8 @@ interface MarginOverrideProps {
 // and values above the page margin push further in than the default. This
 // only makes sense with the current page margin visible alongside it, so
 // MarginOverride is always given one via the pageMargin prop.
-function MarginOverride({ label, edge, margin, onChange, pageMargin }: MarginOverrideProps) {
+function MarginOverride({ kind, edge, margin, onChange, pageMargin }: MarginOverrideProps) {
+  const { t } = useLabels();
   const custom = !!margin;
   // Shown in the unit picked for the override, so both numbers compare directly.
   const shownPageMargin = custom ? expressMarginInUnitOf(pageMargin, margin) : pageMargin;
@@ -67,7 +69,7 @@ function MarginOverride({ label, edge, margin, onChange, pageMargin }: MarginOve
   return (
     <Stack gap={4}>
       <Switch
-        label={`Custom ${label.toLowerCase()} margin (default: matches page margin)`}
+        label={t(kind === "header" ? "editor.headerMarginSwitch" : "editor.footerMarginSwitch")}
         checked={custom}
         // Seeding with the current page margin (not e.g. "0 0") means
         // turning this on doesn't change anything visually — the override
@@ -76,14 +78,18 @@ function MarginOverride({ label, edge, margin, onChange, pageMargin }: MarginOve
         onChange={(e) => onChange(e.currentTarget.checked ? pageMargin : "")}
       />
       <Text size="xs" c="dimmed">
-        Page margin is {shownPageMargin}. Values below are absolute distances from the page edge — 0
-        is flush against it, {shownPageMargin} reproduces this default.
+        {t("editor.marginHint", { pageMargin: shownPageMargin })}
       </Text>
-      {custom && <MarginInput label={`${label} Margin`} value={margin || ""} onChange={onChange} />}
+      {custom && (
+        <MarginInput
+          label={t(kind === "header" ? "editor.headerMarginLabel" : "editor.footerMarginLabel")}
+          value={margin || ""}
+          onChange={onChange}
+        />
+      )}
       {warnOverflow && (
         <Text size="xs" c="orange">
-          {label} padding leaves little room for content and may overlap the page body. Consider
-          increasing the page's {edge} margin.
+          {t(kind === "header" ? "editor.headerOverflowWarning" : "editor.footerOverflowWarning")}
         </Text>
       )}
     </Stack>
@@ -102,6 +108,7 @@ export default function HeaderFooterEditor({
   pageMargin,
   schemaMap,
 }: HeaderFooterEditorProps) {
+  const { t } = useLabels();
   const normalizedPageMargin = serializeMargin(
     parseMarginShorthand(pageMargin || DEFAULT_PAGE_MARGIN),
   );
@@ -110,7 +117,7 @@ export default function HeaderFooterEditor({
     <Card withBorder p="md">
       <Stack gap="md">
         <HandlebarsHtmlEditor
-          label="Header Template (Handlebars syntax, optional)"
+          label={t("editor.headerTemplateLabel")}
           value={headerHtml}
           onChange={onHeaderHtmlChange}
           schemaMap={schemaMap}
@@ -118,14 +125,14 @@ export default function HeaderFooterEditor({
           minHeight="160px"
         />
         <MarginOverride
-          label="Header"
+          kind="header"
           edge="top"
           margin={headerMargin}
           onChange={onHeaderMarginChange}
           pageMargin={normalizedPageMargin}
         />
         <HandlebarsHtmlEditor
-          label="Footer Template (Handlebars syntax, optional)"
+          label={t("editor.footerTemplateLabel")}
           value={footerHtml}
           onChange={onFooterHtmlChange}
           schemaMap={schemaMap}
@@ -133,7 +140,7 @@ export default function HeaderFooterEditor({
           minHeight="160px"
         />
         <MarginOverride
-          label="Footer"
+          kind="footer"
           edge="bottom"
           margin={footerMargin}
           onChange={onFooterMarginChange}

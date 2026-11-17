@@ -19,6 +19,7 @@ import PreviewPanel from "../components/preview-panel";
 import SchemaFieldList from "../components/schema-field-list";
 import TemplateEditor from "../components/template-editor";
 import { useEditorPage } from "../hooks/use-editor-page";
+import { useLabels, type LabelsApi } from "../i18n/labels";
 import { LayoutConfig, ReportConfig, SchemaNode, Template } from "../types";
 
 type HostButton = false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
@@ -60,6 +61,7 @@ function HeaderFooterPanel({ config, setConfig, schemaMap }: HeaderFooterPanelPr
 }
 
 interface BuildTabsArgs {
+  t: LabelsApi["t"];
   config: ReportConfig;
   setConfig: (_config: ReportConfig) => void;
   schemaMap: Record<string, SchemaNode>;
@@ -72,6 +74,7 @@ interface BuildTabsArgs {
 }
 
 function buildTabs({
+  t,
   config,
   setConfig,
   schemaMap,
@@ -85,7 +88,7 @@ function buildTabs({
   return [
     {
       value: "code",
-      label: "HTML Template",
+      label: t("editor.tabHtmlTemplate"),
       icon: <IconCode size={18} />,
       panel: (
         <TemplateEditor
@@ -99,25 +102,25 @@ function buildTabs({
     },
     {
       value: "header-footer",
-      label: "Header & Footer",
+      label: t("editor.tabHeaderFooter"),
       icon: <IconLayoutNavbar size={18} />,
       panel: <HeaderFooterPanel config={config} setConfig={setConfig} schemaMap={schemaMap} />,
     },
     {
       value: "assets",
-      label: "Assets",
+      label: t("editor.tabAssets"),
       icon: <IconPhoto size={18} />,
       panel: <AssetsPanel onInsert={onInsertHtml} />,
     },
     {
       value: "fonts",
-      label: "Fonts",
+      label: t("editor.tabFonts"),
       icon: <IconTypography size={18} />,
       panel: <FontsPanel />,
     },
     {
       value: "preview",
-      label: "Preview",
+      label: t("editor.tabPreview"),
       icon: <IconEye size={18} />,
       panel: (
         <PreviewPanel
@@ -142,6 +145,7 @@ export default function RawEditor({
   defaultPanelsCollapsed,
   onSaved,
 }: RawEditorProps) {
+  const { t } = useLabels();
   const {
     sources,
     discoverSchema,
@@ -203,7 +207,7 @@ export default function RawEditor({
       onCloseError={() => setError(null)}
       header={
         <DesignerHeader
-          title={`Raw Template — ${name}`}
+          title={t("editor.rawTitle", { name })}
           saving={saving}
           rendering={rendering}
           onBack={onBack}
@@ -211,7 +215,7 @@ export default function RawEditor({
           downloadPdfButton={downloadPdfButton}
           onGeneratePDF={handleGeneratePDF}
           onSave={() =>
-            handleSave(() => (!config.rawHTML?.trim() ? "HTML template is required" : null))
+            handleSave(() => (!config.rawHTML?.trim() ? t("editor.htmlRequired") : null))
           }
         />
       }
@@ -237,6 +241,7 @@ export default function RawEditor({
         />
       }
       tabs={buildTabs({
+        t,
         config,
         setConfig,
         schemaMap,

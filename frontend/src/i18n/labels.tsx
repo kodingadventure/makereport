@@ -11,7 +11,7 @@ const PLACEHOLDER = /\{(\w+)\}/g;
 
 type Vars = Record<string, string | number>;
 
-interface LabelsApi {
+export interface LabelsApi {
   t: (key: GoWeasyLabelKey, vars?: Vars) => string;
   tNode: (key: GoWeasyLabelKey, nodes: Record<string, ReactNode>) => ReactNode;
   locale: string;

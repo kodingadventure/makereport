@@ -2,6 +2,7 @@ import { Alert, Button, Card, Group, List, Stack, Text } from "@mantine/core";
 import { IconAlertTriangle, IconRefresh } from "@tabler/icons-react";
 import { useState } from "react";
 import { usePart } from "../host/parts";
+import { useLabels } from "../i18n/labels";
 
 interface PreviewPanelProps {
   previewHtml: string | null;
@@ -21,6 +22,7 @@ export default function PreviewPanel({
   onRefresh,
   refreshing,
 }: PreviewPanelProps) {
+  const { t } = useLabels();
   // Each dismissal remembers the list it applied to, so a fresh preview render
   // (a new list) re-shows the warning even if the author dismissed the last one.
   const [dismissedFor, setDismissedFor] = useState<string[] | null>(null);
@@ -38,7 +40,7 @@ export default function PreviewPanel({
         onClick={onRefresh}
         loading={refreshing}
       >
-        Refresh
+        {t("preview.refresh")}
       </Button>
     </Group>
   );
@@ -49,7 +51,7 @@ export default function PreviewPanel({
         {refreshRow}
         <Card withBorder p="md">
           <Text c="dimmed" ta="center" py="xl">
-            Click Refresh to render the preview
+            {t("preview.empty")}
           </Text>
         </Card>
       </Stack>
@@ -63,13 +65,12 @@ export default function PreviewPanel({
         <Alert
           icon={<IconAlertTriangle />}
           color="yellow"
-          title="Some fields resolved to nothing"
+          title={t("preview.unresolvedTitle")}
           withCloseButton
           onClose={() => setDismissedFor(unresolvedFields)}
         >
           <Text size="sm" mb="xs">
-            These template fields have no matching data — check for a typo or a renamed data source
-            field:
+            {t("preview.unresolvedHint")}
           </Text>
           <List size="sm">
             {unresolvedFields.map((path) => (
@@ -85,12 +86,12 @@ export default function PreviewPanel({
         <Alert
           icon={<IconAlertTriangle />}
           color="yellow"
-          title="Some images, fonts or stylesheets were blocked"
+          title={t("preview.blockedTitle")}
           withCloseButton
           onClose={() => setBlockedDismissedFor(blockedUrls)}
         >
           <Text size="sm" mb="xs">
-            These URLs are not on the allowed hosts list (Goweasy.SetAllowedHosts):
+            {t("preview.blockedHint")}
           </Text>
           <List size="sm">
             {blockedUrls.map((url) => (
@@ -103,7 +104,12 @@ export default function PreviewPanel({
       )}
 
       <Card withBorder p="md">
-        <iframe className="preview-frame" title="Report preview" sandbox="" srcDoc={previewHtml} />
+        <iframe
+          className="preview-frame"
+          title={t("preview.frameTitle")}
+          sandbox=""
+          srcDoc={previewHtml}
+        />
       </Card>
     </Stack>
   );

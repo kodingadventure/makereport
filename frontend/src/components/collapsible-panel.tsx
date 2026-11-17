@@ -2,6 +2,7 @@ import { ActionIcon, Box, Group, Stack, Text, Tooltip } from "@mantine/core";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { usePart } from "../host/parts";
+import { useLabels } from "../i18n/labels";
 
 interface CollapsiblePanelProps {
   title: string;
@@ -27,6 +28,7 @@ export default function CollapsiblePanel({
   width = 300,
   children,
 }: CollapsiblePanelProps) {
+  const { t } = useLabels();
   const part = usePart(side === "left" ? "sidePanelLeft" : "sidePanelRight");
   const icons = COLLAPSE_ICON[side];
   const Icon = collapsed ? icons.collapsed : icons.expanded;
@@ -49,8 +51,12 @@ export default function CollapsiblePanel({
           paddingTop: 4,
         }}
       >
-        <Tooltip label={`Show ${title}`} position={tooltipPosition}>
-          <ActionIcon variant="default" onClick={onToggle} aria-label={`Show ${title}`}>
+        <Tooltip label={t("editor.showPanel", { title })} position={tooltipPosition}>
+          <ActionIcon
+            variant="default"
+            onClick={onToggle}
+            aria-label={t("editor.showPanel", { title })}
+          >
             <Icon size={16} />
           </ActionIcon>
         </Tooltip>
@@ -68,8 +74,12 @@ export default function CollapsiblePanel({
         <Text fw={600} size="sm" c="dimmed" tt="uppercase">
           {title}
         </Text>
-        <Tooltip label={`Hide ${title}`} position={tooltipPosition}>
-          <ActionIcon variant="subtle" onClick={onToggle} aria-label={`Hide ${title}`}>
+        <Tooltip label={t("editor.hidePanel", { title })} position={tooltipPosition}>
+          <ActionIcon
+            variant="subtle"
+            onClick={onToggle}
+            aria-label={t("editor.hidePanel", { title })}
+          >
             <Icon size={16} />
           </ActionIcon>
         </Tooltip>
