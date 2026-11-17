@@ -1,6 +1,7 @@
 import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { PartsContext } from "../host/parts";
 import PreviewPanel from "./preview-panel";
 
 function renderPanel(props: React.ComponentProps<typeof PreviewPanel>) {
@@ -47,5 +48,21 @@ describe("PreviewPanel Refresh button", () => {
     expect(screen.queryByRole("button", { name: "Refresh" })).not.toBeInTheDocument();
     renderPanel({ previewHtml: null });
     expect(screen.queryByRole("button", { name: "Refresh" })).not.toBeInTheDocument();
+  });
+});
+
+describe("PreviewPanel previewPanel seam", () => {
+  it.each([
+    ["empty", null],
+    ["filled", "<p>x</p>"],
+  ])("applies the host class in the %s state", (_name, previewHtml) => {
+    const { container } = render(
+      <MantineProvider>
+        <PartsContext.Provider value={{ classNames: { previewPanel: "host-preview" } }}>
+          <PreviewPanel previewHtml={previewHtml} />
+        </PartsContext.Provider>
+      </MantineProvider>,
+    );
+    expect(container.querySelector(".host-preview")).not.toBeNull();
   });
 });

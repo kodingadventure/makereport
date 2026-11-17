@@ -8,16 +8,16 @@ import {
   type TextProps,
 } from "@mantine/core";
 import { IconFileText, IconPlus } from "@tabler/icons-react";
-import { CSSProperties, MouseEventHandler, ReactNode, useState } from "react";
+import { CSSProperties, MouseEventHandler, ReactNode, useMemo, useState } from "react";
 import "./app.css";
 import CreateReportWizard from "./components/create-report-wizard";
 import { useHostEvents } from "./host/host-events";
+import { PartsContext, usePart, type Part } from "./host/parts";
 import DesignerPage from "./pages/raw-editor";
 import ReportList from "./pages/report-list";
 import { Template } from "./types";
 
 type Page = "list" | "editor" | "create";
-type Part = "root" | "header" | "editorArea";
 type HostButton = false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
 
 interface AppProps {
@@ -28,29 +28,23 @@ interface AppProps {
   newReportButton?: HostButton;
   backButton?: HostButton;
   downloadPdfButton?: HostButton;
+  defaultPanelsCollapsed?: boolean | { left?: boolean; right?: boolean };
   styles?: Partial<Record<Part, CSSProperties>> | null;
   classNames?: Partial<Record<Part, string>> | null;
 }
-
-const cx = (...names: (string | undefined)[]) => names.filter(Boolean).join(" ");
 
 interface AppHeaderProps {
   title: AppProps["title"];
   icon: AppProps["icon"];
   newReportButton: AppProps["newReportButton"];
   onCreateNew: () => void;
-  className?: string;
-  style?: CSSProperties;
 }
 
-function AppHeader({
-  title,
-  icon,
-  newReportButton,
-  onCreateNew,
-  className,
-  style,
-}: AppHeaderProps) {
+function AppHeader({ title, icon, newReportButton, onCreateNew }: AppHeaderProps) {
+  const part = usePart("header", {
+    className: "header-area",
+    style: { borderBottom: "1px solid var(--mantine-color-default-border)" },
+  });
   const titleProps: TextProps & { children?: ReactNode } = {
     fw: 700,
     size: "lg",
@@ -68,12 +62,7 @@ function AppHeader({
   if (icon === null && (title === null || title === "") && newReportButton === false) return null;
 
   return (
-    <Box
-      className={cx("header-area", className)}
-      style={{ borderBottom: "1px solid var(--mantine-color-default-border)", ...style }}
-      h={60}
-      p="md"
-    >
+    <Box className={part.className} style={part.style} h={60} p="md">
       <Group justify="space-between" h="100%">
         <Group>
           {icon !== null && (icon ?? <IconFileText size={28} />)}
@@ -85,7 +74,7 @@ function AppHeader({
   );
 }
 
-function App({
+function AppContent({
   templateId = null,
   onSave,
   title,
@@ -93,10 +82,11 @@ function App({
   newReportButton,
   backButton,
   downloadPdfButton,
-  styles,
-  classNames,
+  defaultPanelsCollapsed,
 }: AppProps) {
   const hostEvents = useHostEvents();
+  const root = usePart("root", { className: "app-container" });
+  const editorArea = usePart("editorArea", { className: "editor-area" });
   const [currentPage, setCurrentPage] = useState<Page>(templateId ? "editor" : "list");
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(templateId);
 
@@ -123,25 +113,15 @@ function App({
   };
 
   return (
-    <Container
-      className={cx("app-container", classNames?.root ?? undefined)}
-      style={styles?.root}
-      fluid
-    >
+    <Container className={root.className} style={root.style} fluid>
       <AppHeader
         title={title}
         icon={icon}
         newReportButton={newReportButton}
         onCreateNew={handleCreateNew}
-        className={classNames?.header ?? undefined}
-        style={styles?.header}
       />
 
-      <Box
-        className={cx("editor-area", classNames?.editorArea ?? undefined)}
-        style={styles?.editorArea}
-        p="md"
-      >
+      <Box className={editorArea.className} style={editorArea.style} p="md">
         {currentPage === "list" && (
           <ReportList onSelect={handleOpenTemplate} onCreate={handleCreateNew} />
         )}
@@ -151,6 +131,7 @@ function App({
             onBack={handleEditorBack}
             backButton={backButton}
             downloadPdfButton={downloadPdfButton}
+            defaultPanelsCollapsed={defaultPanelsCollapsed}
             onSaved={onSave}
           />
         )}
@@ -163,6 +144,15 @@ function App({
         )}
       </Box>
     </Container>
+  );
+}
+
+function App({ styles, classNames, ...props }: AppProps) {
+  const partsValue = useMemo(() => ({ styles, classNames }), [styles, classNames]);
+  return (
+    <PartsContext.Provider value={partsValue}>
+      <AppContent {...props} />
+    </PartsContext.Provider>
   );
 }
 

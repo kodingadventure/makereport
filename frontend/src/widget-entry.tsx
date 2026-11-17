@@ -21,6 +21,7 @@ import type { Template } from "./types";
 import { GoweasyAPI, apiBaseURLFor, type AuthHeaderProvider } from "./api/client";
 import { ApiContext } from "./api/api-context";
 import { HostEventsContext, createHostEvents } from "./host/host-events";
+import type { Part } from "./host/parts";
 
 const TAG_NAME = "goweasy-designer";
 const SCOPE_ATTR = "data-goweasy-designer";
@@ -29,7 +30,7 @@ const SCOPE_ATTR = "data-goweasy-designer";
 // property (see below), not restored from a stale prior preference.
 const colorSchemeManager = localStorageColorSchemeManager({ key: "goweasy-designer-color-scheme" });
 
-type Part = "root" | "header" | "editorArea";
+type PanelsCollapsed = boolean | { left?: boolean; right?: boolean };
 type HostButton = false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
 
 /**
@@ -69,6 +70,7 @@ class GoweasyDesignerElement extends HTMLElement {
   #hostEvents = createHostEvents(this);
   #backButton: HostButton | undefined;
   #downloadPdfButton: HostButton | undefined;
+  #defaultPanelsCollapsed: PanelsCollapsed | undefined;
   #styles: Partial<Record<Part, CSSProperties>> | null | undefined;
   #classNames: Partial<Record<Part, string>> | null | undefined;
 
@@ -157,6 +159,15 @@ class GoweasyDesignerElement extends HTMLElement {
 
   set downloadPdfButton(value: HostButton | undefined) {
     this.#downloadPdfButton = value;
+    if (this.#root) this.#render();
+  }
+
+  get defaultPanelsCollapsed(): PanelsCollapsed | undefined {
+    return this.#defaultPanelsCollapsed;
+  }
+
+  set defaultPanelsCollapsed(value: PanelsCollapsed | undefined) {
+    this.#defaultPanelsCollapsed = value;
     if (this.#root) this.#render();
   }
 
@@ -309,6 +320,7 @@ class GoweasyDesignerElement extends HTMLElement {
                 newReportButton={this.#newReportButton}
                 backButton={this.#backButton}
                 downloadPdfButton={this.#downloadPdfButton}
+                defaultPanelsCollapsed={this.#defaultPanelsCollapsed}
                 styles={this.#styles}
                 classNames={this.#classNames}
               />

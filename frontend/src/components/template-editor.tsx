@@ -8,6 +8,7 @@ import prettier from "prettier/standalone";
 import cssPlugin from "prettier/plugins/postcss";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useFonts } from "../hooks/use-fonts";
+import { usePart } from "../host/parts";
 import type { SchemaNode } from "../types";
 import { codeEditorTheme } from "./code-editor-theme";
 import CssEditorHelpModal from "./css-editor-help-modal";
@@ -69,6 +70,8 @@ export default function TemplateEditor({
   // See handlebars-html-editor.tsx — CodeMirror's own theme doesn't follow
   // Mantine's colorScheme on its own.
   const colorScheme = useComputedColorScheme("light", { getInitialValueInEffect: false });
+
+  const codeEditor = usePart("codeEditor");
 
   const { fonts, listFonts } = useFonts();
 
@@ -165,6 +168,8 @@ export default function TemplateEditor({
             minHeight="180px"
             placeholder={cssPlaceholder}
             basicSetup={cssBasicSetup}
+            className={codeEditor.className}
+            style={codeEditor.style}
           />
         </div>
       </Stack>

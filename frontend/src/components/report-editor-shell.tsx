@@ -2,6 +2,7 @@ import { Accordion, Alert, Box, Card, Group, Loader, Stack, Tabs, Text } from "@
 import { IconAlertCircle } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { usePart } from "../host/parts";
 import CollapsiblePanel from "./collapsible-panel";
 import classes from "./report-editor-shell.module.css";
 
@@ -12,7 +13,20 @@ interface TabDefinition {
   panel: ReactNode;
 }
 
+type DefaultPanelsCollapsed = boolean | { left?: boolean; right?: boolean };
+
+function resolveCollapsed(value: DefaultPanelsCollapsed | undefined): {
+  left: boolean;
+  right: boolean;
+} {
+  if (typeof value === "object" && value !== null) {
+    return { left: value.left === true, right: value.right === true };
+  }
+  return { left: value === true, right: value === true };
+}
+
 interface ReportEditorShellProps {
+  defaultPanelsCollapsed?: DefaultPanelsCollapsed;
   loading: boolean;
   error: string | null;
   renderError?: string | null;
@@ -27,6 +41,7 @@ interface ReportEditorShellProps {
 }
 
 export default function ReportEditorShell({
+  defaultPanelsCollapsed,
   loading,
   error,
   renderError,
@@ -39,8 +54,14 @@ export default function ReportEditorShell({
   activeTab,
   onTabChange,
 }: ReportEditorShellProps) {
-  const [leftCollapsed, setLeftCollapsed] = useState(false);
-  const [rightCollapsed, setRightCollapsed] = useState(false);
+  // Initial state only: later changes to the prop do not move an open editor.
+  const [leftCollapsed, setLeftCollapsed] = useState(
+    () => resolveCollapsed(defaultPanelsCollapsed).left,
+  );
+  const [rightCollapsed, setRightCollapsed] = useState(
+    () => resolveCollapsed(defaultPanelsCollapsed).right,
+  );
+  const tabsPart = usePart("tabs");
 
   if (loading) {
     return (
@@ -94,7 +115,12 @@ export default function ReportEditorShell({
         </CollapsiblePanel>
 
         <Box style={{ flex: 1, minWidth: 0 }}>
-          <Tabs value={activeTab} onChange={onTabChange}>
+          <Tabs
+            value={activeTab}
+            onChange={onTabChange}
+            className={tabsPart.className}
+            style={tabsPart.style}
+          >
             <Tabs.List>
               {tabs.map((tab) => (
                 <Tabs.Tab key={tab.value} value={tab.value} leftSection={tab.icon}>

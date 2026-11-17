@@ -28,6 +28,7 @@ interface RawEditorProps {
   onBack: () => void;
   backButton?: HostButton;
   downloadPdfButton?: HostButton;
+  defaultPanelsCollapsed?: boolean | { left?: boolean; right?: boolean };
   onSaved?: (template: Template) => void;
 }
 
@@ -138,6 +139,7 @@ export default function RawEditor({
   onBack,
   backButton,
   downloadPdfButton,
+  defaultPanelsCollapsed,
   onSaved,
 }: RawEditorProps) {
   const {
@@ -194,6 +196,7 @@ export default function RawEditor({
 
   return (
     <ReportEditorShell
+      defaultPanelsCollapsed={defaultPanelsCollapsed}
       loading={loading}
       error={error}
       renderError={renderError}

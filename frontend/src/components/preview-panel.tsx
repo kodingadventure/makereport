@@ -1,6 +1,7 @@
 import { Alert, Button, Card, Group, List, Stack, Text } from "@mantine/core";
 import { IconAlertTriangle, IconRefresh } from "@tabler/icons-react";
 import { useState } from "react";
+import { usePart } from "../host/parts";
 
 interface PreviewPanelProps {
   previewHtml: string | null;
@@ -24,6 +25,7 @@ export default function PreviewPanel({
   // (a new list) re-shows the warning even if the author dismissed the last one.
   const [dismissedFor, setDismissedFor] = useState<string[] | null>(null);
   const [blockedDismissedFor, setBlockedDismissedFor] = useState<string[] | null>(null);
+  const part = usePart("previewPanel");
   const dismissed = dismissedFor === unresolvedFields;
   const blockedDismissed = blockedDismissedFor === blockedUrls;
 
@@ -43,7 +45,7 @@ export default function PreviewPanel({
 
   if (!previewHtml) {
     return (
-      <Stack gap="md">
+      <Stack gap="md" className={part.className} style={part.style}>
         {refreshRow}
         <Card withBorder p="md">
           <Text c="dimmed" ta="center" py="xl">
@@ -55,7 +57,7 @@ export default function PreviewPanel({
   }
 
   return (
-    <Stack gap="md">
+    <Stack gap="md" className={part.className} style={part.style}>
       {refreshRow}
       {unresolvedFields.length > 0 && !dismissed && (
         <Alert

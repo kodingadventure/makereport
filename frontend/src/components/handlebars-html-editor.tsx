@@ -8,6 +8,7 @@ import htmlPlugin from "prettier/plugins/html";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useAssets } from "../hooks/use-assets";
+import { usePart } from "../host/parts";
 import type { SchemaNode } from "../types";
 import { codeEditorTheme } from "./code-editor-theme";
 import { handlebarsCompletions } from "./handlebars-completions";
@@ -83,6 +84,8 @@ export default function HandlebarsHtmlEditor({
     [],
   );
 
+  const codeEditor = usePart("codeEditor");
+
   const handleFormat = useCallback(async () => {
     const code = valueRef.current;
     for (const parser of ["html", "glimmer"] as const) {
@@ -127,6 +130,8 @@ export default function HandlebarsHtmlEditor({
         minHeight={minHeight}
         placeholder={placeholder}
         basicSetup={basicSetup}
+        className={codeEditor.className}
+        style={codeEditor.style}
       />
     </div>
   );

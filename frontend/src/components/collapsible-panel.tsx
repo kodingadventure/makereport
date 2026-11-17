@@ -1,6 +1,7 @@
 import { ActionIcon, Box, Group, Stack, Text, Tooltip } from "@mantine/core";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import type { ReactNode } from "react";
+import { usePart } from "../host/parts";
 
 interface CollapsiblePanelProps {
   title: string;
@@ -26,6 +27,7 @@ export default function CollapsiblePanel({
   width = 300,
   children,
 }: CollapsiblePanelProps) {
+  const part = usePart(side === "left" ? "sidePanelLeft" : "sidePanelRight");
   const icons = COLLAPSE_ICON[side];
   const Icon = collapsed ? icons.collapsed : icons.expanded;
   const tooltipPosition = side === "left" ? "right" : "left";
@@ -33,7 +35,12 @@ export default function CollapsiblePanel({
   if (collapsed) {
     return (
       <Box
+        className={part.className}
+        data-collapsed="true"
+        // Host style first: the collapsed strip layout must win so the panel
+        // can always be reopened.
         style={{
+          ...part.style,
           width: 40,
           flexShrink: 0,
           display: "flex",
@@ -52,7 +59,11 @@ export default function CollapsiblePanel({
   }
 
   return (
-    <Box style={{ width, flexShrink: 0 }}>
+    <Box
+      className={part.className}
+      data-collapsed="false"
+      style={{ width, flexShrink: 0, ...part.style }}
+    >
       <Group justify="space-between" mb="xs" px={4}>
         <Text fw={600} size="sm" c="dimmed" tt="uppercase">
           {title}
