@@ -126,10 +126,16 @@ func (gw *Goweasy) createTemplateHandler(w http.ResponseWriter, r *http.Request)
 			fmt.Sprintf("data source not found: %s", req.DataSource.Type), "type", req.DataSource.Type)
 		return
 	}
-	if req.Slug != "" && gw.slugTaken(r.Context(), req.Slug, "") {
-		gw.codeJSON(w, http.StatusConflict, "slug-in-use",
-			fmt.Sprintf("slug already in use: %s", req.Slug), "slug", req.Slug)
-		return
+	if req.Slug != "" {
+		taken, err := gw.slugTaken(r.Context(), req.Slug, "")
+		if err != nil {
+			gw.errorJSON(w, r, http.StatusInternalServerError, err)
+			return
+		}
+		if taken {
+			gw.slugInUseJSON(w, req.Slug)
+			return
+		}
 	}
 
 	now := time.Now()
@@ -145,6 +151,10 @@ func (gw *Goweasy) createTemplateHandler(w http.ResponseWriter, r *http.Request)
 	}
 
 	if err := gw.storage.Create(r.Context(), template); err != nil {
+		if errors.Is(err, ErrSlugInUse) {
+			gw.slugInUseJSON(w, template.Slug)
+			return
+		}
 		gw.errorJSON(w, r, http.StatusInternalServerError, err)
 		return
 	}
@@ -177,7 +187,7 @@ func (gw *Goweasy) listTemplatesHandler(w http.ResponseWriter, r *http.Request) 
 func (gw *Goweasy) getTemplateHandler(w http.ResponseWriter, r *http.Request) {
 	template, err := gw.storage.Get(r.Context(), r.PathValue("id"))
 	if err != nil {
-		gw.codeJSON(w, http.StatusNotFound, "template-not-found", "Template not found")
+		gw.storageLookupError(w, r, err)
 		return
 	}
 	gw.writeJSON(w, http.StatusOK, template)
@@ -192,20 +202,42 @@ func (gw *Goweasy) getTemplateBySlugHandler(w http.ResponseWriter, r *http.Reque
 	}
 	template, err := gw.storage.GetBySlug(r.Context(), slug)
 	if err != nil {
-		gw.codeJSON(w, http.StatusNotFound, "template-not-found", "Template not found")
+		gw.storageLookupError(w, r, err)
 		return
 	}
 	gw.writeJSON(w, http.StatusOK, template)
 }
 
+// storageLookupError answers a failed Storage lookup: 404 when err wraps
+// ErrNotFound, otherwise 500 (the error is logged, not shown).
+func (gw *Goweasy) storageLookupError(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, ErrNotFound) {
+		gw.codeJSON(w, http.StatusNotFound, "template-not-found", "Template not found")
+		return
+	}
+	gw.errorJSON(w, r, http.StatusInternalServerError, err)
+}
+
+// slugInUseJSON answers 409 slug-in-use.
+func (gw *Goweasy) slugInUseJSON(w http.ResponseWriter, slug string) {
+	gw.codeJSON(w, http.StatusConflict, "slug-in-use",
+		fmt.Sprintf("slug already in use: %s", slug), "slug", slug)
+}
+
 // slugTaken reports whether slug is already used by a template other than
-// excludeID. slug must be non-empty; callers check that before calling.
-func (gw *Goweasy) slugTaken(ctx context.Context, slug, excludeID string) bool {
+// excludeID. slug must be non-empty; callers check that before calling. An
+// unknown slug is (false, nil); any other storage error is returned, so a
+// failing store is never mistaken for a free slug. This check is a fast path;
+// the storage's ErrSlugInUse is what settles a race.
+func (gw *Goweasy) slugTaken(ctx context.Context, slug, excludeID string) (bool, error) {
 	existing, err := gw.storage.GetBySlug(ctx, slug)
 	if err != nil {
-		return false
+		if errors.Is(err, ErrNotFound) {
+			return false, nil
+		}
+		return false, err
 	}
-	return existing.ID != excludeID
+	return existing.ID != excludeID, nil
 }
 
 // updateTemplateHandler handles PUT /api/templates/{id}
@@ -217,7 +249,7 @@ func (gw *Goweasy) updateTemplateHandler(w http.ResponseWriter, r *http.Request)
 
 	template, err := gw.storage.Get(r.Context(), r.PathValue("id"))
 	if err != nil {
-		gw.codeJSON(w, http.StatusNotFound, "template-not-found", "Template not found")
+		gw.storageLookupError(w, r, err)
 		return
 	}
 
@@ -228,10 +260,16 @@ func (gw *Goweasy) updateTemplateHandler(w http.ResponseWriter, r *http.Request)
 		template.Description = req.Description
 	}
 	if req.Slug != nil {
-		if *req.Slug != "" && gw.slugTaken(r.Context(), *req.Slug, template.ID) {
-			gw.codeJSON(w, http.StatusConflict, "slug-in-use",
-				fmt.Sprintf("slug already in use: %s", *req.Slug), "slug", *req.Slug)
-			return
+		if *req.Slug != "" {
+			taken, err := gw.slugTaken(r.Context(), *req.Slug, template.ID)
+			if err != nil {
+				gw.errorJSON(w, r, http.StatusInternalServerError, err)
+				return
+			}
+			if taken {
+				gw.slugInUseJSON(w, *req.Slug)
+				return
+			}
 		}
 		template.Slug = *req.Slug
 	}
@@ -249,7 +287,11 @@ func (gw *Goweasy) updateTemplateHandler(w http.ResponseWriter, r *http.Request)
 	template.UpdatedAt = time.Now()
 
 	if err := gw.storage.Update(r.Context(), template); err != nil {
-		gw.errorJSON(w, r, http.StatusInternalServerError, err)
+		if errors.Is(err, ErrSlugInUse) {
+			gw.slugInUseJSON(w, template.Slug)
+			return
+		}
+		gw.storageLookupError(w, r, err)
 		return
 	}
 
@@ -438,7 +480,10 @@ func (gw *Goweasy) resolveBySlug(r *http.Request) (*RenderRequest, *Template, er
 
 	template, err := gw.storage.GetBySlug(r.Context(), slug)
 	if err != nil {
-		return nil, nil, PublicError(fmt.Errorf("template not found for slug: %s", slug))
+		if errors.Is(err, ErrNotFound) {
+			return nil, nil, PublicError(fmt.Errorf("%w: %s", errSlugNotFound, slug))
+		}
+		return nil, nil, err
 	}
 
 	req := &RenderBySlugRequest{}
@@ -472,8 +517,12 @@ func (gw *Goweasy) resolveBySlug(r *http.Request) (*RenderRequest, *Template, er
 	return renderReq, template, nil
 }
 
+// errSlugNotFound marks the public "template not found for slug" error that
+// resolveBySlug builds for an unknown slug; slugErrorStatus answers 404 for it.
+var errSlugNotFound = errors.New("template not found for slug")
+
 // slugErrorStatus maps a resolveBySlug error to its HTTP status: malformed
-// input is 400, an unknown slug 404.
+// input is 400, an unknown slug 404, anything else (a failing Storage) 500.
 func slugErrorStatus(err error) int {
 	if errors.Is(err, errSlugRequired) || errors.Is(err, errInvalidBody) {
 		return http.StatusBadRequest
@@ -484,7 +533,10 @@ func slugErrorStatus(err error) int {
 	if errors.Is(err, errRequestTooLarge) {
 		return http.StatusRequestEntityTooLarge
 	}
-	return http.StatusNotFound
+	if errors.Is(err, errSlugNotFound) {
+		return http.StatusNotFound
+	}
+	return http.StatusInternalServerError
 }
 
 // renderPreviewBySlugHandler handles POST /api/render/preview-by-slug/{slug}

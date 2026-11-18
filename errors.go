@@ -9,10 +9,19 @@ import (
 	"github.com/kodingadventure/goweasy/internal/pdf"
 )
 
-// ErrNotFound is the error a Storage or AssetStorage returns from Delete when
-// no item has the given id. Wrap it with %w to add detail; the API answers
-// 404 for it and 500 for any other Delete error.
+// ErrNotFound is the error a Storage returns from Get, GetBySlug, Update and
+// Delete when no template has the given id or slug, and the error an
+// AssetStorage returns from Delete when no asset has the given id. Wrap it
+// with %w to add detail; the API answers 404 for it and 500 for any other
+// error from those methods.
 var ErrNotFound = errors.New("not found")
+
+// ErrSlugInUse is the error a Storage returns from Create or Update when the
+// template's non-empty slug already belongs to another template. Wrap it with
+// %w to add detail; the API answers 409 for it. The API checks slugs before
+// writing, but only the storage can close the race between that check and the
+// write, so a Storage with a unique slug index should return it.
+var ErrSlugInUse = errors.New("slug already in use")
 
 // publicError is the error type behind PublicError.
 type publicError struct {

@@ -4,7 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/kodingadventure/goweasy"
 )
@@ -32,7 +34,7 @@ func (s *SQLiteStorage) Create(ctx context.Context, t *goweasy.Template) error {
 		t.CreatedAt, t.UpdatedAt,
 	)
 	if err != nil {
-		return fmt.Errorf("insert template: %w", err)
+		return writeError("insert template", t.Slug, err)
 	}
 	return nil
 }
@@ -48,8 +50,8 @@ func (s *SQLiteStorage) Get(ctx context.Context, id string) (*goweasy.Template, 
 		&t.ID, &t.Name, &t.Description, &t.Slug, &t.DataSource.Type,
 		&configJSON, &t.CreatedAt, &t.UpdatedAt,
 	)
-	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("template not found: %s", id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, fmt.Errorf("template %s: %w", id, goweasy.ErrNotFound)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("query template: %w", err)
@@ -73,8 +75,8 @@ func (s *SQLiteStorage) GetBySlug(ctx context.Context, slug string) (*goweasy.Te
 		&t.ID, &t.Name, &t.Description, &t.Slug, &t.DataSource.Type,
 		&configJSON, &t.CreatedAt, &t.UpdatedAt,
 	)
-	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("template not found with slug: %s", slug)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, fmt.Errorf("template with slug %q: %w", slug, goweasy.ErrNotFound)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("query template: %w", err)
@@ -101,7 +103,7 @@ func (s *SQLiteStorage) Update(ctx context.Context, t *goweasy.Template) error {
 		t.UpdatedAt, t.ID,
 	)
 	if err != nil {
-		return fmt.Errorf("update template: %w", err)
+		return writeError("update template", t.Slug, err)
 	}
 
 	affected, err := res.RowsAffected()
@@ -109,9 +111,22 @@ func (s *SQLiteStorage) Update(ctx context.Context, t *goweasy.Template) error {
 		return fmt.Errorf("rows affected: %w", err)
 	}
 	if affected == 0 {
-		return fmt.Errorf("template not found: %s", t.ID)
+		return fmt.Errorf("template %s: %w", t.ID, goweasy.ErrNotFound)
 	}
 	return nil
+}
+
+// slugConflictMsg is the text SQLite (modernc.org/sqlite) puts in the error
+// when a write breaks the unique index idx_report_templates_slug.
+const slugConflictMsg = "UNIQUE constraint failed: report_templates.slug"
+
+// writeError wraps a failed Create or Update. A write that breaks the unique
+// slug index becomes goweasy.ErrSlugInUse, which the API answers with 409.
+func writeError(op, slug string, err error) error {
+	if strings.Contains(err.Error(), slugConflictMsg) {
+		return fmt.Errorf("%s: slug %q: %w", op, slug, goweasy.ErrSlugInUse)
+	}
+	return fmt.Errorf("%s: %w", op, err)
 }
 
 func (s *SQLiteStorage) Delete(ctx context.Context, id string) error {

@@ -342,7 +342,8 @@ func TestSlugErrorStatus(t *testing.T) {
 		errSlugRequired:   http.StatusBadRequest,
 		errInvalidBody:    http.StatusBadRequest,
 		errSlugClientData: http.StatusForbidden,
-		PublicError(errors.New("template not found for slug: x")): http.StatusNotFound,
+		PublicError(fmt.Errorf("%w: x", errSlugNotFound)): http.StatusNotFound,
+		errors.New("db down"):                             http.StatusInternalServerError,
 	} {
 		if got := slugErrorStatus(err); got != want {
 			t.Errorf("slugErrorStatus(%v) = %d, want %d", err, got, want)

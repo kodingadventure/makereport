@@ -4,24 +4,40 @@ import (
 	"context"
 	"fmt"
 	"sync"
-	"time"
 
 	"github.com/kodingadventure/goweasy/internal/pdf"
 )
 
 // Storage persists report templates. Implement it to plug in your database.
+//
+// The API sets Template.CreatedAt and Template.UpdatedAt before it calls
+// Create or Update. A Storage saves them as given and never overwrites them.
+//
+// Errors map to HTTP statuses as follows. An error wrapping ErrNotFound
+// (return it from Get, GetBySlug, Update and Delete for an unknown id or
+// slug) is answered 404. An error wrapping ErrSlugInUse (return it from Create
+// and Update when a non-empty slug already belongs to another template) is
+// answered 409. Any other error is logged and answered 500, so a database
+// failure is never reported as "not found".
 type Storage interface {
+	// Create saves a new template. When template.Slug is non-empty and
+	// another template already has it, return an error wrapping ErrSlugInUse.
+	// An empty slug takes no part in uniqueness.
 	Create(ctx context.Context, template *Template) error
+	// Get returns the template with the given id. For an unknown id it must
+	// return an error wrapping ErrNotFound.
 	Get(ctx context.Context, id string) (*Template, error)
-	// GetBySlug looks up a template by its Slug field and returns an error
-	// when no template has that slug. Callers are responsible for rejecting
-	// empty-string lookups before calling this; implementations need not
-	// treat "" specially.
+	// GetBySlug looks up a template by its Slug field. For an unknown slug it
+	// must return an error wrapping ErrNotFound. Callers are responsible for
+	// rejecting empty-string lookups before calling this; implementations
+	// need not treat "" specially.
 	GetBySlug(ctx context.Context, slug string) (*Template, error)
+	// Update saves the changed template. For an unknown id it must return an
+	// error wrapping ErrNotFound. When template.Slug is non-empty and another
+	// template already has it, return an error wrapping ErrSlugInUse.
 	Update(ctx context.Context, template *Template) error
 	// Delete removes the template. It must return an error wrapping
-	// ErrNotFound when no template has that id (the API answers 404);
-	// any other error is answered 500.
+	// ErrNotFound when no template has that id.
 	Delete(ctx context.Context, id string) error
 	List(ctx context.Context, skip, limit int) ([]*Template, error)
 }
@@ -126,6 +142,9 @@ func (m *MemoryStorage) Create(_ context.Context, template *Template) error {
 	if _, exists := m.templates[template.ID]; exists {
 		return fmt.Errorf("template already exists: %s", template.ID)
 	}
+	if m.slugUsedByOther(template.Slug, template.ID) {
+		return fmt.Errorf("slug %q: %w", template.Slug, ErrSlugInUse)
+	}
 
 	m.templates[template.ID] = template
 	m.order = append(m.order, template.ID)
@@ -138,7 +157,7 @@ func (m *MemoryStorage) Get(_ context.Context, id string) (*Template, error) {
 
 	template, exists := m.templates[id]
 	if !exists {
-		return nil, fmt.Errorf("template not found: %s", id)
+		return nil, fmt.Errorf("template %s: %w", id, ErrNotFound)
 	}
 
 	return template, nil
@@ -154,7 +173,7 @@ func (m *MemoryStorage) GetBySlug(_ context.Context, slug string) (*Template, er
 		}
 	}
 
-	return nil, fmt.Errorf("template not found with slug: %s", slug)
+	return nil, fmt.Errorf("template with slug %q: %w", slug, ErrNotFound)
 }
 
 func (m *MemoryStorage) Update(_ context.Context, template *Template) error {
@@ -162,12 +181,28 @@ func (m *MemoryStorage) Update(_ context.Context, template *Template) error {
 	defer m.mu.Unlock()
 
 	if _, exists := m.templates[template.ID]; !exists {
-		return fmt.Errorf("template not found: %s", template.ID)
+		return fmt.Errorf("template %s: %w", template.ID, ErrNotFound)
+	}
+	if m.slugUsedByOther(template.Slug, template.ID) {
+		return fmt.Errorf("slug %q: %w", template.Slug, ErrSlugInUse)
 	}
 
-	template.UpdatedAt = time.Now()
 	m.templates[template.ID] = template
 	return nil
+}
+
+// slugUsedByOther reports whether a template other than excludeID has the
+// non-empty slug. The caller holds m.mu.
+func (m *MemoryStorage) slugUsedByOther(slug, excludeID string) bool {
+	if slug == "" {
+		return false
+	}
+	for id, t := range m.templates {
+		if id != excludeID && t.Slug == slug {
+			return true
+		}
+	}
+	return false
 }
 
 func (m *MemoryStorage) Delete(_ context.Context, id string) error {

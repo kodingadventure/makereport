@@ -2,7 +2,10 @@ package goweasy
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -161,4 +164,183 @@ func TestGetTemplateByEmptySlug_Rejected(t *testing.T) {
 	if resp.StatusCode != http.StatusBadRequest && resp.StatusCode != http.StatusNotFound {
 		t.Errorf("get by empty slug: expected 400 or 404, got %d", resp.StatusCode)
 	}
+}
+
+// contractRequest sends method path with an optional JSON body and returns
+// the status and the decoded JSON object (nil when the body is not one).
+func contractRequest(
+	t *testing.T, app *testApp, method, path string, body interface{},
+) (int, map[string]interface{}) {
+	t.Helper()
+	var reader *bytes.Reader
+	if body != nil {
+		raw, err := json.Marshal(body)
+		if err != nil {
+			t.Fatalf("marshal request: %v", err)
+		}
+		reader = bytes.NewReader(raw)
+	} else {
+		reader = bytes.NewReader(nil)
+	}
+	req := httptest.NewRequest(method, path, reader)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := app.Test(req)
+	if err != nil {
+		t.Fatalf("request failed: %v", err)
+	}
+	var decoded map[string]interface{}
+	_ = json.NewDecoder(resp.Body).Decode(&decoded)
+	return resp.StatusCode, decoded
+}
+
+func wantCode(t *testing.T, got map[string]interface{}, code string) {
+	t.Helper()
+	if got["code"] != code {
+		t.Errorf("code = %v, want %q (body %v)", got["code"], code, got)
+	}
+}
+
+func TestGetTemplate_StorageContract(t *testing.T) {
+	store, app := newFaultyApp()
+
+	status, body := contractRequest(t, app, http.MethodGet, "/api/templates/missing", nil)
+	if status != http.StatusNotFound {
+		t.Errorf("unknown id: want 404, got %d", status)
+	}
+	wantCode(t, body, "template-not-found")
+
+	store.getErr = errors.New("db down")
+	status, body = contractRequest(t, app, http.MethodGet, "/api/templates/any", nil)
+	if status != http.StatusInternalServerError {
+		t.Errorf("storage failure: want 500, got %d", status)
+	}
+	wantCode(t, body, "internal-error")
+}
+
+func TestGetTemplateBySlug_StorageContract(t *testing.T) {
+	store, app := newFaultyApp()
+
+	status, body := contractRequest(t, app, http.MethodGet, "/api/templates/by-slug/missing", nil)
+	if status != http.StatusNotFound {
+		t.Errorf("unknown slug: want 404, got %d", status)
+	}
+	wantCode(t, body, "template-not-found")
+
+	store.getBySlugErr = errors.New("db down")
+	status, body = contractRequest(t, app, http.MethodGet, "/api/templates/by-slug/any", nil)
+	if status != http.StatusInternalServerError {
+		t.Errorf("storage failure: want 500, got %d", status)
+	}
+	wantCode(t, body, "internal-error")
+}
+
+func TestCreateTemplate_SlugCheckFailureIs500(t *testing.T) {
+	store, app := newFaultyApp()
+	store.getBySlugErr = errors.New("db down")
+
+	status, body := contractRequest(t, app, http.MethodPost, "/api/templates",
+		map[string]interface{}{"name": "A", "slug": "invoice"})
+	if status != http.StatusInternalServerError {
+		t.Fatalf("want 500, got %d", status)
+	}
+	wantCode(t, body, "internal-error")
+	if list, _ := store.List(context.Background(), 0, 10); len(list) != 0 {
+		t.Errorf("template was created despite the failed slug check")
+	}
+}
+
+func TestUpdateTemplate_SlugCheckFailureIs500(t *testing.T) {
+	store, app := newFaultyApp()
+	_, created := createTemplateJSON(t, app, map[string]interface{}{"name": "A"})
+	id := created["id"].(string)
+
+	store.getBySlugErr = errors.New("db down")
+	status, body := contractRequest(t, app, http.MethodPut, "/api/templates/"+id,
+		map[string]interface{}{"slug": "invoice"})
+	if status != http.StatusInternalServerError {
+		t.Fatalf("want 500, got %d", status)
+	}
+	wantCode(t, body, "internal-error")
+}
+
+func TestCreateTemplate_StorageSlugInUseIs409(t *testing.T) {
+	store, app := newFaultyApp()
+	store.createErr = fmt.Errorf("insert: %w", ErrSlugInUse)
+
+	status, body := contractRequest(t, app, http.MethodPost, "/api/templates",
+		map[string]interface{}{"name": "A", "slug": "invoice"})
+	if status != http.StatusConflict {
+		t.Fatalf("want 409, got %d", status)
+	}
+	wantCode(t, body, "slug-in-use")
+	params, _ := body["params"].(map[string]interface{})
+	if params["slug"] != "invoice" {
+		t.Errorf("params.slug = %v, want invoice", params["slug"])
+	}
+}
+
+func TestUpdateTemplate_StorageSlugInUseIs409(t *testing.T) {
+	store, app := newFaultyApp()
+	_, created := createTemplateJSON(t, app, map[string]interface{}{"name": "A"})
+	id := created["id"].(string)
+
+	store.updateErr = fmt.Errorf("update: %w", ErrSlugInUse)
+	status, body := contractRequest(t, app, http.MethodPut, "/api/templates/"+id,
+		map[string]interface{}{"slug": "invoice"})
+	if status != http.StatusConflict {
+		t.Fatalf("want 409, got %d", status)
+	}
+	wantCode(t, body, "slug-in-use")
+	params, _ := body["params"].(map[string]interface{})
+	if params["slug"] != "invoice" {
+		t.Errorf("params.slug = %v, want invoice", params["slug"])
+	}
+}
+
+func TestCreateAndUpdateTemplate_StorageFailureIs500(t *testing.T) {
+	store, app := newFaultyApp()
+	_, created := createTemplateJSON(t, app, map[string]interface{}{"name": "A"})
+	id := created["id"].(string)
+
+	store.createErr = errors.New("db down")
+	status, body := contractRequest(t, app, http.MethodPost, "/api/templates",
+		map[string]interface{}{"name": "B"})
+	if status != http.StatusInternalServerError {
+		t.Errorf("create: want 500, got %d", status)
+	}
+	wantCode(t, body, "internal-error")
+
+	store.updateErr = errors.New("db down")
+	status, body = contractRequest(t, app, http.MethodPut, "/api/templates/"+id,
+		map[string]interface{}{"name": "C"})
+	if status != http.StatusInternalServerError {
+		t.Errorf("update: want 500, got %d", status)
+	}
+	wantCode(t, body, "internal-error")
+}
+
+func TestUpdateTemplate_UnknownIDIs404(t *testing.T) {
+	_, app := newFaultyApp()
+
+	status, body := contractRequest(t, app, http.MethodPut, "/api/templates/missing",
+		map[string]interface{}{"name": "C"})
+	if status != http.StatusNotFound {
+		t.Errorf("want 404, got %d", status)
+	}
+	wantCode(t, body, "template-not-found")
+}
+
+func TestUpdateTemplate_StorageNotFoundIs404(t *testing.T) {
+	store, app := newFaultyApp()
+	_, created := createTemplateJSON(t, app, map[string]interface{}{"name": "A"})
+	id := created["id"].(string)
+
+	// The template vanishes between the handler's Get and its Update.
+	store.updateErr = fmt.Errorf("update: %w", ErrNotFound)
+	status, body := contractRequest(t, app, http.MethodPut, "/api/templates/"+id,
+		map[string]interface{}{"name": "C"})
+	if status != http.StatusNotFound {
+		t.Errorf("want 404, got %d", status)
+	}
+	wantCode(t, body, "template-not-found")
 }

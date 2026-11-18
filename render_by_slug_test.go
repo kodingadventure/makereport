@@ -3,6 +3,7 @@ package goweasy
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -174,5 +175,31 @@ func TestRenderPDFBySlug_InvalidBody(t *testing.T) {
 	}
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("render pdf by slug status: want 400, got %d", resp.StatusCode)
+	}
+}
+
+func TestRenderBySlug_StorageContract(t *testing.T) {
+	for _, path := range []string{
+		"/api/render/preview-by-slug/",
+		"/api/render/pdf-by-slug/",
+	} {
+		t.Run(path, func(t *testing.T) {
+			store, app := newFaultyApp()
+
+			status, body := contractRequest(t, app, http.MethodPost, path+"missing", map[string]interface{}{})
+			if status != http.StatusNotFound {
+				t.Errorf("unknown slug: want 404, got %d", status)
+			}
+			if body["error"] != "template not found for slug: missing" {
+				t.Errorf("unknown slug body = %v", body)
+			}
+
+			store.getBySlugErr = errors.New("db down")
+			status, body = contractRequest(t, app, http.MethodPost, path+"any", map[string]interface{}{})
+			if status != http.StatusInternalServerError {
+				t.Errorf("storage failure: want 500, got %d", status)
+			}
+			wantCode(t, body, "internal-error")
+		})
 	}
 }
