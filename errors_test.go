@@ -376,7 +376,7 @@ func TestErrorCodes(t *testing.T) {
 	gw.RegisterDataSource("private", stubDataSource{fetchErr: errors.New(secretErrText)})
 	gw.RegisterDataSource("public", stubDataSource{fetchErr: PublicError(errors.New("customer 42 not found"))})
 	gw.RegisterDataSource("plain", stubDataSource{})
-	assetStorage := NewLocalAssetStorage(t.TempDir())
+	assetStorage := newTestAssetStorage(t, t.TempDir())
 	gw.SetAssetStorage(assetStorage)
 	assetApp := app
 

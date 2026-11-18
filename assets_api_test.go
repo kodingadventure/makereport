@@ -16,7 +16,7 @@ import (
 func newAssetTestApp(t *testing.T) (*testApp, *Goweasy) {
 	t.Helper()
 	gw := New()
-	storage := NewLocalAssetStorage(t.TempDir())
+	storage := newTestAssetStorage(t, t.TempDir())
 	gw.SetAssetStorage(storage)
 	gw.SetFontStorage(storage)
 	app := newTestApp(gw)

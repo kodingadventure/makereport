@@ -159,9 +159,10 @@ func TestPDFSecurity_RedirectToDisallowedHostNotFollowed(t *testing.T) {
 
 func newStorageWithImage(t *testing.T, gw *goweasy.Goweasy, dir string) string {
 	t.Helper()
-	storage := goweasy.NewLocalAssetStorage(dir)
+	storage, err := goweasy.NewLocalAssetStorage(dir)
+	require.NoError(t, err)
 	gw.SetAssetStorage(storage)
-	_, err := storage.Create(context.Background(), "logo", "logo.png", "image/png", bytes.NewReader(onePixelPNG(t)))
+	_, err = storage.Create(context.Background(), "logo", "logo.png", "image/png", bytes.NewReader(onePixelPNG(t)))
 	require.NoError(t, err)
 	return "logo"
 }

@@ -465,7 +465,8 @@ func TestContract_DataSources(t *testing.T) {
 // withLocalAssets gives every transport its own empty asset directory.
 func withLocalAssets(t *testing.T) func(gw *goweasy.Goweasy) {
 	return func(gw *goweasy.Goweasy) {
-		s := goweasy.NewLocalAssetStorage(t.TempDir())
+		s, err := goweasy.NewLocalAssetStorage(t.TempDir())
+		require.NoError(t, err)
 		gw.SetAssetStorage(s)
 		gw.SetFontStorage(s)
 	}
@@ -524,7 +525,8 @@ func TestContract_AssetContentListDelete(t *testing.T) {
 
 func TestContract_Rescan(t *testing.T) {
 	setup := func(gw *goweasy.Goweasy) {
-		s := goweasy.NewLocalAssetStorage(t.TempDir())
+		s, err := goweasy.NewLocalAssetStorage(t.TempDir())
+		require.NoError(t, err)
 		s.SetFontDirectory(t.TempDir())
 		s.SetImageDirectory(t.TempDir())
 		gw.SetAssetStorage(s)
@@ -656,7 +658,8 @@ func netHTTPClient(t *testing.T, gw *goweasy.Goweasy) *client {
 func TestNetHTTP_CustomBodyLimit(t *testing.T) {
 	gw := goweasy.New()
 	gw.SetMaxBodySize(1024)
-	s := goweasy.NewLocalAssetStorage(t.TempDir())
+	s, err := goweasy.NewLocalAssetStorage(t.TempDir())
+	require.NoError(t, err)
 	gw.SetAssetStorage(s)
 	c := netHTTPClient(t, gw)
 

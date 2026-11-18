@@ -41,7 +41,10 @@ func setupApp(database *sql.DB) *fiber.App {
 	datasources.SeedTemplates(storage)
 	showcase.Seed(storage)
 
-	assets := goweasy.NewLocalAssetStorage(filepath.Join(projectDir(), "assets"))
+	assets, err := goweasy.NewLocalAssetStorage(filepath.Join(projectDir(), "assets"))
+	if err != nil {
+		log.Fatalf("failed to create asset storage: %v", err)
+	}
 	gw.SetAssetStorage(assets)
 	gw.SetFontStorage(assets)
 

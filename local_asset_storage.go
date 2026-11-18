@@ -58,10 +58,11 @@ type LocalAssetStorage struct {
 }
 
 // NewLocalAssetStorage creates a LocalAssetStorage rooted at baseDir,
-// creating the directory if it doesn't exist.
-func NewLocalAssetStorage(baseDir string) *LocalAssetStorage {
+// creating the directory if it doesn't exist. It returns an error when the
+// directory cannot be created (for example baseDir is an existing file).
+func NewLocalAssetStorage(baseDir string) (*LocalAssetStorage, error) {
 	if err := os.MkdirAll(baseDir, 0o755); err != nil {
-		panic(fmt.Sprintf("goweasy: create asset base dir: %v", err))
+		return nil, fmt.Errorf("goweasy: create asset base dir: %w", err)
 	}
 	s := &LocalAssetStorage{
 		baseDir: baseDir,
@@ -69,7 +70,7 @@ func NewLocalAssetStorage(baseDir string) *LocalAssetStorage {
 		fonts:   make(map[string]*Font),
 	}
 	s.loadUploadedAssets()
-	return s
+	return s, nil
 }
 
 // assetMetaVersion is the only sidecar format version this code reads or writes.

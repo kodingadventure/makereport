@@ -96,7 +96,10 @@ func newShowcaseApp(t *testing.T) (*fiber.App, goweasy.Storage) {
 	gw.SetStorage(store)
 	showcase.Seed(store)
 
-	assets := goweasy.NewLocalAssetStorage(t.TempDir())
+	assets, err := goweasy.NewLocalAssetStorage(t.TempDir())
+	if err != nil {
+		t.Fatalf("NewLocalAssetStorage: %v", err)
+	}
 	gw.SetAssetStorage(assets)
 	assets.SetImageDirectory(filepath.Join("..", "images"))
 	if err := assets.RescanImages(context.Background()); err != nil {

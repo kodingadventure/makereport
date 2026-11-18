@@ -27,7 +27,7 @@ func pngBytes(t *testing.T, w, h int) []byte {
 }
 
 func TestLocalAssetStorage_ResolveURL_ForPDF(t *testing.T) {
-	storage := NewLocalAssetStorage(t.TempDir())
+	storage := newTestAssetStorage(t, t.TempDir())
 	ctx := context.Background()
 
 	asset, err := storage.Create(ctx, "logo", "logo.png", "image/png", bytes.NewReader(pngBytes(t, 2, 2)))
@@ -49,7 +49,7 @@ func TestLocalAssetStorage_ResolveURL_ForPDF(t *testing.T) {
 
 func TestLocalAssetStorage_ResolveURL_ForPDF_RelativeBaseDirIsAbsolute(t *testing.T) {
 	t.Chdir(t.TempDir())
-	storage := NewLocalAssetStorage("assets")
+	storage := newTestAssetStorage(t, "assets")
 	ctx := context.Background()
 
 	asset, err := storage.Create(ctx, "logo", "logo.png", "image/png", bytes.NewReader(pngBytes(t, 2, 2)))
@@ -70,7 +70,7 @@ func TestLocalAssetStorage_ResolveURL_ForPDF_RelativeBaseDirIsAbsolute(t *testin
 }
 
 func TestLocalAssetStorage_ResolveURL_ForPDF_EscapesSpaces(t *testing.T) {
-	storage := NewLocalAssetStorage(filepath.Join(t.TempDir(), "my assets"))
+	storage := newTestAssetStorage(t, filepath.Join(t.TempDir(), "my assets"))
 	ctx := context.Background()
 
 	asset, err := storage.Create(ctx, "logo", "logo.png", "image/png", bytes.NewReader(pngBytes(t, 2, 2)))
@@ -91,7 +91,7 @@ func TestLocalAssetStorage_ResolveURL_ForPDF_EscapesSpaces(t *testing.T) {
 }
 
 func TestLocalAssetStorage_ResolveURL_PreviewWithPublicBaseURL(t *testing.T) {
-	storage := NewLocalAssetStorage(t.TempDir())
+	storage := newTestAssetStorage(t, t.TempDir())
 	storage.SetPublicBaseURL("https://example.com")
 	ctx := context.Background()
 
@@ -111,7 +111,7 @@ func TestLocalAssetStorage_ResolveURL_PreviewWithPublicBaseURL(t *testing.T) {
 }
 
 func TestLocalAssetStorage_ResolveURL_PreviewFallsBackToDataURI(t *testing.T) {
-	storage := NewLocalAssetStorage(t.TempDir())
+	storage := newTestAssetStorage(t, t.TempDir())
 	ctx := context.Background()
 
 	asset, err := storage.Create(ctx, "logo", "logo.png", "image/png", bytes.NewReader(pngBytes(t, 2, 2)))
@@ -129,7 +129,7 @@ func TestLocalAssetStorage_ResolveURL_PreviewFallsBackToDataURI(t *testing.T) {
 }
 
 func TestLocalAssetStorage_Create_DecodesImageDimensions(t *testing.T) {
-	storage := NewLocalAssetStorage(t.TempDir())
+	storage := newTestAssetStorage(t, t.TempDir())
 	ctx := context.Background()
 
 	asset, err := storage.Create(ctx, "logo", "logo.png", "image/png", bytes.NewReader(pngBytes(t, 3, 5)))
@@ -146,7 +146,7 @@ func TestLocalAssetStorage_Create_DecodesImageDimensions(t *testing.T) {
 }
 
 func TestLocalAssetStorage_Create_NonImageLeavesDimensionsNil(t *testing.T) {
-	storage := NewLocalAssetStorage(t.TempDir())
+	storage := newTestAssetStorage(t, t.TempDir())
 	ctx := context.Background()
 
 	content := strings.NewReader("not an image")
@@ -161,7 +161,7 @@ func TestLocalAssetStorage_Create_NonImageLeavesDimensionsNil(t *testing.T) {
 }
 
 func TestLocalAssetStorage_Create_RejectsInvalidID(t *testing.T) {
-	storage := NewLocalAssetStorage(t.TempDir())
+	storage := newTestAssetStorage(t, t.TempDir())
 	ctx := context.Background()
 
 	for _, id := range []string{"", "Logo", "logo.png", "_logo", "logo_2", "logo/2"} {
@@ -173,7 +173,7 @@ func TestLocalAssetStorage_Create_RejectsInvalidID(t *testing.T) {
 }
 
 func TestLocalAssetStorage_Create_RejectsDuplicateID(t *testing.T) {
-	storage := NewLocalAssetStorage(t.TempDir())
+	storage := newTestAssetStorage(t, t.TempDir())
 	ctx := context.Background()
 
 	if _, err := storage.Create(ctx, "logo", "logo.png", "image/png", bytes.NewReader(pngBytes(t, 1, 1))); err != nil {
@@ -197,7 +197,7 @@ func writeFontFixture(t *testing.T, dir, name, fixture string) {
 }
 
 func TestLocalAssetStorage_RescanFonts_NoDirectorySetErrors(t *testing.T) {
-	storage := NewLocalAssetStorage(t.TempDir())
+	storage := newTestAssetStorage(t, t.TempDir())
 
 	if err := storage.RescanFonts(context.Background()); err == nil {
 		t.Fatal("expected error when no font directory is configured")
@@ -205,7 +205,7 @@ func TestLocalAssetStorage_RescanFonts_NoDirectorySetErrors(t *testing.T) {
 }
 
 func TestLocalAssetStorage_RescanFonts_RegistersFamilyFromDirectory(t *testing.T) {
-	storage := NewLocalAssetStorage(t.TempDir())
+	storage := newTestAssetStorage(t, t.TempDir())
 	ctx := context.Background()
 
 	fontDir := t.TempDir()
@@ -265,7 +265,7 @@ func TestLocalAssetStorage_RescanFonts_RegistersFamilyFromDirectory(t *testing.T
 }
 
 func TestLocalAssetStorage_RescanFonts_FullClearAndRebuild(t *testing.T) {
-	storage := NewLocalAssetStorage(t.TempDir())
+	storage := newTestAssetStorage(t, t.TempDir())
 	ctx := context.Background()
 
 	fontDir := t.TempDir()
@@ -334,7 +334,7 @@ func TestLocalAssetStorage_RescanFonts_FullClearAndRebuild(t *testing.T) {
 // HTML "{{" autocomplete all read from — while manually-created assets do,
 // both before and after a rescan.
 func TestLocalAssetStorage_List_ExcludesFontFacesButKeepsManualAssets(t *testing.T) {
-	storage := NewLocalAssetStorage(t.TempDir())
+	storage := newTestAssetStorage(t, t.TempDir())
 	ctx := context.Background()
 
 	fontDir := t.TempDir()
@@ -387,7 +387,7 @@ func TestLocalAssetStorage_Persistence_SurvivesRestart(t *testing.T) {
 	dir := t.TempDir()
 	ctx := context.Background()
 
-	first := NewLocalAssetStorage(dir)
+	first := newTestAssetStorage(t, dir)
 	logoPNG := pngBytes(t, 3, 5)
 	if _, err := first.Create(ctx, "logo", "Company Logo.png", "image/png", bytes.NewReader(logoPNG)); err != nil {
 		t.Fatalf("Create logo: %v", err)
@@ -400,7 +400,7 @@ func TestLocalAssetStorage_Persistence_SurvivesRestart(t *testing.T) {
 		t.Fatalf("List: %v", err)
 	}
 
-	second := NewLocalAssetStorage(dir)
+	second := newTestAssetStorage(t, dir)
 	gotList, err := second.List(ctx, 0, 100)
 	if err != nil {
 		t.Fatalf("List after restart: %v", err)
@@ -441,7 +441,7 @@ func TestLocalAssetStorage_Persistence_SurvivesRestart(t *testing.T) {
 
 func TestLocalAssetStorage_Persistence_WritesVersionedSidecar(t *testing.T) {
 	dir := t.TempDir()
-	storage := NewLocalAssetStorage(dir)
+	storage := newTestAssetStorage(t, dir)
 	logoPNG := pngBytes(t, 2, 4)
 	ctx := context.Background()
 	if _, err := storage.Create(ctx, "logo", "logo.png", "image/png", bytes.NewReader(logoPNG)); err != nil {
@@ -475,7 +475,7 @@ func TestLocalAssetStorage_Persistence_FileWithoutMetaFallsBack(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	storage := NewLocalAssetStorage(dir)
+	storage := newTestAssetStorage(t, dir)
 	got, err := storage.Get(context.Background(), "driver2")
 	if err != nil {
 		t.Fatalf("Get: %v", err)
@@ -494,7 +494,7 @@ func TestLocalAssetStorage_Persistence_FileWithoutMetaFallsBack(t *testing.T) {
 func TestLocalAssetStorage_Persistence_DeleteRemovesAssetAndMeta(t *testing.T) {
 	dir := t.TempDir()
 	ctx := context.Background()
-	first := NewLocalAssetStorage(dir)
+	first := newTestAssetStorage(t, dir)
 	if _, err := first.Create(ctx, "logo", "logo.png", "image/png", bytes.NewReader(pngBytes(t, 1, 1))); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -505,7 +505,7 @@ func TestLocalAssetStorage_Persistence_DeleteRemovesAssetAndMeta(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "logo.meta.json")); !os.IsNotExist(err) {
 		t.Errorf("meta file should be removed: %v", err)
 	}
-	if ids := listIDs(t, NewLocalAssetStorage(dir)); len(ids) != 0 {
+	if ids := listIDs(t, newTestAssetStorage(t, dir)); len(ids) != 0 {
 		t.Errorf("assets after restart: %v, want none", ids)
 	}
 }
@@ -541,7 +541,7 @@ func TestLocalAssetStorage_Persistence_BadMetaFallsBackAndStrayFilesIgnored(t *t
 		}
 	}
 
-	storage := NewLocalAssetStorage(dir)
+	storage := newTestAssetStorage(t, dir)
 	ids := listIDs(t, storage)
 	want := []string{"corrupt", "wrong-id", "wrong-version"}
 	if strings.Join(ids, ",") != strings.Join(want, ",") {
@@ -557,7 +557,7 @@ func TestLocalAssetStorage_Persistence_BadMetaFallsBackAndStrayFilesIgnored(t *t
 
 func TestLocalAssetStorage_Create_MetaWriteFailureRemovesAssetFile(t *testing.T) {
 	dir := t.TempDir()
-	storage := NewLocalAssetStorage(dir)
+	storage := newTestAssetStorage(t, dir)
 	// A directory squatting on the temp meta path makes the sidecar write fail.
 	if err := os.Mkdir(filepath.Join(dir, "logo.meta.json.tmp"), 0o755); err != nil {
 		t.Fatal(err)
@@ -579,7 +579,7 @@ func TestLocalAssetStorage_RescanImages_KeepsUploadedAssetOnIDClash(t *testing.T
 	baseDir := t.TempDir()
 	ctx := context.Background()
 
-	first := NewLocalAssetStorage(baseDir)
+	first := newTestAssetStorage(t, baseDir)
 	uploaded := pngBytes(t, 4, 4)
 	if _, err := first.Create(ctx, "farmer-1", "farmer-1.jpg", "image/png", bytes.NewReader(uploaded)); err != nil {
 		t.Fatalf("Create: %v", err)
@@ -595,7 +595,7 @@ func TestLocalAssetStorage_RescanImages_KeepsUploadedAssetOnIDClash(t *testing.T
 
 	// Restart so the uploaded asset is the reloaded one, then scan twice
 	// (the second scan clears the first scan's records).
-	storage := NewLocalAssetStorage(baseDir)
+	storage := newTestAssetStorage(t, baseDir)
 	storage.SetImageDirectory(imageDir)
 	for scan := 1; scan <= 2; scan++ {
 		if err := storage.RescanImages(ctx); err != nil {
@@ -619,5 +619,28 @@ func TestLocalAssetStorage_RescanImages_KeepsUploadedAssetOnIDClash(t *testing.T
 	}
 	if _, err := os.Stat(filepath.Join(imageDir, "farmer-1.jpg")); err != nil {
 		t.Errorf("scanned source file must survive: %v", err)
+	}
+}
+
+func newTestAssetStorage(t *testing.T, baseDir string) *LocalAssetStorage {
+	t.Helper()
+	s, err := NewLocalAssetStorage(baseDir)
+	if err != nil {
+		t.Fatalf("NewLocalAssetStorage: %v", err)
+	}
+	return s
+}
+
+func TestNewLocalAssetStorage_BaseDirIsFile_ReturnsError(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "not-a-dir")
+	if err := os.WriteFile(file, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s, err := NewLocalAssetStorage(file)
+	if err == nil {
+		t.Fatalf("want error for file baseDir, got storage %v", s)
+	}
+	if s != nil {
+		t.Errorf("storage = %v, want nil on error", s)
 	}
 }
