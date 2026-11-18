@@ -3,8 +3,6 @@ package goweasy
 import (
 	"html"
 	"net/url"
-	"regexp"
-	"sort"
 	"strings"
 
 	"github.com/kodingadventure/goweasy/internal/pdf"
@@ -69,69 +67,15 @@ func injectPreviewCSP(doc, csp string) string {
 	return doc[:i] + meta + doc[i:]
 }
 
-var (
-	srcAttrRe    = regexp.MustCompile(`(?i)\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))`)
-	srcsetAttrRe = regexp.MustCompile(`(?i)\bsrcset\s*=\s*(?:"([^"]*)"|'([^']*)')`)
-	linkTagRe    = regexp.MustCompile(`(?i)<link\b[^>]*>`)
-	hrefAttrRe   = regexp.MustCompile(`(?i)\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))`)
-	cssURLRe     = regexp.MustCompile(`(?i)url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)`)
-	cssImportRe  = regexp.MustCompile(`(?i)@import\s+(?:"([^"]*)"|'([^']*)')`)
-)
-
-// firstIndexed returns the first non-empty capture group of a submatch
-// index slice taken against s.
-func firstIndexed(s string, m []int) string {
-	for i := 2; i+1 < len(m); i += 2 {
-		if m[i] >= 0 && m[i+1] > m[i] {
-			return s[m[i]:m[i+1]]
-		}
-	}
-	return ""
-}
-
 // findBlockedURLs lists URLs referenced by the document that p does not
-// allow, deduplicated in first-seen order. Detection is regex best-effort:
-// src=, <link href=>, srcset=, CSS url(...) and @import. Fragments and <a href>
-// are ignored.
+// allow, deduplicated in first-seen order. Detection is regex best-effort and
+// lives in pdf.ScanRefs: src=, <link href=>, SVG <image href=>, srcset=, CSS
+// url(...) and @import. Fragments and <a href> are ignored.
 func findBlockedURLs(doc string, p pdf.FetchPolicy) []string {
-	type hit struct {
-		pos int
-		url string
-	}
-	var hits []hit
-	add := func(pos int, u string) { hits = append(hits, hit{pos, u}) }
-	for _, m := range srcAttrRe.FindAllStringSubmatchIndex(doc, -1) {
-		add(m[0], firstIndexed(doc, m))
-	}
-	for _, loc := range linkTagRe.FindAllStringIndex(doc, -1) {
-		tag := doc[loc[0]:loc[1]]
-		for _, m := range hrefAttrRe.FindAllStringSubmatchIndex(tag, -1) {
-			add(loc[0]+m[0], firstIndexed(tag, m))
-		}
-	}
-	for _, m := range srcsetAttrRe.FindAllStringSubmatchIndex(doc, -1) {
-		for _, cand := range strings.Split(firstIndexed(doc, m), ",") {
-			if fields := strings.Fields(cand); len(fields) > 0 {
-				add(m[0], fields[0])
-			}
-		}
-	}
-	for _, m := range cssURLRe.FindAllStringSubmatchIndex(doc, -1) {
-		add(m[0], firstIndexed(doc, m))
-	}
-	for _, m := range cssImportRe.FindAllStringSubmatchIndex(doc, -1) {
-		add(m[0], firstIndexed(doc, m))
-	}
-	sort.SliceStable(hits, func(i, j int) bool { return hits[i].pos < hits[j].pos })
-	found := make([]string, len(hits))
-	for i, h := range hits {
-		found[i] = h.url
-	}
-
 	seen := map[string]bool{}
 	var blocked []string
-	for _, raw := range found {
-		u := strings.TrimSpace(html.UnescapeString(raw))
+	for _, ref := range pdf.ScanRefs(doc) {
+		u := strings.TrimSpace(html.UnescapeString(ref.Raw))
 		if u == "" || strings.HasPrefix(u, "#") || seen[u] {
 			continue
 		}
