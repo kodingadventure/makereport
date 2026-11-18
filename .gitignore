@@ -46,3 +46,6 @@ tmp/
 
 # Local notes and workspaces
 /.scratch/
+
+# Maintainer-local instructions
+CLAUDE.local.md
