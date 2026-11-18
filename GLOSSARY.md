@@ -30,8 +30,12 @@ The filesystem path a host app configures (`LocalAssetStorage.SetFontDirectory`)
 _Avoid_: Font upload, font registration endpoint.
 
 **Fetch Policy**:
-The per-render rule set deciding which URLs a render may load: `data:` and the exact URLs goweasy emitted in that render are always allowed, `http`/`https` only to an Allowed Host, everything else blocked. Enforced in the PDF pass by WeasyPrint's `url_fetcher` and in the preview by a CSP. See [ADR 0006](./docs/adr/0006-url-fetch-policy.md).
+The per-render rule set deciding which URLs a render may load: `data:` and the exact URLs goweasy emitted in that render are always allowed, `http`/`https` only to an Allowed Host, everything else blocked. Enforced in the PDF pass by goweasy itself before WeasyPrint runs, and in the preview by a CSP. See [ADR 0006](./docs/adr/0006-url-fetch-policy.md) and [ADR 0018](./docs/adr/0018-fetch-policy-enforced-in-go.md).
 _Avoid_: URL whitelist, sandbox rules.
+
+**PDF Engine**:
+The program a host points goweasy at to produce PDFs: a Python interpreter with WeasyPrint installed, or the standalone `weasyprint` command. Given as one path; goweasy recognizes which kind it is. See [ADR 0018](./docs/adr/0018-fetch-policy-enforced-in-go.md).
+_Avoid_: PDF renderer, Python path, WeasyPrint path.
 
 **Allowed Host**:
 One entry registered with `Goweasy.SetAllowedHosts` — `host`, `host:port`, or `*.domain` (subdomains only, not the apex) — that a template may fetch remote images, stylesheets and fonts from. Matched on the parsed hostname, case-insensitively.

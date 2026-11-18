@@ -20,7 +20,7 @@ goweasy (`github.com/kodingadventure/goweasy`) is an embeddable report designer 
 - `fiberadapter/` — Fiber v3 adapter (`fiberadapter.RegisterRoutes`); the only package that imports Fiber.
 - `internal/renderer/` — shared CSS and document-wrapper functions for raw mode. Compiles all page/font/layout CSS (`@page`, base, section, field, table, pagination) and wraps HTML with a complete `<!DOCTYPE html>` document.
 - `internal/handlebars/` — built-in raymond helpers used by computed fields and raw mode.
-- `internal/pdf/` — WeasyPrint generator (embedded Python script `internal/pdf/render.py` run via `python3 -c`, enforcing the Fetch Policy from ADR 0006; `PYTHON_PATH` env selects the interpreter).
+- `internal/pdf/` — WeasyPrint generator (runs Python `-m weasyprint` or the `weasyprint` command; Go inlines the URLs the Fetch Policy from ADR 0006 allows as `data:` and WeasyPrint runs with `--allowed-protocols data`; `GOWEASY_PDF_ENGINE` env selects the engine).
 - `frontend/` — React 19 + Mantine v9.8.0 + Vite designer UI, built into `frontend/build/widget.js` (committed) and embedded at compile time.
 - `datasource/` — generic `DataSource` adapter (`datasource.New`); `cmd/goweasy-sync/` — CLI that syncs the embed contract into consumer apps.
 - `example/` — separate Go module (`github.com/kodingadventure/goweasy/example`) with the example app: `example/showcase/` (seeded templates and data sources) and `example/frontend/` (React app). `example/e2e/` (moon project `example-e2e`) is the Playwright browser test. `example_test.go` at the root holds the runnable godoc examples.

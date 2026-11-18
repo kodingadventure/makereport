@@ -4,50 +4,77 @@ package pdf
 import (
 	"bytes"
 	"context"
-	_ "embed" // render.py is embedded
-	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
-	"strings"
-
-	"github.com/google/uuid"
+	"sync"
 )
 
-// renderScript is run as `python3 -c <script> input.html output.pdf` with the
-// FetchPolicy as JSON on stdin. It renders through a url_fetcher that enforces
-// the policy, which the plain `python3 -m weasyprint` CLI cannot do.
-//
-//go:embed render.py
-var renderScript string
-
-// WeasyPrintGenerator generates PDFs by invoking WeasyPrint through Python,
-// with a URL fetch policy enforced inside the render process.
+// WeasyPrintGenerator generates PDFs by running a WeasyPrint engine: either a
+// Python interpreter (`<path> -m weasyprint`) or the weasyprint command. Go
+// inlines the URLs the Fetch Policy allows as data: URIs and WeasyPrint runs
+// with only the data protocol allowed.
 type WeasyPrintGenerator struct {
-	pythonPath string
-	tempDir    string
+	mu     sync.RWMutex
+	path   string                // empty = DefaultEnginePath
+	cache  map[string]EngineInfo // resolved path -> probe result
+	limits FetchLimits
 }
 
-// NewWeasyPrintGenerator creates a generator using "python3" (or the
-// PYTHON_PATH environment variable when set).
+// NewWeasyPrintGenerator creates a generator that uses the default engine
+// (GOWEASY_PDF_ENGINE, else python3). The environment is read at render time.
 func NewWeasyPrintGenerator() *WeasyPrintGenerator {
-	pythonPath := os.Getenv("PYTHON_PATH")
-	if pythonPath == "" {
-		pythonPath = "python3"
-	}
-	return &WeasyPrintGenerator{
-		pythonPath: pythonPath,
-		tempDir:    os.TempDir(),
-	}
+	return &WeasyPrintGenerator{cache: map[string]EngineInfo{}}
 }
 
-// WithPythonPath overrides the Python binary used to run WeasyPrint.
-func (w *WeasyPrintGenerator) WithPythonPath(path string) *WeasyPrintGenerator {
-	if path != "" {
-		w.pythonPath = path
+// SetEnginePath sets the engine path; empty selects the default. It drops
+// every cached probe result and is safe to call during renders.
+func (w *WeasyPrintGenerator) SetEnginePath(path string) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.path = path
+	w.cache = map[string]EngineInfo{}
+}
+
+// EnginePath returns the configured path; empty means the default.
+func (w *WeasyPrintGenerator) EnginePath() string {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
+	return w.path
+}
+
+// SetFetchLimits sets the resource fetch limits. A render uses the limits in
+// force when it starts.
+func (w *WeasyPrintGenerator) SetFetchLimits(l FetchLimits) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.limits = l
+}
+
+// engine returns the cached probe result for the resolved path or probes it.
+func (w *WeasyPrintGenerator) engine(ctx context.Context, path string) EngineInfo {
+	w.mu.RLock()
+	info, ok := w.cache[path]
+	w.mu.RUnlock()
+	if ok {
+		return info
 	}
-	return w
+	info = Probe(ctx, path)
+	if ctx.Err() != nil || !info.Ready() {
+		// A cancelled probe says nothing about the engine, and an engine that
+		// is not ready may be installed or upgraded before the next render.
+		return info
+	}
+	w.mu.Lock()
+	w.cache[path] = info
+	w.mu.Unlock()
+	return info
+}
+
+func (w *WeasyPrintGenerator) forget(path string) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	delete(w.cache, path)
 }
 
 // Generate renders the given HTML document to PDF bytes under an empty
@@ -56,36 +83,60 @@ func (w *WeasyPrintGenerator) Generate(ctx context.Context, htmlContent []byte) 
 	return w.GenerateWithPolicy(ctx, htmlContent, FetchPolicy{})
 }
 
-// GenerateWithPolicy renders the given HTML document to PDF bytes, fetching
+// GenerateWithPolicy renders the given HTML document to PDF bytes, inlining
 // only the URLs the policy allows. Blocked URLs are skipped; the render still
-// succeeds.
+// succeeds. An engine that is not ready yields an *EngineError and nothing is
+// run.
 func (w *WeasyPrintGenerator) GenerateWithPolicy(
 	ctx context.Context, htmlContent []byte, p FetchPolicy,
 ) ([]byte, error) {
-	policyJSON, err := json.Marshal(p)
+	w.mu.RLock()
+	path := w.path
+	limits := w.limits
+	w.mu.RUnlock()
+	if path == "" {
+		path = DefaultEnginePath()
+	}
+
+	info := w.engine(ctx, path)
+	if !info.Ready() {
+		return nil, info.Problem
+	}
+
+	doc, err := InlineResources(ctx, htmlContent, p, InlineOptions{FetchLimits: limits})
 	if err != nil {
-		return nil, fmt.Errorf("failed to encode fetch policy: %w", err)
+		return nil, err
 	}
 
-	tmpFile := filepath.Join(w.tempDir, uuid.New().String()+".html")
-	if err := os.WriteFile(tmpFile, htmlContent, 0o600); err != nil {
-		return nil, fmt.Errorf("failed to write temp HTML: %w", err)
+	out, err := os.CreateTemp(os.TempDir(), "goweasy-*.pdf")
+	if err != nil {
+		return nil, fmt.Errorf("failed to create temp PDF: %w", err)
 	}
-	defer func() { _ = os.Remove(tmpFile) }()
+	outPath := out.Name()
+	_ = out.Close()
+	defer func() { _ = os.Remove(outPath) }()
 
-	pdfFile := strings.TrimSuffix(tmpFile, ".html") + ".pdf"
-	defer func() { _ = os.Remove(pdfFile) }()
-
-	cmd := exec.CommandContext(ctx, w.pythonPath, "-c", renderScript, tmpFile, pdfFile)
-	cmd.Stdin = bytes.NewReader(policyJSON)
-	if output, err := cmd.CombinedOutput(); err != nil {
-		return nil, fmt.Errorf("weasyprint error: %w, output: %s", err, string(output))
+	args := []string{"--allowed-protocols", "data", "-p", "-e", "utf-8", "-q", "-", outPath}
+	if info.Kind == KindPython {
+		args = append([]string{"-m", "weasyprint"}, args...)
+	}
+	var stderr bytes.Buffer
+	cmd := exec.CommandContext(ctx, path, args...)
+	cmd.Stdin = bytes.NewReader(doc)
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return nil, ctxErr
+		}
+		w.forget(path) // probe again on the next render
+		return nil, &EngineError{
+			Code: CodeFailed, Path: path, Err: fmt.Errorf("%w: %s", err, stderr.String()),
+		}
 	}
 
-	pdfData, err := os.ReadFile(pdfFile)
+	pdfData, err := os.ReadFile(outPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read PDF: %w", err)
 	}
-
 	return pdfData, nil
 }

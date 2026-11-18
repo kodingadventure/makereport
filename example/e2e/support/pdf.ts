@@ -18,10 +18,15 @@ export async function expectPdfDownload(download: Download, filename: string): P
 }
 
 export function weasyprintAvailable(): boolean {
-  try {
-    execFileSync(process.env.PYTHON_PATH ?? "python3", ["-m", "weasyprint", "--version"], { stdio: "ignore" });
-    return true;
-  } catch {
-    return false;
-  }
+  // The engine kind is unknown here: it is either the weasyprint command or a Python interpreter.
+  const engine = process.env.GOWEASY_PDF_ENGINE ?? "python3";
+  const attempts = [["--version"], ["-m", "weasyprint", "--version"]];
+  return attempts.some((args) => {
+    try {
+      const out = execFileSync(engine, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+      return out.includes("WeasyPrint version");
+    } catch {
+      return false;
+    }
+  });
 }
