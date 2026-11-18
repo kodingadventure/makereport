@@ -391,3 +391,58 @@ func flattenNodes(nodes []goweasy.SchemaNode) map[string]goweasy.SchemaNode {
 	walk(nodes)
 	return m
 }
+
+func TestInferSchema_ChildrenSortedAlphabetically(t *testing.T) {
+	row := map[string]interface{}{
+		"zeta":  "z",
+		"alpha": 1.0,
+		"mike":  true,
+		"bravo": map[string]interface{}{
+			"yankee":  "y",
+			"charlie": "c",
+			"xray":    nil,
+			"delta":   "d",
+			"echo":    "e",
+		},
+		"golf":  "g",
+		"hotel": []interface{}{map[string]interface{}{"sierra": 1.0, "papa": "p", "lima": "l", "kilo": "k", "juliet": "j"}},
+	}
+
+	expectedTop := []string{
+		"rows.[0].alpha", "rows.[0].bravo", "rows.[0].golf",
+		"rows.[0].hotel", "rows.[0].mike", "rows.[0].zeta",
+	}
+	expectedNested := []string{
+		"rows.[0].bravo.charlie", "rows.[0].bravo.delta", "rows.[0].bravo.echo",
+		"rows.[0].bravo.xray", "rows.[0].bravo.yankee",
+	}
+	expectedArrayItem := []string{
+		"rows.[0].hotel.[0].juliet", "rows.[0].hotel.[0].kilo", "rows.[0].hotel.[0].lima",
+		"rows.[0].hotel.[0].papa", "rows.[0].hotel.[0].sierra",
+	}
+
+	for i := 0; i < 20; i++ {
+		nodes := goweasy.InferSchema([]map[string]interface{}{row})
+		if !assert.Len(t, nodes, 1) {
+			return
+		}
+		top := nodes[0].Children
+		paths := make([]string, 0, len(top))
+		for _, n := range top {
+			paths = append(paths, n.Path)
+		}
+		assert.Equal(t, expectedTop, paths, "top-level order, call %d", i)
+
+		byPath := indexNodes(top)
+		assert.Equal(t, expectedNested, childPaths(byPath["rows.[0].bravo"]), "nested order, call %d", i)
+		assert.Equal(t, expectedArrayItem, childPaths(byPath["rows.[0].hotel"]), "array item order, call %d", i)
+	}
+}
+
+func childPaths(n goweasy.SchemaNode) []string {
+	paths := make([]string, 0, len(n.Children))
+	for _, c := range n.Children {
+		paths = append(paths, c.Path)
+	}
+	return paths
+}

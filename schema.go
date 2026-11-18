@@ -3,6 +3,8 @@ package goweasy
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 )
 
@@ -52,9 +54,11 @@ func InferSchema(data interface{}) []SchemaNode {
 
 // rowFields builds a flat schema from a single row map, prefixing every path.
 func rowFields(m map[string]interface{}, prefix string) []SchemaNode {
+	// Go maps have no insertion order, so keys are visited alphabetically to
+	// keep Children order stable across calls.
 	nodes := make([]SchemaNode, 0, len(m))
-	for key, val := range m {
-		nodes = append(nodes, inferNode(key, val, prefix))
+	for _, key := range slices.Sorted(maps.Keys(m)) {
+		nodes = append(nodes, inferNode(key, m[key], prefix))
 	}
 	return nodes
 }
@@ -85,8 +89,8 @@ func inferNode(key string, val interface{}, parentPath string) SchemaNode {
 		node.Type = "object"
 		prefix := path + "."
 		children := make([]SchemaNode, 0, len(v))
-		for k, childVal := range v {
-			children = append(children, inferNode(k, childVal, prefix))
+		for _, k := range slices.Sorted(maps.Keys(v)) {
+			children = append(children, inferNode(k, v[k], prefix))
 		}
 		node.Children = children
 	case []interface{}:
