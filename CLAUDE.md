@@ -16,7 +16,7 @@
 
 goweasy (`github.com/kodingadventure/goweasy`) is an embeddable report designer + rendering library:
 
-- Repo root (package `goweasy`) — public API: `Goweasy` struct, domain models (type aliases to `internal/renderer`), Storage/DataSource/PDFGenerator interfaces, `http.Handler` (`Handler()`), `go:embed` frontend serving.
+- Repo root (package `goweasy`) — public API: `Goweasy` struct, domain models (`ReportConfig`, `LayoutConfig`, `PageSettings`, `DocumentFontSettings` are defined here; `internal/renderer` gets a copy through a private conversion), Storage/DataSource/PDFGenerator interfaces, `http.Handler` (`Handler()`), `go:embed` frontend serving.
 - `fiberadapter/` — Fiber v3 adapter (`fiberadapter.RegisterRoutes`); the only package that imports Fiber.
 - `internal/renderer/` — shared CSS and document-wrapper functions for raw mode. Compiles all page/font/layout CSS (`@page`, base, section, field, table, pagination) and wraps HTML with a complete `<!DOCTYPE html>` document.
 - `internal/handlebars/` — built-in raymond helpers used by computed fields and raw mode.

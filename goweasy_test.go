@@ -213,3 +213,56 @@ func TestRenderHTML_NumberHelpers(t *testing.T) {
 		}
 	}
 }
+
+func TestRenderHTML_LayoutPageFontAndMargins(t *testing.T) {
+	gw := New()
+
+	config := &ReportConfig{
+		RawHTML: "<p>Test</p>",
+		Layout: LayoutConfig{
+			Page: &PageSettings{
+				Size:        "A4",
+				Orientation: "landscape",
+				Margin:      "10mm",
+			},
+			Font: &DocumentFontSettings{
+				FontID:   "Georgia",
+				FontSize: "13pt",
+				Color:    "#444",
+			},
+			HeaderMargin: "2mm 3mm",
+			FooterMargin: "4mm 5mm",
+		},
+	}
+	pageBefore := *config.Layout.Page
+	fontBefore := *config.Layout.Font
+
+	html, err := gw.RenderHTML(context.Background(), config, nil)
+	if err != nil {
+		t.Fatalf("RenderHTML failed: %v", err)
+	}
+
+	for _, want := range []string{
+		"--page-width: 1122.52px",
+		"--page-height: 793.7px",
+		"margin: 10mm",
+		"font-family: Georgia",
+		"font-size: 13pt",
+		"color: #444",
+		"padding-top: 2mm; padding-bottom: 2mm; margin-left: calc(3mm - var(--page-margin-left));",
+		"padding-top: 4mm; padding-bottom: 4mm; margin-left: calc(5mm - var(--page-margin-left));",
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("rendered HTML should contain %q", want)
+		}
+	}
+
+	// The caller's layout must not be touched by the renderer's in-place
+	// page normalisation.
+	if *config.Layout.Page != pageBefore {
+		t.Errorf("Layout.Page changed by render: got %+v, want %+v", *config.Layout.Page, pageBefore)
+	}
+	if *config.Layout.Font != fontBefore {
+		t.Errorf("Layout.Font changed by render: got %+v, want %+v", *config.Layout.Font, fontBefore)
+	}
+}

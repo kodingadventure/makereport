@@ -8,19 +8,97 @@ import (
 	"github.com/kodingadventure/goweasy/internal/renderer"
 )
 
-// Domain types shared with the rendering engine. The canonical definitions
-// live in internal/renderer (the renderer cannot import this package without
-// creating a cycle); they are re-exported here as the public API surface.
-type (
-	// ReportConfig is the central template object.
-	ReportConfig = renderer.ReportConfig
-	// LayoutConfig holds page and font settings.
-	LayoutConfig = renderer.LayoutConfig
-	// PageSettings controls printed page size, orientation and margins.
-	PageSettings = renderer.PageSettings
-	// DocumentFontSettings is the document-wide font configuration.
-	DocumentFontSettings = renderer.DocumentFontSettings
-)
+// ReportConfig is the central template object. Layout holds the page and
+// font settings; the raw fields hold the Handlebars HTML and CSS.
+type ReportConfig struct {
+	// RawHTML is the Handlebars template for the report body.
+	RawHTML string `json:"rawHTML,omitempty"`
+	// RawCSS is extra CSS appended after the generated page, font and layout CSS.
+	RawCSS string `json:"rawCSS,omitempty"`
+	// RawHeaderHTML is the Handlebars template repeated in each page header.
+	RawHeaderHTML string `json:"rawHeaderHTML,omitempty"`
+	// RawFooterHTML is the Handlebars template repeated in each page footer.
+	RawFooterHTML string `json:"rawFooterHTML,omitempty"`
+	// Layout holds the page geometry and document font.
+	Layout LayoutConfig `json:"layout"`
+}
+
+// LayoutConfig holds global page and font settings. The renderer receives a
+// copy of it through a private conversion, so rendering never changes the
+// caller's value.
+type LayoutConfig struct {
+	// Page is the printed page geometry. Nil means A4 with a "20mm 15mm" margin.
+	Page *PageSettings `json:"page,omitempty"`
+	// Font is the document-wide body font. Nil means no body font rules.
+	Font *DocumentFontSettings `json:"font,omitempty"`
+	// HeaderMargin is an optional CSS margin-shorthand string (e.g. "0 0")
+	// that sets the header's margin as an absolute distance from the physical
+	// page edge: "0" is flush against the page edge with no margin at all, and
+	// a value equal to the page margin reproduces the default. Empty means
+	// inherit the page margin.
+	HeaderMargin string `json:"headerMargin,omitempty"`
+	// FooterMargin is the same as HeaderMargin, for the footer.
+	FooterMargin string `json:"footerMargin,omitempty"`
+}
+
+// PageSettings controls the printed page geometry.
+type PageSettings struct {
+	// Size is one of A3, A4, A5, Letter, Legal or Custom.
+	Size string `json:"size,omitempty"`
+	// Orientation is portrait or landscape.
+	Orientation string `json:"orientation,omitempty"`
+	// Margin is a CSS margin shorthand, e.g. "20mm 15mm".
+	Margin string `json:"margin,omitempty"`
+	// Width is the page width as a CSS length; only used when Size is Custom.
+	Width string `json:"width,omitempty"`
+	// Height is the page height as a CSS length; only used when Size is Custom.
+	Height string `json:"height,omitempty"`
+}
+
+// DocumentFontSettings is the document-wide font configuration.
+type DocumentFontSettings struct {
+	// FontID is the font family name or the ID of a registered font.
+	FontID string `json:"fontId,omitempty"`
+	// FontSize is a CSS font-size, e.g. "11pt".
+	FontSize string `json:"fontSize,omitempty"`
+	// FontWeight is a CSS font-weight, e.g. "bold" or "400".
+	FontWeight string `json:"fontWeight,omitempty"`
+	// FontStyle is a CSS font-style, e.g. "italic".
+	FontStyle string `json:"fontStyle,omitempty"`
+	// TextDecoration is a CSS text-decoration, e.g. "underline".
+	TextDecoration string `json:"textDecoration,omitempty"`
+	// Color is a CSS color for the body text, e.g. "#333".
+	Color string `json:"color,omitempty"`
+}
+
+// toRenderer returns a copy of l for the internal renderer. Page and Font are
+// copied rather than shared because the renderer normalises Page in place.
+func (l LayoutConfig) toRenderer() renderer.LayoutConfig {
+	out := renderer.LayoutConfig{
+		HeaderMargin: l.HeaderMargin,
+		FooterMargin: l.FooterMargin,
+	}
+	if l.Page != nil {
+		out.Page = &renderer.PageSettings{
+			Size:        l.Page.Size,
+			Orientation: l.Page.Orientation,
+			Margin:      l.Page.Margin,
+			Width:       l.Page.Width,
+			Height:      l.Page.Height,
+		}
+	}
+	if l.Font != nil {
+		out.Font = &renderer.DocumentFontSettings{
+			FontID:         l.Font.FontID,
+			FontSize:       l.Font.FontSize,
+			FontWeight:     l.Font.FontWeight,
+			FontStyle:      l.Font.FontStyle,
+			TextDecoration: l.Font.TextDecoration,
+			Color:          l.Font.Color,
+		}
+	}
+	return out
+}
 
 // Field describes a single data field. It is now derived from SchemaNode via
 // SchemaToFields; DataSource implementations no longer provide it directly.

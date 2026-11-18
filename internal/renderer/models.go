@@ -2,16 +2,8 @@ package renderer
 
 import "strings"
 
-// ReportConfig is the top-level template structure.
-type ReportConfig struct {
-	RawHTML       string       `json:"rawHTML,omitempty"`
-	RawCSS        string       `json:"rawCSS,omitempty"`
-	RawHeaderHTML string       `json:"rawHeaderHTML,omitempty"`
-	RawFooterHTML string       `json:"rawFooterHTML,omitempty"`
-	Layout        LayoutConfig `json:"layout"`
-}
-
-// LayoutConfig holds global page and font settings.
+// LayoutConfig holds global page and font settings. The root goweasy package
+// owns the public type and passes the renderer a copy of it.
 type LayoutConfig struct {
 	Page *PageSettings         `json:"page,omitempty"`
 	Font *DocumentFontSettings `json:"font,omitempty"`
@@ -83,6 +75,7 @@ func pageSizePixels(size string) (string, string) {
 	}
 }
 
+// DocumentFontSettings is the renderer's copy of the document font configuration.
 type DocumentFontSettings struct {
 	FontID         string `json:"fontId,omitempty"`
 	FontSize       string `json:"fontSize,omitempty"`

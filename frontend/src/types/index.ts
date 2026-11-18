@@ -1,5 +1,5 @@
-// Domain types mirroring the Go API (models.go and
-// internal/renderer/models.go). Keep JSON field names in sync with the Go tags.
+// Domain types mirroring the Go API (models.go in the repo root). Keep JSON
+// field names in sync with the Go tags.
 
 export interface PageSettings {
   size?: string; // A3 | A4 | A5 | Letter | Legal | Custom

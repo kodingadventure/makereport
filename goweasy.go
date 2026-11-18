@@ -300,7 +300,7 @@ func (gw *Goweasy) renderRaw(
 	sb.WriteString(body)
 
 	faces := gw.resolveFontFaces(ctx, forPDF, urls)
-	css := renderer.BuildFullCSS(config.Layout, faces) + config.RawCSS
+	css := renderer.BuildFullCSS(config.Layout.toRenderer(), faces) + config.RawCSS
 	return renderer.WrapHTMLDocument(sb.String(), css), nil
 }
 
