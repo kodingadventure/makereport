@@ -95,6 +95,31 @@ e := echo.New()
 e.Any("/designer/*", echo.WrapHandler(h))
 ```
 
+### As middleware in front of another handler
+
+`Handler()` matches the full request path, so you can put it in front of
+another handler and send everything else on. `GET /goweasy` and `GET /goweasy/`
+(with `gw.SetBasePath("/goweasy")`) are both answered directly, without a
+redirect. This is the pattern for the Wails asset server, which takes one
+`http.Handler`:
+
+```go
+// withGoweasy sends the goweasy base path to designer and everything else to next.
+func withGoweasy(designer, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/goweasy" || strings.HasPrefix(r.URL.Path, "/goweasy/") {
+			designer.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+gw := goweasy.New()
+gw.SetBasePath("/goweasy")
+handler := withGoweasy(gw.Handler(), appHandler) // pass handler to the asset server
+```
+
 ### Request body limit
 
 The core rejects request bodies above 4 MiB with `413` and the JSON body
@@ -111,10 +136,18 @@ well: Fiber enforces its own limit first and answers a plain-text
 - Unknown `/api/...` paths answer `404` with `{"error":"route not found","code":"route-not-found"}`
   instead of the designer HTML shell, for any method. A known path with the
   wrong method still answers `405`.
-- `DELETE /api/templates/{id}` and `DELETE /api/assets/{id}` answer `404` for
-  an unknown id when the storage returns an error wrapping `goweasy.ErrNotFound`
-  (`MemoryStorage` and `LocalAssetStorage` do); other errors stay `500`. Custom
-  `Storage` / `AssetStorage` implementations should wrap it from `Delete`.
+- The template `Storage` has a strict error contract (see
+  [ADR 0019](docs/adr/0019-storage-error-contract.md)). `Get`, `GetBySlug`,
+  `Update` and `Delete` wrap `goweasy.ErrNotFound` for an unknown id or slug,
+  and the API answers `404`. `Create` and `Update` wrap `goweasy.ErrSlugInUse`
+  when a non-empty slug belongs to another template, and the API answers
+  `409`. Any other error is a failure and answers `500`; it is logged, not
+  shown. The API sets `CreatedAt` and `UpdatedAt`; a `Storage` stores them as
+  given. A `Storage` that returns a plain error for an unknown id now produces
+  `500` instead of `404`.
+- `DELETE /api/assets/{id}` answers `404` for an unknown id when the
+  `AssetStorage` returns an error wrapping `goweasy.ErrNotFound`
+  (`LocalAssetStorage` does); other errors stay `500`.
 - Path parameters are decoded (`r.PathValue`). Fiber handed them over raw.
 - `r.Context()` is cancelled when the client disconnects, so a PDF render stops
   with it.
@@ -218,6 +251,10 @@ Key points that diagram is making:
   templates actually see the data (`{{#each rows}}`); object-shaped results
   produce a flat schema rooted at the template's top level, with no `rows`
   wrapping.
+- **The designer calls `Fetch` without your parameters.** The data source test
+  sends `{limit: 5}`; the Preview sends the template's `staticParams`. A data
+  source that needs a parameter (for example `invoiceId`) should return sample
+  data when the parameter is empty, so the designer has something to show.
 - **Preview and PDF are the same render up to the last step.** Both call
   `Goweasy.render()`, which normalizes the data and dispatches to
   `renderRaw`. Preview returns the HTML string directly; PDF hands that same
@@ -400,6 +437,27 @@ See the "Continuation Notice Demo" template
 (`example/showcase/seeds_basics.go`) for these classes applied to a real multi-page
 invoice-lines render.
 
+### Built-in styles
+
+goweasy adds its own CSS to every rendered document (see
+[ADR 0020](docs/adr/0020-built-in-styles-opt-out.md)). It styles these
+elements and classes: `table`, `th`, `td`, `.row`, `.column`, `.section`,
+`.section-label`, `.field` (with `.field-label`, `.field-value` and
+`.field.stacked`), `hr`, `p` and `span`. A table therefore gets borders and
+bold, centred headers without any CSS from you.
+
+`.header` and `.footer` are the running elements of the page header and
+footer: goweasy places them in the page margin boxes. Do not use them as
+ordinary class names in the body.
+
+To style everything yourself, set `layout.disableBuiltInStyles` to `true`
+(`LayoutConfig.DisableBuiltInStyles` in Go), or turn off the "Built-in styles"
+switch in the designer's page settings. That drops the groups listed above.
+These stay: the `@page` rules, base and document font CSS, registered font
+faces, the `.header`, `.footer` and `.continuation-notice-*` running elements,
+the `.page-number` element, and the `.page-break`, `.page-break-before` and
+`.avoid-break` helpers.
+
 ## Fonts
 
 goweasy auto-discovers font files from a directory you configure at startup.
@@ -409,7 +467,10 @@ folder organized by family and goweasy registers them automatically.
 ### Setup
 
 ```go
-assets := goweasy.NewLocalAssetStorage("./assets")
+assets, err := goweasy.NewLocalAssetStorage("./assets")
+if err != nil {
+    log.Fatalf("asset storage: %v", err)
+}
 gw.SetAssetStorage(assets)
 gw.SetFontStorage(assets)
 
@@ -419,6 +480,10 @@ if err := assets.RescanFonts(context.Background()); err != nil {
     log.Printf("font scan failed: %v", err)
 }
 ```
+
+Fonts are read only from a folder on disk. If you ship fonts inside your
+binary (for example with `embed.FS`), write them to a folder when the program
+starts and pass that folder to `assets.SetFontDirectory`.
 
 The directory structure should be flat — one folder per family, font files
 inside:
@@ -481,6 +546,9 @@ human-readable asset IDs from filenames. Use this for logos, icons, and
 other static images referenced in templates via `{{asset "..."}}`.
 
 ### Setup
+
+Create `assets` with `goweasy.NewLocalAssetStorage` as shown in
+[Fonts](#fonts) (it returns an error), then:
 
 ```go
 assets.SetImageDirectory("./images")
@@ -661,7 +729,7 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 | Interface     | Default                          | Purpose                                             |
 | ------------- | --------------------------------- | ---------------------------------------------------- |
-| `Storage`     | `MemoryStorage` (in-process map)  | Persist templates — `Create`/`Get`/`Update`/`Delete`/`List` |
+| `Storage`     | `MemoryStorage` (in-process map)  | Persist templates — `Create`/`Get`/`GetBySlug`/`Update`/`Delete`/`List`. Wrap `ErrNotFound` (404) and `ErrSlugInUse` (409); the API sets `CreatedAt`/`UpdatedAt`; see [ADR 0019](docs/adr/0019-storage-error-contract.md) |
 | `DataSource`  | none (you register your own)      | `Fetch(params)` returns rows or a single object + `TestConnection()`; schema is auto-inferred, no manual field declarations |
 | `AssetStorage` | none (built-in: `NewLocalAssetStorage(dir)`) | Store uploaded images and resolve them for `{{asset}}` — `Create`/`Get`/`List`/`Delete`/`ResolveURL`; must leave font faces out of `List` |
 | `FontStorage` | none (`LocalAssetStorage` implements it too) | Font records for `@font-face` — `CreateFont`/`GetFont`/`ListFonts`/`DeleteFont` |
@@ -1016,6 +1084,11 @@ explicitly through the `theme` prop:
 <GoWeasyDesigner templateId={templateId} theme={{ primaryColor: "grape" }} />
 ```
 
+The wrapper compares `theme`, `styles`, `classNames` and `labels` by content, so an object
+literal built on every render does not re-apply them; the widget updates only when a value
+changes. The wrapper's imports have no file extensions, so your `tsconfig` does not need
+`allowImportingTsExtensions`.
+
 Whatever you pass is merged into the widget's own theme, with one exception: the widget always
 wins on `theme.components.Portal`, regardless of what you set there — that's what keeps
 Modal/Select/Tooltip dropdowns rendering inside the widget's scoped portal container (see
@@ -1103,6 +1176,9 @@ The header's title, icon, and "New Report" button, and the editor's "Back", "Dow
   title={{ children: "My Reports", fw: 900, c: "grape" }}
 />
 ```
+
+Keep the button props (`newReportButton`, `backButton`, `downloadPdfButton`, `saveButton`)
+stable: a module constant or `useMemo`, so the wrapper does not re-apply them on every render.
 
 `newReportButton`'s object form falls back to `children: "New Report"`, the default
 `leftSection` icon, and `onClick` opening the create wizard, for any of those you omit —
@@ -1224,7 +1300,10 @@ func main() {
 	gw.RegisterDataSource("orders", &OrdersDataSource{})
 
 	// Set up fonts from a local directory.
-	assets := goweasy.NewLocalAssetStorage("./assets")
+	assets, err := goweasy.NewLocalAssetStorage("./assets")
+	if err != nil {
+		log.Fatalf("asset storage: %v", err)
+	}
 	gw.SetAssetStorage(assets)
 	gw.SetFontStorage(assets)
 	assets.SetFontDirectory("./fonts")
@@ -1324,7 +1403,7 @@ runs `python3` unless `GOWEASY_PDF_ENGINE` names another engine (see
 
 ```
 *.go (repo root)     Public package goweasy — Goweasy struct, domain model
-                     aliases, Storage/DataSource/PDFGenerator interfaces,
+                     types (defined here), Storage/DataSource/PDFGenerator interfaces,
                      the net/http Handler, go:embed frontend serving, schema
                      inference.
 fiberadapter/        Fiber v3 adapter (fiberadapter.RegisterRoutes).
@@ -1361,6 +1440,9 @@ docs/                ADRs and agent docs.
   unless the `GOWEASY_PDF_ENGINE` environment variable or `SetPDFEngine`
   names another path. See [PDF engine setup](docs/guide/pdf-engine.md).
   `PYTHON_PATH` is no longer read.
+- Your `go.sum` lists the hashes of Fiber v3 and its dependencies, because
+  `fiberadapter` lives in the same module. The code is not compiled into your
+  binary unless you import `fiberadapter`.
 - A Go HTTP server to mount `gw.Handler()` on: `net/http`, chi, Gin, Echo, or
   [Fiber v3](https://github.com/gofiber/fiber) through `fiberadapter`
 - For the designer: Chrome or Edge 111+, Firefox 114+, or Safari 16.4+

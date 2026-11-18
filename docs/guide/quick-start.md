@@ -11,8 +11,16 @@ You need Go and WeasyPrint. The versions and the install line are in [Requiremen
 ```sh
 mkdir reports && cd reports
 go mod init example.com/reports
-go get github.com/kodingadventure/goweasy
+go get github.com/kodingadventure/goweasy@main
 ```
+
+The goweasy repository is private for now and has no version tag yet. Tell Go not to look for it in the public proxy, and make sure git has credentials for GitHub:
+
+```sh
+go env -w GOPRIVATE='github.com/kodingadventure/*'
+```
+
+`@main` makes Go record a pseudo-version of the latest commit in your `go.mod`.
 
 ## Write main.go
 

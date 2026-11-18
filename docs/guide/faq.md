@@ -33,3 +33,15 @@ The designer widget can forward your app's token on each request. See [Forwardin
 ## A request is rejected as too large
 
 The limit is 4 MiB. Raise it with `SetMaxBodySize` (bytes) before `Handler()`. With Fiber, raise `fiber.Config.BodyLimit` too. See [Request body limit](../../README.md#request-body-limit).
+
+## My tables have borders I did not add
+
+goweasy adds built-in styles to every document, including borders and bold headers on tables. Turn them off with the `Built-in styles` switch in the designer's page settings. See [Built-in styles](../../README.md#built-in-styles) and [Templates & Handlebars](./templates.md#a-table).
+
+## The designer preview needs a parameter such as invoiceId
+
+The designer calls your data source's `Fetch` without your parameters. The data source test sends `{limit: 5}` and the Preview sends the template's `staticParams`. Make `Fetch` return sample data when the parameter is empty. See [Data flow](../../README.md#data-flow-data-source--template--preview--pdf).
+
+## Can I put goweasy in front of another handler?
+
+Yes. `Handler()` matches the full request path, so a small middleware can send the base path to it and everything else to the next handler. See [As middleware in front of another handler](../../README.md#as-middleware-in-front-of-another-handler).

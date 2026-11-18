@@ -77,6 +77,10 @@ In a desktop app, use the window-close hook of your runtime with the same value.
 
 Deleting a template, deleting an asset and discarding changes use a modal inside the widget, not `window.confirm`. This works in desktop webviews that block native dialogs.
 
+## Stable props
+
+The React wrapper compares `theme`, `styles`, `classNames` and `labels` by content, so a new object with the same content does not re-apply them. Keep the button props (`newReportButton`, `backButton`, `downloadPdfButton`, `saveButton`) stable: a module constant or `useMemo`.
+
 ## Styling parts
 
 `styles` and `classNames` target eight named parts: `root`, `header`, `editorArea`, `sidePanelLeft`, `sidePanelRight`, `tabs`, `codeEditor` and `previewPanel`. The list is additive: parts may be added, never renamed or removed. See [ADR 0016](../adr/0016-named-styling-seams.md) and [Styling internal parts](../../README.md#styling-internal-parts) in the README.

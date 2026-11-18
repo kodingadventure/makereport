@@ -9,7 +9,10 @@ Both come from places your server controls, so a template cannot reach for anyth
 Create one local asset storage and tell goweasy to use it for images and fonts:
 
 ```go
-assets := goweasy.NewLocalAssetStorage("./assets")
+assets, err := goweasy.NewLocalAssetStorage("./assets")
+if err != nil {
+	log.Fatalf("asset storage: %v", err)
+}
 gw.SetAssetStorage(assets)
 gw.SetFontStorage(assets)
 ```
@@ -35,6 +38,8 @@ fonts/
   Roboto/
     Roboto-Regular.ttf
 ```
+
+Fonts are read only from a folder on disk. If you ship fonts inside your binary (for example with `embed.FS`), write them to a folder at startup and pass that folder to `assets.SetFontDirectory`.
 
 goweasy reads `.ttf`, `.otf`, `.woff` and `.woff2` files. Add or remove files later, then click `Refresh` on the `Fonts` tab, or call `RescanFonts` again. More in [Fonts](../../README.md#fonts).
 

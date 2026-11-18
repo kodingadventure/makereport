@@ -32,6 +32,8 @@ Anything else is rejected with an error that names the Go type. [Data shape](../
 </table>
 ```
 
+goweasy adds built-in styles, so this table has borders and bold, centred header cells without any CSS from you. To style tables yourself, turn off the `Built-in styles` switch in the designer's page settings. The same switch is `layout.disableBuiltInStyles` in the saved template. Do not use `.header` or `.footer` as ordinary class names: goweasy uses them for the page header and footer, and `.row` is styled by the built-in styles. See [Built-in styles](../../README.md#built-in-styles).
+
 Inside `{{#each rows}}` a bare name is a field of the current row. Nested fields use a dot, such as `{{customer.name}}`.
 
 ## Helpers
