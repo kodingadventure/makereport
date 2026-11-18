@@ -11,7 +11,8 @@ import {
   Text,
 } from "@mantine/core";
 import { IconEdit, IconTrash } from "@tabler/icons-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import ConfirmDialog from "../components/confirm-dialog";
 import { useTemplates } from "../hooks/use-reports";
 import { useLabels } from "../i18n/labels";
 import { Template } from "../types";
@@ -29,13 +30,18 @@ export default function ReportList({ onSelect, onCreate }: ReportListProps) {
     listTemplates(0, 50).catch(() => {});
   }, [listTemplates]);
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm(t("list.confirmDelete"))) {
-      try {
-        await deleteTemplate(id);
-      } catch {
-        // Error is handled by the template hook
-      }
+  const [pendingDelete, setPendingDelete] = useState<Template | null>(null);
+
+  const handleConfirmDelete = async () => {
+    const target = pendingDelete;
+    if (!target) return;
+    // Close first: deleteTemplate sets `loading`, which swaps the table for a
+    // loader and would unmount the dialog mid-flight.
+    setPendingDelete(null);
+    try {
+      await deleteTemplate(target.id);
+    } catch {
+      // Error is handled by the template hook
     }
   };
 
@@ -115,7 +121,7 @@ export default function ReportList({ onSelect, onCreate }: ReportListProps) {
                   <ActionIcon
                     variant="light"
                     color="red"
-                    onClick={() => handleDelete(template.id)}
+                    onClick={() => setPendingDelete(template)}
                     title={t("list.delete")}
                   >
                     <IconTrash size={18} />
@@ -126,6 +132,15 @@ export default function ReportList({ onSelect, onCreate }: ReportListProps) {
           ))}
         </Table.Tbody>
       </Table>
+      <ConfirmDialog
+        opened={pendingDelete !== null}
+        title={t("list.deleteTitle", { name: pendingDelete?.name ?? "" })}
+        message={t("list.confirmDelete")}
+        confirmLabel={t("list.delete")}
+        cancelLabel={t("list.cancel")}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </Stack>
   );
 }

@@ -13,6 +13,7 @@ import {
 import { IconPhoto, IconTrash, IconUpload, IconX } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { useApi } from "../api/api-context";
+import ConfirmDialog from "./confirm-dialog";
 import { useAssets } from "../hooks/use-assets";
 import { useLabels } from "../i18n/labels";
 import type { Asset } from "../types";
@@ -100,7 +101,7 @@ function PendingUploadForm({
 interface AssetCardProps {
   asset: Asset;
   onInsert: (_snippet: string) => void;
-  onDelete: (_id: string) => void;
+  onDelete: (_asset: Asset) => void;
 }
 
 function AssetCard({ asset, onInsert, onDelete }: AssetCardProps) {
@@ -137,7 +138,7 @@ function AssetCard({ asset, onInsert, onDelete }: AssetCardProps) {
         >
           {t("assets.insert")}
         </Button>
-        <Button size="compact-xs" variant="light" color="red" onClick={() => onDelete(asset.id)}>
+        <Button size="compact-xs" variant="light" color="red" onClick={() => onDelete(asset)}>
           <IconTrash size={14} />
         </Button>
       </Group>
@@ -151,6 +152,7 @@ export default function AssetsPanel({ onInsert }: AssetsPanelProps) {
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [assetId, setAssetId] = useState("");
   const [idError, setIdError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Asset | null>(null);
 
   useEffect(() => {
     listAssets(0, 50).catch(() => {});
@@ -185,13 +187,14 @@ export default function AssetsPanel({ onInsert }: AssetsPanelProps) {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm(t("assets.confirmDelete"))) {
-      try {
-        await deleteAsset(id);
-      } catch {
-        // Error is handled by the hook
-      }
+  const handleConfirmDelete = async () => {
+    const target = pendingDelete;
+    if (!target) return;
+    setPendingDelete(null);
+    try {
+      await deleteAsset(target.id);
+    } catch {
+      // Error is handled by the hook
     }
   };
 
@@ -245,11 +248,25 @@ export default function AssetsPanel({ onInsert }: AssetsPanelProps) {
         ) : (
           <SimpleGrid cols={{ base: 2, sm: 3, md: 4 }}>
             {assets.map((asset) => (
-              <AssetCard key={asset.id} asset={asset} onInsert={onInsert} onDelete={handleDelete} />
+              <AssetCard
+                key={asset.id}
+                asset={asset}
+                onInsert={onInsert}
+                onDelete={setPendingDelete}
+              />
             ))}
           </SimpleGrid>
         )}
       </Stack>
+      <ConfirmDialog
+        opened={pendingDelete !== null}
+        title={t("assets.deleteTitle", { name: pendingDelete?.name ?? "" })}
+        message={t("assets.confirmDelete")}
+        confirmLabel={t("assets.deleteConfirm")}
+        cancelLabel={t("assets.cancel")}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </Card>
   );
 }
