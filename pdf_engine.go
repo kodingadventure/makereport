@@ -69,3 +69,12 @@ func CheckPDFEngine(ctx context.Context, path string) (PDFEngineInfo, error) {
 	}
 	return info, nil
 }
+
+// FindPDFEngines looks for PDF engines on PATH and in common install
+// locations, probing each one. It lists every engine that exists, ready ones
+// first and then by highest WeasyPrint version, so a host can offer the list
+// or pick the first ready entry. Engines that exist but cannot render keep
+// their Problem. Probing runs the candidates, so it can take a few seconds.
+func FindPDFEngines(ctx context.Context) []PDFEngineInfo {
+	return pdf.FindEngines(ctx)
+}

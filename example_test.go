@@ -264,3 +264,15 @@ func ExampleCheckPDFEngine() {
 	}
 	fmt.Println("Ready:", info.Kind, info.WeasyPrintVersion)
 }
+
+// Offer the engines found on this machine, and save the first ready one.
+func ExampleFindPDFEngines() {
+	gw := goweasy.New()
+	for _, info := range goweasy.FindPDFEngines(context.Background()) {
+		if info.Ready() {
+			gw.SetPDFEngine(info.Path)
+			return
+		}
+	}
+	fmt.Println("No PDF engine found.")
+}
