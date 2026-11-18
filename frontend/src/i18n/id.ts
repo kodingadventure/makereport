@@ -109,6 +109,9 @@ export const labelsId: GoWeasyLabels = {
   "settings.marginRight": "Kanan",
   "settings.marginBottom": "Bawah",
   "settings.marginLeft": "Kiri",
+  "settings.builtInStyles": "Gaya bawaan",
+  "settings.builtInStylesHint":
+    "Garis pada tabel, dan gaya untuk .row, .column, .section, .field dan hr. Matikan untuk mengatur semua gaya sendiri.",
   "settings.unit": "Satuan",
   "settings.unlockSides": "Buka kunci sisi",
   "settings.lockSides": "Kunci semua sisi sama",

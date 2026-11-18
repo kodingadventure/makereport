@@ -5,9 +5,10 @@ import {
   IconPhoto,
   IconTypography,
 } from "@tabler/icons-react";
-import type { ButtonProps } from "@mantine/core";
+import { Stack, type ButtonProps } from "@mantine/core";
 import type { MouseEventHandler } from "react";
 import AssetsPanel from "../components/assets-panel";
+import BuiltInStylesSwitch from "../components/built-in-styles-switch";
 import DesignerHeader from "../components/designer-header";
 import FontsPanel from "../components/fonts-panel";
 import HeaderFooterEditor from "../components/header-footer-editor";
@@ -232,10 +233,16 @@ export default function RawEditor({
         }
         fieldsPanel={<SchemaFieldList schemaMap={schemaMap} />}
         pageSettings={
-          <PageSettings
-            page={config.layout.page ?? {}}
-            onChange={(page) => setConfig(withLayoutPatch(config, { page }))}
-          />
+          <Stack gap="sm">
+            <PageSettings
+              page={config.layout.page ?? {}}
+              onChange={(page) => setConfig(withLayoutPatch(config, { page }))}
+            />
+            <BuiltInStylesSwitch
+              disabled={config.layout.disableBuiltInStyles}
+              onChange={(v) => setConfig(withLayoutPatch(config, { disableBuiltInStyles: v }))}
+            />
+          </Stack>
         }
         tabs={buildTabs({
           t,

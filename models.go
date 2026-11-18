@@ -39,6 +39,16 @@ type LayoutConfig struct {
 	HeaderMargin string `json:"headerMargin,omitempty"`
 	// FooterMargin is the same as HeaderMargin, for the footer.
 	FooterMargin string `json:"footerMargin,omitempty"`
+	// DisableBuiltInStyles turns off the built-in CSS groups for this
+	// template so it can style everything itself. The zero value keeps them
+	// on. When true, these groups are not emitted: .section, .field, .row and
+	// .column (with their align, justify and gap modifiers), table, th and td
+	// styles, and the misc rules (hr, p, span, .empty-state).
+	// These stay: the @page rules, base and document font CSS, registered
+	// font faces, the .header, .footer and .continuation-notice-* running
+	// elements, the .page-number element, and the .page-break,
+	// .page-break-before and .avoid-break helpers.
+	DisableBuiltInStyles bool `json:"disableBuiltInStyles,omitempty"`
 }
 
 // PageSettings controls the printed page geometry.
@@ -77,6 +87,8 @@ func (l LayoutConfig) toRenderer() renderer.LayoutConfig {
 	out := renderer.LayoutConfig{
 		HeaderMargin: l.HeaderMargin,
 		FooterMargin: l.FooterMargin,
+
+		DisableBuiltInStyles: l.DisableBuiltInStyles,
 	}
 	if l.Page != nil {
 		out.Page = &renderer.PageSettings{

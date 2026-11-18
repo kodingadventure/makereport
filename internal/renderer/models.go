@@ -14,6 +14,9 @@ type LayoutConfig struct {
 	// reproduces the default. Empty means inherit the page margin.
 	HeaderMargin string `json:"headerMargin,omitempty"`
 	FooterMargin string `json:"footerMargin,omitempty"`
+	// DisableBuiltInStyles drops the section, field, row/column, table and
+	// misc (hr) CSS groups from BuildFullCSS.
+	DisableBuiltInStyles bool `json:"disableBuiltInStyles,omitempty"`
 }
 
 // PageSettings controls the printed page geometry.

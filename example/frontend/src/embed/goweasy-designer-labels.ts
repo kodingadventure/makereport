@@ -119,6 +119,9 @@ export const goweasyLabelsEn = {
   "settings.marginRight": "Right",
   "settings.marginBottom": "Bottom",
   "settings.marginLeft": "Left",
+  "settings.builtInStyles": "Built-in styles",
+  "settings.builtInStylesHint":
+    "Borders on tables, and styles for .row, .column, .section, .field and hr. Turn off to style everything yourself.",
   "settings.unit": "Unit",
   "settings.unlockSides": "Unlock sides",
   "settings.lockSides": "Lock sides equal",

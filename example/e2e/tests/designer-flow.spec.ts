@@ -81,6 +81,33 @@ test("designer: edit, preview, blocked URL warning, PDF", async ({ page }) => {
     await expect(preview.getByRole("heading", { name: "E2E report v2" })).toBeVisible();
   });
 
+  await test.step("turning off built-in styles drops them from the preview", async () => {
+    // The iframe reloads on refresh; a read that races the reload counts as "no CSS yet".
+    const previewCss = async () => {
+      try {
+        return (await preview.locator("style").allTextContents()).join("\n");
+      } catch {
+        return "";
+      }
+    };
+    const builtInStyles = page.getByRole("switch", { name: /^Built-in styles/ });
+    const builtInTableBorder = "border: 1pt solid #333";
+    const refresh = async () => {
+      await page.getByRole("tab", { name: "HTML Template" }).click();
+      await page.getByRole("tab", { name: "Preview" }).click();
+    };
+
+    await expect.poll(previewCss).toContain(builtInTableBorder);
+    await builtInStyles.click();
+    await refresh();
+    await expect.poll(previewCss).not.toContain(builtInTableBorder);
+    await expect.poll(previewCss).toContain("position: running(page-header)");
+
+    await builtInStyles.click();
+    await refresh();
+    await expect.poll(previewCss).toContain(builtInTableBorder);
+  });
+
   await test.step("save the report", async () => {
     const [response] = await Promise.all([
       page.waitForResponse((r) => r.request().method() === "PUT" && r.url().includes("/designer/api/templates/")),

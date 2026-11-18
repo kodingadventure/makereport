@@ -34,6 +34,34 @@ func TestBuildFullCSS_IncludesAllSections(t *testing.T) {
 	}
 }
 
+func TestBuildFullCSS_BuiltInStylesDefaultOn(t *testing.T) {
+	css := BuildFullCSS(LayoutConfig{}, nil)
+
+	for _, want := range []string{"border: 1pt solid #333", ".row,"} {
+		if !strings.Contains(css, want) {
+			t.Errorf("BuildFullCSS should contain %q by default", want)
+		}
+	}
+}
+
+func TestBuildFullCSS_DisableBuiltInStyles(t *testing.T) {
+	css := BuildFullCSS(LayoutConfig{DisableBuiltInStyles: true}, nil)
+
+	for _, gone := range []string{"border: 1pt solid #333", ".row,", ".section", ".field", "border-top: 1pt solid #999"} {
+		if strings.Contains(css, gone) {
+			t.Errorf("BuildFullCSS with DisableBuiltInStyles should not contain %q", gone)
+		}
+	}
+	kept := []string{
+		"position: running(page-header)", "position: running(page-footer)", "@page", ".page-break", ".page-number",
+	}
+	for _, want := range kept {
+		if !strings.Contains(css, want) {
+			t.Errorf("BuildFullCSS with DisableBuiltInStyles should still contain %q", want)
+		}
+	}
+}
+
 func TestBuildFullCSS_RespectsFontSettings(t *testing.T) {
 	css := BuildFullCSS(LayoutConfig{
 		Font: &DocumentFontSettings{

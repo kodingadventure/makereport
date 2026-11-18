@@ -266,3 +266,31 @@ func TestRenderHTML_LayoutPageFontAndMargins(t *testing.T) {
 		t.Errorf("Layout.Font changed by render: got %+v, want %+v", *config.Layout.Font, fontBefore)
 	}
 }
+
+func TestRenderHTML_DisableBuiltInStyles(t *testing.T) {
+	gw := New()
+
+	render := func(disable bool) string {
+		html, err := gw.RenderHTML(context.Background(), &ReportConfig{
+			RawHTML: "<table><tr><td>x</td></tr></table>",
+			Layout:  LayoutConfig{DisableBuiltInStyles: disable},
+		}, nil)
+		if err != nil {
+			t.Fatalf("RenderHTML failed: %v", err)
+		}
+		return html
+	}
+
+	on := render(false)
+	if !strings.Contains(on, "border: 1pt solid #333") {
+		t.Error("built-in table styles should be on by default")
+	}
+
+	off := render(true)
+	if strings.Contains(off, "border: 1pt solid #333") {
+		t.Error("DisableBuiltInStyles should drop the built-in table styles")
+	}
+	if !strings.Contains(off, "position: running(page-header)") || !strings.Contains(off, "@page") {
+		t.Error("DisableBuiltInStyles should keep @page and header/footer CSS")
+	}
+}

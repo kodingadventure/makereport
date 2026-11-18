@@ -28,7 +28,14 @@ const TEMPLATE: Template = {
 
 function renderEditor() {
   const onBack = vi.fn();
+  const updateTemplate = vi
+    .fn()
+    .mockImplementation(async (_id: string, data: { config: unknown }) => ({
+      ...TEMPLATE,
+      config: data.config,
+    }));
   const fakeApi = {
+    updateTemplate,
     getTemplate: vi.fn().mockResolvedValue(TEMPLATE),
     listDataSources: vi.fn().mockResolvedValue([]),
     listAssets: vi.fn().mockResolvedValue({ data: [], skip: 0, limit: 100 }),
@@ -41,7 +48,7 @@ function renderEditor() {
       </ApiContext.Provider>
     </MantineProvider>,
   );
-  return { onBack };
+  return { onBack, updateTemplate };
 }
 
 async function loaded() {
@@ -86,5 +93,24 @@ describe("RawEditor Back guard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(onBack).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(DISCARD_TITLE)).not.toBeInTheDocument();
+  });
+});
+
+describe("RawEditor built-in styles switch", () => {
+  it("turning the switch off saves layout.disableBuiltInStyles as true", async () => {
+    const { updateTemplate } = renderEditor();
+    await loaded();
+    const toggle = screen.getByRole("switch", { name: /^Built-in styles/ });
+    expect(toggle).toBeChecked();
+
+    fireEvent.click(toggle);
+    expect(toggle).not.toBeChecked();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save Report" }));
+    await waitFor(() => expect(updateTemplate).toHaveBeenCalledTimes(1));
+    const saved = updateTemplate.mock.calls[0][1] as {
+      config: { layout: { disableBuiltInStyles?: boolean } };
+    };
+    expect(saved.config.layout.disableBuiltInStyles).toBe(true);
   });
 });

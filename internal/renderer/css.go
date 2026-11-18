@@ -46,17 +46,19 @@ func documentFontCSS(settings *DocumentFontSettings) string {
 // resolved @font-face rules to emit — every registered Font, present faces only
 // (ADR 0002); the caller passes nil/empty when no FontStorage is wired.
 func BuildFullCSS(layout LayoutConfig, fontFaces []FontFaceRule) string {
-	return pageCSS(layout) +
+	css := pageCSS(layout) +
 		baseCSS() +
 		FontFaceCSS(fontFaces) +
 		documentFontCSS(layout.Font) +
-		headerFooterCSS(layout) +
-		sectionCSS() +
-		fieldCSS() +
-		rowColumnCSS() +
-		tableCSS() +
-		paginationCSS() +
-		miscCSS()
+		headerFooterCSS(layout)
+	if !layout.DisableBuiltInStyles {
+		css += sectionCSS() + fieldCSS() + rowColumnCSS() + tableCSS()
+	}
+	css += paginationCSS()
+	if !layout.DisableBuiltInStyles {
+		css += miscCSS()
+	}
+	return css
 }
 
 // splitMarginShorthand expands a 1/2/3/4-value CSS margin/padding shorthand
@@ -439,6 +441,12 @@ td {
 func paginationCSS() string {
 	return `
 /* Pagination utilities */
+/* Page number element - uses CSS counters for page numbering.
+   Each instance gets an inline <style> with a dynamically generated content rule. */
+.page-number {
+  white-space: nowrap;
+}
+
 .page-break {
   page-break-after: always;
 }
@@ -471,12 +479,6 @@ p {
 /* Span and inline text */
 span {
   word-wrap: break-word;
-}
-
-/* Page number element - uses CSS counters for page numbering.
-   Each instance gets an inline <style> with a dynamically generated content rule. */
-.page-number {
-  white-space: nowrap;
 }
 
 /* Utility for empty state */
