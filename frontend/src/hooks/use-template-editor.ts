@@ -18,20 +18,20 @@ interface UseTemplateEditorOptions {
   onSaved?: (template: Template) => void;
 }
 
-// Merges a loaded template's config over the defaults, filling in
-// layout sub-fields individually since a template may only have partially
-// saved them (e.g. an older template created before `font` existed).
-function mergeTemplateConfig(template: Template): ReportConfig {
+// Merges a loaded template's config over the defaults. Every saved layout
+// field is kept as-is; only `page` gets a default, since an older template
+// may have been saved without one.
+export function mergeTemplateConfig(template: Template): ReportConfig {
   return {
     ...emptyConfig(),
     ...template.config,
     layout: {
+      ...template.config.layout,
       page: template.config.layout?.page ?? {
         size: "A4",
         orientation: "portrait",
         margin: "20mm 15mm",
       },
-      font: template.config.layout?.font,
     },
   };
 }
