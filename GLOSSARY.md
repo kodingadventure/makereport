@@ -53,6 +53,10 @@ _Avoid_: Translation key, string id, message id.
 The stable kebab-case identifier (for example `slug-in-use`) the REST API sends in the `code` field of an error body, with `params` for the values in the text. The designer translates it through the Label key `error.<code>`; the server never translates. A Public Error a host wraps with `goweasy.PublicError` carries no Error code. See [ADR 0017](./docs/adr/0017-ui-language-labels-and-error-codes.md).
 _Avoid_: Error id, error key, status code (that is the HTTP status).
 
+**Styling seam**:
+A named part of the embedded designer (`root`, `header`, `editorArea`, `sidePanelLeft`, `sidePanelRight`, `tabs`, `codeEditor`, `previewPanel`) that a host can style through the `styles` / `classNames` props. The list is additive: seams are added, never renamed or removed, and the internal DOM behind them is not part of the contract. See [ADR 0016](./docs/adr/0016-named-styling-seams.md).
+_Avoid_: Slot, data-part, selector hook.
+
 **Template Slug**:
 An optional, human-chosen, stable string identifier on a `Template` (distinct from its storage-generated `ID`) that a consumer app hardcodes in source to always resolve the same template regardless of environment or reseeding. Empty string is a valid, non-unique value (multiple templates may have no slug); a non-empty slug must be unique across all templates in a given `Storage`. Uniqueness is enforced centrally by the `goweasy` package handlers via `Storage.GetBySlug`, not delegated to individual `Storage` implementations.
 _Avoid_: Template key, template code, template identifier (as a distinct term from slug).
