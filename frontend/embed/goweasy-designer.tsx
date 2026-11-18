@@ -18,6 +18,7 @@ import type { GoWeasyLabels } from "./goweasy-designer-labels.ts";
 
 export type {
   GoWeasyDesignerClassNames,
+  GoWeasyDesignerCssVars,
   GoWeasyDesignerPart,
   GoWeasyDesignerProps,
   GoWeasySavedTemplate,

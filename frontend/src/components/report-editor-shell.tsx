@@ -99,7 +99,7 @@ function EditorLayout({
 
       {header}
 
-      <Group align="flex-start" gap="md" wrap="nowrap">
+      <Group align="flex-start" gap={0} wrap="nowrap">
         <CollapsiblePanel
           title={t("editor.reportDetails")}
           side="left"

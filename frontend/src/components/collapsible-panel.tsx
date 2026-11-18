@@ -32,6 +32,8 @@ export default function CollapsiblePanel({
   const part = usePart(side === "left" ? "sidePanelLeft" : "sidePanelRight");
   const icons = COLLAPSE_ICON[side];
   const Icon = collapsed ? icons.collapsed : icons.expanded;
+  // Margin on the side facing the main content; the panel owns its own gap.
+  const margin = side === "left" ? "marginInlineEnd" : "marginInlineStart";
   const tooltipPosition = side === "left" ? "right" : "left";
 
   if (collapsed) {
@@ -40,10 +42,12 @@ export default function CollapsiblePanel({
         className={part.className}
         data-collapsed="true"
         // Host style first: the collapsed strip layout must win so the panel
-        // can always be reopened.
+        // can always be reopened. Host CSS variables in part.style land on this
+        // same element, so the var() reads below pick them up.
         style={{
           ...part.style,
-          width: 40,
+          width: "var(--goweasy-panel-rail-width, 40px)",
+          [margin]: "var(--goweasy-panel-rail-gap, var(--mantine-spacing-md))",
           flexShrink: 0,
           display: "flex",
           flexDirection: "column",
@@ -68,7 +72,12 @@ export default function CollapsiblePanel({
     <Box
       className={part.className}
       data-collapsed="false"
-      style={{ width, flexShrink: 0, ...part.style }}
+      style={{
+        width,
+        flexShrink: 0,
+        [margin]: "var(--mantine-spacing-md)",
+        ...part.style,
+      }}
     >
       <Group justify="space-between" mb="xs" px={4}>
         <Text fw={600} size="sm" c="dimmed" tt="uppercase">

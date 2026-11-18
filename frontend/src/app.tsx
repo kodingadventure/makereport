@@ -125,7 +125,7 @@ function AppContent({
         onCreateNew={handleCreateNew}
       />
 
-      <Box className={editorArea.className} style={editorArea.style} p="md">
+      <Box className={editorArea.className} style={editorArea.style}>
         {currentPage === "list" && (
           <ReportList onSelect={handleOpenTemplate} onCreate={handleCreateNew} />
         )}

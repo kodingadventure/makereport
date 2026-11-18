@@ -1,6 +1,6 @@
 import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { describe, expect, it } from "vitest";
 import { PartsContext } from "../host/parts";
 import CollapsiblePanel from "./collapsible-panel";
@@ -42,6 +42,26 @@ describe("CollapsiblePanel seams", () => {
 
     const closed = container.querySelector(".host-left") as HTMLElement;
     expect(closed).toHaveAttribute("data-collapsed", "true");
-    expect(closed.style.width).toBe("40px");
+    expect(closed.style.width).toBe("var(--goweasy-panel-rail-width, 40px)");
+  });
+
+  it("keeps the rail width a var() and carries host CSS variables when collapsed", () => {
+    const { container } = render(
+      <MantineProvider>
+        <PartsContext.Provider
+          value={{
+            styles: {
+              sidePanelLeft: { width: 360, "--goweasy-panel-rail-width": "24px" } as CSSProperties,
+            },
+          }}
+        >
+          <Harness />
+        </PartsContext.Provider>
+      </MantineProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Hide Report Details" }));
+    const closed = container.querySelector("[data-collapsed='true']") as HTMLElement;
+    expect(closed.style.width).toBe("var(--goweasy-panel-rail-width, 40px)");
+    expect(closed.style.getPropertyValue("--goweasy-panel-rail-width")).toBe("24px");
   });
 });

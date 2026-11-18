@@ -116,6 +116,42 @@ test("host controls: onClose navigates the host, download-pdf event is handed to
     await expect(page.getByText("Report Settings")).toHaveCount(0);
   });
 
+  await test.step("host spacing reaches editorArea and collapsed rails", async () => {
+    await page.goto("/templates/designer");
+    await page.evaluate(() => {
+      const el = document.querySelector("goweasy-designer") as
+        (HTMLElement & { defaultPanelsCollapsed?: unknown; styles?: unknown }) | null;
+      if (!el) return;
+      el.defaultPanelsCollapsed = true;
+      el.styles = {
+        editorArea: { padding: "32px 24px" },
+        root: { "--goweasy-panel-rail-width": "28px", "--goweasy-panel-rail-gap": "4px" },
+      };
+    });
+    await page
+      .getByRole("row", { name: new RegExp(TEMPLATE) })
+      .getByTitle("Edit")
+      .click();
+    await expect(page.getByText(`Raw Template — ${TEMPLATE}`)).toBeVisible();
+    const area = await page.evaluate(() => {
+      const cs = getComputedStyle(document.querySelector(".editor-area") as Element);
+      return { top: cs.paddingTop, left: cs.paddingLeft };
+    });
+    expect(area).toEqual({ top: "32px", left: "24px" });
+    const rail = await page.evaluate(() => {
+      const el = document.querySelector('[data-collapsed="true"]') as HTMLElement;
+      return { width: el.getBoundingClientRect().width, gap: getComputedStyle(el).marginRight };
+    });
+    expect(rail).toEqual({ width: 28, gap: "4px" });
+    await page.evaluate(() => {
+      const el = document.querySelector("goweasy-designer") as
+        (HTMLElement & { defaultPanelsCollapsed?: unknown; styles?: unknown }) | null;
+      if (!el) return;
+      el.styles = null;
+      el.defaultPanelsCollapsed = false;
+    });
+  });
+
   await test.step("locale switches UI language in place", async () => {
     await openEditor();
     const setProps = (props: { locale?: string | null; labels?: Record<string, string> | null }) =>

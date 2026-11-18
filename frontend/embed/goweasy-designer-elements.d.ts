@@ -230,8 +230,11 @@ export interface GoWeasyDesignerProps {
  * - `root`: the widget's outer container.
  * - `header`: the top header bar.
  * - `editorArea`: the editor area below the header.
- * - `sidePanelLeft`: the left side panel (Report Details).
- * - `sidePanelRight`: the right side panel (Available Fields).
+ * - `sidePanelLeft`: the left side panel (Report Details). When collapsed, its
+ *   width and gap come from `GoWeasyDesignerCssVars`; `width` in `styles`
+ *   applies only while open.
+ * - `sidePanelRight`: the right side panel (Available Fields). Same collapsed
+ *   rule as `sidePanelLeft`.
  * - `tabs`: the editor's tab strip.
  * - `codeEditor`: the code editor.
  * - `previewPanel`: the preview panel.
@@ -249,6 +252,24 @@ export type GoWeasyDesignerPart =
   | "codeEditor"
   | "previewPanel";
 
-export type GoWeasyDesignerStyles = Partial<Record<GoWeasyDesignerPart, CSSProperties>>;
+/**
+ * CSS variables the widget reads. Set them in `styles` on the part they
+ * affect, or on `root` to reach every part below it.
+ *
+ * - `--goweasy-panel-rail-width`: width of a collapsed side panel's rail
+ *   (default `40px`).
+ * - `--goweasy-panel-rail-gap`: space between a collapsed side panel's rail
+ *   and the editor tabs (default the theme's `md` spacing).
+ *
+ * The list is additive, like `GoWeasyDesignerPart`.
+ */
+export interface GoWeasyDesignerCssVars {
+  "--goweasy-panel-rail-width"?: string;
+  "--goweasy-panel-rail-gap"?: string;
+}
+
+export type GoWeasyDesignerStyles = Partial<
+  Record<GoWeasyDesignerPart, CSSProperties & GoWeasyDesignerCssVars>
+>;
 
 export type GoWeasyDesignerClassNames = Partial<Record<GoWeasyDesignerPart, string>>;
