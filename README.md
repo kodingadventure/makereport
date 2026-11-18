@@ -860,22 +860,23 @@ ready-state polling.
 
 `<GoWeasyDesigner/>` is a small reference component that lives in this
 repo purely as a copy-paste starting point (`example/frontend/src/embed/` has
-a live example — its two files are byte-identical to the ones below,
-copied as-is). Copy both files into your own source tree (e.g.
+a live example — its files are byte-identical to the ones below,
+copied as-is). Copy all three files into your own source tree (e.g.
 `src/embed/`):
 
 | File | Purpose |
 | --- | --- |
 | [`frontend/embed/goweasy-designer.tsx`](frontend/embed/goweasy-designer.tsx) | The React wrapper's implementation (the `GoWeasyDesigner` function). Freely modify your copy — add local state, wrap it in your own error boundary, whatever your app needs. |
 | [`frontend/embed/goweasy-designer-elements.d.ts`](frontend/embed/goweasy-designer-elements.d.ts) | The canonical, framework-level **contract**: the JSX typing for `<goweasy-designer>`, the `GoWeasySavedTemplate` event-payload shape, and the `GoWeasyDesignerProps` prop shape. Treat this file as fixed — if you need extra props, `extend` the interface in your own types rather than editing it (see below), so your copy stays traceable back to the contract goweasy publishes. |
+| [`frontend/embed/goweasy-designer-labels.ts`](frontend/embed/goweasy-designer-labels.ts) | The `GoWeasyLabels` type and `goweasyLabelsEn`, the English dictionary to start a translation from (see [Translating the designer](#translating-the-designer)). Treat it as fixed, like the `.d.ts`. |
 
-Both files have zero imports from goweasy's `frontend/src/`, so they
+All three files have zero imports from goweasy's `frontend/src/`, so they
 compile standalone in any React 19 + TypeScript project — nothing else to
 install for them to work.
 
 Since your app already depends on `github.com/kodingadventure/goweasy` in
 `go.mod`, you don't have to copy these by hand — `cmd/goweasy-sync` embeds
-both files (`go:embed`, via `frontend/embed`) and writes them out for you,
+all three files (`go:embed`, via `frontend/embed`) and writes them out for you,
 version-matched to whatever goweasy release your `go.sum` already pins:
 
 ```bash
@@ -905,6 +906,11 @@ to your copy — the whole point of "copy, don't install" — are wiped by a
 re-sync just like any other overwrite; keep custom logic in a separate
 file that imports from your `goweasy-designer.tsx` copy instead of editing
 it in place.
+
+`embed-types` marks each file that did not exist in the destination before with `(new)` (for
+example `wrote frontend/src/embed/goweasy-designer-labels.ts (new)`) and ends with
+`embed-types: <n> new file(s); add them to version control`. Commit those files too: a goweasy
+upgrade can add contract files.
 
 ### 3. Wire it into a route
 
@@ -1144,8 +1150,21 @@ future release may add parts (additive, non-breaking) but won't rename or remove
 (see [ADR 0016](docs/adr/0016-named-styling-seams.md)).
 
 - The side panels carry a `data-collapsed` attribute (`"true"` or `"false"`). When collapsed,
-  their width is always 40px, whatever you set in `styles`, so the user can reopen them.
+  the rail width and its gap to the tabs come from `--goweasy-panel-rail-width` (default
+  `40px`) and `--goweasy-panel-rail-gap` (default the theme's `md` spacing). Set them through
+  `styles` on that panel or on `root`; `width` in `styles` applies only while the panel is open.
+  The `GoWeasyDesignerCssVars` type lists these variables.
+- `editorArea` carries a default padding of the theme's `md` spacing; padding from
+  `styles.editorArea` or `classNames.editorArea` replaces it.
 - `header` has no target when the header collapses (see "Customizing the header").
+
+```tsx
+<GoWeasyDesigner
+  styles={{
+    root: { "--goweasy-panel-rail-width": "32px", "--goweasy-panel-rail-gap": "8px" },
+  }}
+/>
+```
 
 Mantine components inside the widget (Accordion, Tabs, Button, Text, Tooltip, ...) can be styled
 through the `theme` prop, for example

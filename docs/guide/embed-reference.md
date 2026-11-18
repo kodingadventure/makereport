@@ -2,7 +2,7 @@
 
 Every prop, event, styling part and label rule of the embedded designer. For a first setup, read [Embedding the designer as a React component](../../README.md#embedding-the-designer-as-a-react-component) first.
 
-The contract lives in `goweasy-designer-elements.d.ts` and `goweasy-designer.tsx`. Copy them into your app with `goweasy-sync embed-types`.
+The contract lives in `goweasy-designer-elements.d.ts`, `goweasy-designer-labels.ts` and `goweasy-designer.tsx`. Copy them into your app with `goweasy-sync embed-types`, which marks files that did not exist before with `(new)`; commit those too.
 
 ## Props
 
@@ -80,6 +80,8 @@ Deleting a template, deleting an asset and discarding changes use a modal inside
 ## Styling parts
 
 `styles` and `classNames` target eight named parts: `root`, `header`, `editorArea`, `sidePanelLeft`, `sidePanelRight`, `tabs`, `codeEditor` and `previewPanel`. The list is additive: parts may be added, never renamed or removed. See [ADR 0016](../adr/0016-named-styling-seams.md) and [Styling internal parts](../../README.md#styling-internal-parts) in the README.
+
+Two CSS variables, typed as `GoWeasyDesignerCssVars`, set a collapsed side panel's rail: `--goweasy-panel-rail-width` (default `40px`) and `--goweasy-panel-rail-gap` (default the theme's `md` spacing). Set them in `styles` on `sidePanelLeft`, `sidePanelRight` or `root`. `editorArea` has a default padding of the theme's `md` spacing; padding from `styles.editorArea` or `classNames.editorArea` replaces it. Details: [Styling internal parts](../../README.md#styling-internal-parts).
 
 ## Labels
 
