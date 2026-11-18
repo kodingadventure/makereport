@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MouseEventHandler, ReactNode } from "react";
 import type {
   ButtonProps,
@@ -13,8 +13,8 @@ import type {
   GoWeasyDesignerStyles,
   GoWeasyPdfDownload,
   GoWeasyDirtyChange,
-} from "./goweasy-designer-elements.d.ts";
-import type { GoWeasyLabels } from "./goweasy-designer-labels.ts";
+} from "./goweasy-designer-elements";
+import type { GoWeasyLabels } from "./goweasy-designer-labels";
 
 export type {
   GoWeasyDesignerClassNames,
@@ -25,9 +25,36 @@ export type {
   GoWeasyDesignerStyles,
   GoWeasyPdfDownload,
   GoWeasyDirtyChange,
-} from "./goweasy-designer-elements.d.ts";
-export { goweasyLabelsEn } from "./goweasy-designer-labels.ts";
-export type { GoWeasyLabelKey, GoWeasyLabels } from "./goweasy-designer-labels.ts";
+} from "./goweasy-designer-elements";
+export { goweasyLabelsEn } from "./goweasy-designer-labels";
+export type { GoWeasyLabelKey, GoWeasyLabels } from "./goweasy-designer-labels";
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  if (typeof v !== "object" || v === null) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
+
+function structurallyEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((v, i) => structurallyEqual(v, b[i]));
+  }
+  if (isPlainObject(a) && isPlainObject(b)) {
+    const ka = Object.keys(a);
+    const kb = Object.keys(b);
+    return ka.length === kb.length && ka.every((k) => k in b && structurallyEqual(a[k], b[k]));
+  }
+  return false;
+}
+
+/** Returns the previous reference while the new value is structurally equal. */
+function useStructuralMemo<T>(value: T): T {
+  const [held, setHeld] = useState(value);
+  if (structurallyEqual(held, value)) return held;
+  setHeld(value);
+  return value;
+}
 
 /**
  * Requires a static `<script src="{basePath}/widget.js">` tag added once to
@@ -44,10 +71,10 @@ export function GoWeasyDesigner({
   onDownloadPdf,
   onDirtyChange,
   getAuthHeaders,
-  theme,
+  theme: themeProp,
   colorScheme,
   locale,
-  labels,
+  labels: labelsProp,
   title,
   icon,
   newReportButton,
@@ -55,11 +82,15 @@ export function GoWeasyDesigner({
   downloadPdfButton,
   saveButton,
   defaultPanelsCollapsed,
-  styles,
-  classNames,
+  styles: stylesProp,
+  classNames: classNamesProp,
   className,
   style,
 }: GoWeasyDesignerProps) {
+  const theme = useStructuralMemo(themeProp);
+  const labels = useStructuralMemo(labelsProp);
+  const styles = useStructuralMemo(stylesProp);
+  const classNames = useStructuralMemo(classNamesProp);
   const elRef = useRef<
     HTMLElement & {
       authHeaderProvider?: GoWeasyDesignerProps["getAuthHeaders"] | null;

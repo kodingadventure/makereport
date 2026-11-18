@@ -11,7 +11,7 @@ import type {
   MantineThemeOverride,
   TextProps,
 } from "@mantine/core";
-import type { GoWeasyLabels } from "./goweasy-designer-labels.ts";
+import type { GoWeasyLabels } from "./goweasy-designer-labels";
 
 declare module "react" {
   namespace JSX {
@@ -175,6 +175,9 @@ export interface GoWeasyDesignerProps {
    * `children` falls back to "New Report", `leftSection` to the default
    * plus icon, and `onClick` to opening the create wizard, whenever the
    * object omits them.
+   *
+   * Keep the object referentially stable (module constant or `useMemo`) so the
+   * React wrapper does not re-apply it on every render.
    */
   newReportButton?: false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
   /**
@@ -183,6 +186,9 @@ export interface GoWeasyDesignerProps {
    * (e.g. `{ children: "Close", size: "xs" }`) for a custom label and/or
    * styling — `children` falls back to "Back" whenever the object omits it.
    * `onClick` overrides the built-in behavior, including `goweasy:close`.
+   *
+   * Keep the object referentially stable (module constant or `useMemo`) so the
+   * React wrapper does not re-apply it on every render.
    */
   backButton?: false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
   /**
@@ -191,6 +197,9 @@ export interface GoWeasyDesignerProps {
    * `ButtonProps` for a custom label and/or styling — `children` falls back
    * to "Download PDF" whenever the object omits it. `onClick` overrides the
    * built-in behavior, including `goweasy:download-pdf`.
+   *
+   * Keep the object referentially stable (module constant or `useMemo`) so the
+   * React wrapper does not re-apply it on every render.
    */
   downloadPdfButton?: false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
   /**
@@ -199,6 +208,9 @@ export interface GoWeasyDesignerProps {
    * `ButtonProps` for a custom label and/or styling — `children` falls back
    * to "Save Report" whenever the object omits it. `onClick` overrides the
    * built-in save.
+   *
+   * Keep the object referentially stable (module constant or `useMemo`) so the
+   * React wrapper does not re-apply it on every render.
    */
   saveButton?: false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
   /**
