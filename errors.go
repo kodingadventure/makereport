@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+
+	"github.com/kodingadventure/goweasy/internal/pdf"
 )
 
 // ErrNotFound is the error a Storage or AssetStorage returns from Delete when
@@ -92,14 +94,43 @@ func newTemplateError(err error) error {
 	return &templateError{error: PublicError(withCode("template-error", err, "detail", err.Error()))}
 }
 
-// renderErrorStatus maps a render error to its HTTP status: 400 for a broken
-// template, 500 for anything else (PDF generator, host helper failures).
-func renderErrorStatus(err error) int {
+// IsTemplateError reports whether err is a broken-template error: a template
+// that fails to parse or render. Its message is written for the template
+// author, so a host may show it as-is.
+func IsTemplateError(err error) bool {
 	var te *templateError
-	if errors.As(err, &te) {
+	return errors.As(err, &te)
+}
+
+// renderErrorStatus maps a render error to its HTTP status: 400 for a broken
+// template, 503 for an unusable PDF engine, 500 for anything else (PDF
+// generator, host helper failures).
+func renderErrorStatus(err error) int {
+	var ee *PDFEngineError
+	switch {
+	case IsTemplateError(err):
 		return http.StatusBadRequest
+	case errors.As(err, &ee):
+		return http.StatusServiceUnavailable
 	}
 	return http.StatusInternalServerError
+}
+
+// engineErrorBody builds the response for a PDF engine error. The path and
+// the engine output stay out of it; only the code and versions are sent.
+func engineErrorBody(ee *PDFEngineError) map[string]interface{} {
+	params := map[string]string{}
+	if ee.Version != "" {
+		params["version"] = ee.Version
+	}
+	switch ee.Code {
+	case PDFEnginePythonTooOld:
+		params["minimum"] = pdf.MinPythonVersion
+	case PDFEngineWeasyPrintTooOld:
+		params["minimum"] = pdf.MinWeasyPrintVersion
+	}
+	code := string(ee.Code)
+	return errorBody("PDF engine unavailable: "+code, "pdf-engine-"+code, params)
 }
 
 // Errors goweasy raises itself for bad input; all are public.
@@ -163,10 +194,17 @@ func errorBody(msg, code string, params map[string]string) map[string]interface{
 	return body
 }
 
-// errorJSON answers with {"error": message, "code": code}. A PublicError's
+// errorJSON answers with {"error": message, "code": code}. A PDF engine error
+// is logged and answered with its own code (never its path). A PublicError's
 // message is sent as-is (with its code, if it has one); any other error is
 // logged and replaced by a generic message.
 func (gw *Goweasy) errorJSON(w http.ResponseWriter, r *http.Request, status int, err error) {
+	var ee *PDFEngineError
+	if errors.As(err, &ee) {
+		gw.logRequestError(r, status, err)
+		gw.writeJSON(w, status, engineErrorBody(ee))
+		return
+	}
 	if msg, ok := publicMessage(err); ok {
 		code, params := publicCode(err)
 		gw.writeJSON(w, status, errorBody(msg, code, params))

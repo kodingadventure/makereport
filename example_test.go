@@ -3,6 +3,7 @@ package goweasy_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -224,4 +225,42 @@ func (s *fileStorage) List(ctx context.Context, skip, limit int) ([]*goweasy.Tem
 		end = len(templates)
 	}
 	return templates[skip:end], nil
+}
+
+// Point goweasy at a specific PDF engine and tell the user what is wrong with
+// it. The set of codes may grow, so keep a default branch.
+func ExampleGoweasy_SetPDFEngine() {
+	gw := goweasy.New()
+
+	// A Python interpreter that has WeasyPrint, or the weasyprint command.
+	const path = "/opt/report-venv/bin/python"
+	_, err := goweasy.CheckPDFEngine(context.Background(), path)
+	if err != nil {
+		log.Printf("PDF engine unusable: %v", err)
+		return
+	}
+	gw.SetPDFEngine(path)
+}
+
+// Check a path before saving it, and turn the reason into a message.
+func ExampleCheckPDFEngine() {
+	info, err := goweasy.CheckPDFEngine(context.Background(), "/opt/report-venv/bin/python")
+
+	var engineErr *goweasy.PDFEngineError
+	if errors.As(err, &engineErr) {
+		switch engineErr.Code {
+		case goweasy.PDFEngineNotFound:
+			fmt.Println("No program at that path.")
+		case goweasy.PDFEnginePythonTooOld:
+			fmt.Printf("Python %s is too old.\n", engineErr.Version)
+		case goweasy.PDFEngineWeasyPrintMissing:
+			fmt.Println("Install WeasyPrint in that Python.")
+		case goweasy.PDFEngineWeasyPrintTooOld:
+			fmt.Printf("WeasyPrint %s is too old.\n", engineErr.Version)
+		default:
+			fmt.Println("That path cannot render PDFs.")
+		}
+		return
+	}
+	fmt.Println("Ready:", info.Kind, info.WeasyPrintVersion)
 }

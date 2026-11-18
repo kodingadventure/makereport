@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -211,6 +213,105 @@ func TestRenderErrorStatus(t *testing.T) {
 	}
 	if got := renderErrorStatus(errors.New("boom")); got != http.StatusInternalServerError {
 		t.Errorf("plain error: want 500, got %d", got)
+	}
+}
+
+// failingPDFGenerator fails every render with err.
+type failingPDFGenerator struct{ err error }
+
+func (g failingPDFGenerator) Generate(context.Context, []byte) ([]byte, error) {
+	return nil, g.err
+}
+
+func TestRenderErrorStatus_PDFEngine(t *testing.T) {
+	err := fmt.Errorf("render: %w", &PDFEngineError{Code: PDFEngineFailed})
+	if got := renderErrorStatus(err); got != http.StatusServiceUnavailable {
+		t.Errorf("engine error: want 503, got %d", got)
+	}
+}
+
+func TestIsTemplateError(t *testing.T) {
+	if !IsTemplateError(fmt.Errorf("wrap: %w", newTemplateError(errors.New("bad")))) {
+		t.Error("broken template should be a template error")
+	}
+	if IsTemplateError(&PDFEngineError{Code: PDFEngineFailed}) {
+		t.Error("engine error is not a template error")
+	}
+	if IsTemplateError(nil) {
+		t.Error("nil is not a template error")
+	}
+}
+
+// postPDF posts a minimal PDF render request and returns status and raw body.
+func postPDF(t *testing.T, app *testApp) (int, string) {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodPost, "/api/render/pdf",
+		strings.NewReader(`{"config":{"rawHTML":"<p>x</p>"}}`))
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := app.Test(req)
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	raw, _ := io.ReadAll(resp.Body)
+	return resp.StatusCode, string(raw)
+}
+
+func TestErrorJSON_PDFEngineError(t *testing.T) {
+	cases := []struct {
+		name   string
+		err    *PDFEngineError
+		code   string
+		params map[string]string
+	}{
+		{"weasyprint too old",
+			&PDFEngineError{Code: PDFEngineWeasyPrintTooOld, Path: "/secret/path", Version: "65.0"},
+			"pdf-engine-weasyprint-too-old", map[string]string{"version": "65.0", "minimum": "70.0"}},
+		{"python too old",
+			&PDFEngineError{Code: PDFEnginePythonTooOld, Path: "/secret/path", Version: "3.8.1"},
+			"pdf-engine-python-too-old", map[string]string{"version": "3.8.1", "minimum": "3.10"}},
+		{"not found",
+			&PDFEngineError{Code: PDFEngineNotFound, Path: "/secret/path", Err: errors.New("exec: /secret/path: no such file")},
+			"pdf-engine-not-found", nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			gw, app, logs := newErrorPolicyApp(t)
+			gw.SetPDFGenerator(failingPDFGenerator{err: tc.err})
+
+			status, raw := postPDF(t, app)
+			if status != http.StatusServiceUnavailable {
+				t.Fatalf("status: want 503, got %d (%s)", status, raw)
+			}
+			if strings.Contains(raw, "/secret/path") {
+				t.Errorf("response leaks the engine path: %s", raw)
+			}
+			if !strings.Contains(logs.String(), "/secret/path") {
+				t.Errorf("log should hold the engine path, got: %s", logs.String())
+			}
+			var body struct {
+				Error  string            `json:"error"`
+				Code   string            `json:"code"`
+				Params map[string]string `json:"params"`
+			}
+			if err := json.Unmarshal([]byte(raw), &body); err != nil {
+				t.Fatalf("decode: %v", err)
+			}
+			if body.Code != tc.code {
+				t.Errorf("code: want %q, got %q", tc.code, body.Code)
+			}
+			if want := "PDF engine unavailable: " + string(tc.err.Code); body.Error != want {
+				t.Errorf("error: want %q, got %q", want, body.Error)
+			}
+			if len(body.Params) != len(tc.params) {
+				t.Errorf("params: want %v, got %v", tc.params, body.Params)
+			}
+			for k, v := range tc.params {
+				if body.Params[k] != v {
+					t.Errorf("params[%s]: want %q, got %q", k, v, body.Params[k])
+				}
+			}
+		})
 	}
 }
 

@@ -2,10 +2,10 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -21,8 +21,8 @@ import (
 )
 
 func weasyPrintAvailable() bool {
-	cmd := exec.Command("python3", "-c", "import weasyprint")
-	return cmd.Run() == nil
+	info, err := goweasy.CheckPDFEngine(context.Background(), "")
+	return err == nil && info.Ready()
 }
 
 func setupTestApp(t *testing.T) *fiber.App {

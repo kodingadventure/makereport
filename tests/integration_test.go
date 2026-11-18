@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"io"
 	"net/http/httptest"
-	"os/exec"
 	"testing"
 
 	"github.com/gofiber/fiber/v3"
@@ -64,8 +63,8 @@ func (m *mockBadDataSource) TestConnection(_ context.Context) error {
 }
 
 func weasyPrintAvailable() bool {
-	cmd := exec.Command("python3", "-c", "import weasyprint")
-	return cmd.Run() == nil
+	info, err := goweasy.CheckPDFEngine(context.Background(), "")
+	return err == nil && info.Ready()
 }
 
 func TestGoweasyConfiguration(t *testing.T) {
@@ -74,7 +73,7 @@ func TestGoweasyConfiguration(t *testing.T) {
 	storage := goweasy.NewMemoryStorage()
 	gw.SetStorage(storage)
 	gw.RegisterDataSource("orders", newTestDataSource())
-	gw.SetPDFGenerator(nil) // custom generators are accepted; nil only matters at render time
+	gw.SetPDFGenerator(nil) // nil restores the built-in generator
 
 	tpl := goweasy.NewTemplate("Orders", "orders")
 	require.NoError(t, storage.Create(context.Background(), tpl))

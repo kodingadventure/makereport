@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync"
 
 	"github.com/aymerick/raymond"
 
@@ -26,6 +27,8 @@ import (
 type Goweasy struct {
 	storage            Storage
 	dataSourceRegistry *DataSourceRegistry
+	builtinPDF         *pdf.WeasyPrintGenerator
+	pdfMu              sync.RWMutex // guards pdfGenerator
 	pdfGenerator       PDFGenerator
 	helpers            map[string]interface{}
 	assetStorage       AssetStorage
@@ -46,10 +49,12 @@ const defaultMaxBodySize = 4 << 20
 // New creates a Goweasy with defaults: in-memory storage, WeasyPrint PDF
 // generation, and the built-in Handlebars helper set.
 func New() *Goweasy {
+	builtin := pdf.NewWeasyPrintGenerator()
 	return &Goweasy{
 		storage:            NewMemoryStorage(),
 		dataSourceRegistry: NewDataSourceRegistry(),
-		pdfGenerator:       pdf.NewWeasyPrintGenerator(),
+		builtinPDF:         builtin,
+		pdfGenerator:       builtin,
 		helpers:            handlebars.Builtin(),
 		logger:             slog.Default(),
 		maxBodySize:        defaultMaxBodySize,
@@ -83,9 +88,40 @@ func (gw *Goweasy) SetStorage(s Storage) {
 	gw.storage = s
 }
 
-// SetPDFGenerator sets a custom PDF generator.
+// SetPDFGenerator sets a custom PDF generator. A nil g restores the built-in
+// WeasyPrint generator. It is safe to call while renders run: a render already
+// started keeps the generator it began with.
 func (gw *Goweasy) SetPDFGenerator(g PDFGenerator) {
+	gw.pdfMu.Lock()
+	defer gw.pdfMu.Unlock()
+	if g == nil {
+		gw.pdfGenerator = gw.builtinPDF
+		return
+	}
 	gw.pdfGenerator = g
+}
+
+// SetPDFEngine sets the path of the engine the built-in generator runs: a
+// Python interpreter that has WeasyPrint, or the weasyprint command. An empty
+// path selects the default (GOWEASY_PDF_ENGINE, then python3).
+//
+// It is safe to call while renders run; a render already started keeps the old
+// path. It does not check the path: use CheckPDFEngine for that. It affects
+// only the built-in generator, not one set with SetPDFGenerator.
+func (gw *Goweasy) SetPDFEngine(path string) {
+	gw.builtinPDF.SetEnginePath(path)
+}
+
+// SetPDFFetchLimits sets how much the built-in generator fetches for images,
+// stylesheets and fonts. Per source it bounds time and size; per render it
+// bounds the total size; it also bounds the depth of @import chains. A zero
+// field selects the default (10s, 10 MiB, 50 MiB, depth 5). A source that
+// goes over a limit is skipped and the PDF is still produced.
+//
+// It is safe to call at any time and affects only the built-in generator, not
+// one set with SetPDFGenerator.
+func (gw *Goweasy) SetPDFFetchLimits(l PDFFetchLimits) {
+	gw.builtinPDF.SetFetchLimits(l)
 }
 
 // RegisterDataSource registers a named data source.
@@ -180,11 +216,14 @@ func (gw *Goweasy) RenderPDF(ctx context.Context, config *ReportConfig, data int
 	if err != nil {
 		return nil, err
 	}
-	if g, ok := gw.pdfGenerator.(PolicyAwarePDFGenerator); ok {
+	gw.pdfMu.RLock()
+	gen := gw.pdfGenerator
+	gw.pdfMu.RUnlock()
+	if g, ok := gen.(PolicyAwarePDFGenerator); ok {
 		policy := FetchPolicy{AllowedHosts: gw.allowedHosts, AllowedURLs: urls.list()}
 		return g.GenerateWithPolicy(ctx, []byte(html), policy)
 	}
-	return gw.pdfGenerator.Generate(ctx, []byte(html))
+	return gen.Generate(ctx, []byte(html))
 }
 
 // ValidateExpression checks that a Handlebars expression parses.
