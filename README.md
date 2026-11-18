@@ -936,31 +936,12 @@ chrome and won't size itself around them automatically.
 
 ### Props
 
-`GoWeasyDesignerProps` (`goweasy-designer-elements.d.ts`) is the canonical
-prop contract for the wrapper:
+```tsx
+<GoWeasyDesigner templateId={templateId} onSave={onSave} onClose={onClose} />
+```
 
-| Prop | Type | Required | Description |
-| --- | --- | --- | --- |
-| `templateId` | `string \| null` | no | Opens directly in the editor for this template, skipping the list. Changing it remounts the widget's internal state, so it's safe to drive straight off a route param. |
-| `basePath` | `string` | no | Mount path of the goweasy backend this designer talks to (the value passed to `SetBasePath`). Omit to use the base path `widget.js` was served from. Set per instance to point several designers on one page at different backends; changing it remounts the widget. |
-| `onSave` | `(template: GoWeasySavedTemplate) => void` | no | Fires after a template is successfully created or updated — e.g. `navigate("/templates")` or invalidate your own template-list cache here. |
-| `onClose` | `() => void` | no | Fires when the user clicks the editor's Back button. When given, the widget skips its internal template list and your handler owns navigation; omit it to keep the built-in list. |
-| `onDownloadPdf` | `(blob: Blob, filename: string) => void` | no | Fires instead of the built-in `<a download>` when the user clicks Download PDF, with the rendered PDF and the filename the widget would have used. Use it where `<a download>` does nothing, such as a desktop webview. |
-| `getAuthHeaders` | `() => Record<string, string> \| undefined \| null` | no | Called fresh on every request the widget's internal API client makes; the returned object is merged into that request's headers. Use it to attach your host app's auth token. Omit if your backend already authenticates the widget's requests some other way (e.g. a same-origin session cookie). |
-| `theme` | `MantineThemeOverride` | no | Mantine theme override applied to the widget's own internal `MantineProvider` — see "Theming the widget" below. |
-| `colorScheme` | `"light" \| "dark" \| "auto"` | no | Light/dark mode for the widget's own internal `MantineProvider` — see "Theming the widget" below. |
-| `locale` | `string` | no | UI language as a BCP 47 tag. Built-in dictionaries: `en` (default) and `id`. Any other tag formats dates for that locale and takes its text from `labels`. Can change at runtime without losing editor state. See "Translating the designer" below. |
-| `labels` | `Partial<GoWeasyLabels>` | no | Overrides individual UI texts, per key. Precedence: a button's own `children` (`backButton`, `downloadPdfButton`, `newReportButton`) > `labels` > the `locale` dictionary > English. See "Translating the designer" below. |
-| `title` | `string \| null \| TextProps` | no | Header title. Omit for the default "Goweasy Designer"; pass `null` or `""` to hide it; pass a string to just change the text; pass Mantine `TextProps` (e.g. `{ children, fw, c, ... }`) for full control over content and styling. |
-| `icon` | `ReactNode \| null` | no | Header icon, replacing the default file-text icon. Pass `null` to hide it. See "Customizing the header" below for a caveat on custom icon components. |
-| `newReportButton` | `false \| ButtonProps` | no | Controls the header's "New Report" button. Omit to show it with the default label; pass `false` to hide it; pass Mantine `ButtonProps` (e.g. `{ children, size, color, ... }`) for a custom label and/or full styling control. |
-| `backButton` | `false \| ButtonProps` | no | Controls the editor's "Back" button. Omit to show it with the default label; pass `false` to hide it; pass Mantine `ButtonProps` (e.g. `{ children, size, ... }`) for a custom label and/or styling. |
-| `downloadPdfButton` | `false \| ButtonProps` | no | Controls the editor's "Download PDF" button. Omit to show it with the default label; pass `false` to hide it; pass Mantine `ButtonProps` for a custom label and/or styling. |
-| `defaultPanelsCollapsed` | `boolean \| { left?: boolean; right?: boolean }` | no | Starts the editor with the side panels collapsed: `true` for both, or `left` / `right` per side. Read each time the editor opens; the user can still open the panels. |
-| `styles` | `Partial<Record<GoWeasyDesignerPart, CSSProperties>>` | no | Inline styles applied to specific parts of the widget's internal layout. See "Styling internal parts" below. |
-| `classNames` | `Partial<Record<GoWeasyDesignerPart, string>>` | no | Extra CSS classes applied to specific parts of the widget's internal layout. See "Styling internal parts" below. |
-| `className` | `string` | no | CSS class applied to the wrapper element. |
-| `style` | `CSSProperties` | no | Inline styles applied to the wrapper element — use this to size it (see above). |
+Every prop, event, styling part and label rule is listed in the
+[Embed reference](docs/guide/embed-reference.md).
 
 `GoWeasySavedTemplate`, also in `goweasy-designer-elements.d.ts`, is the
 payload shape of the `goweasy:save` event the Custom Element dispatches —
@@ -976,20 +957,8 @@ interface GoWeasySavedTemplate {
 }
 ```
 
-The Custom Element dispatches three events, which bubble up from the element.
-Hosts that do not use the React wrapper listen for them directly:
-
-| Event | Cancelable | `detail` |
-| --- | --- | --- |
-| `goweasy:save` | no | `GoWeasySavedTemplate` |
-| `goweasy:close` | yes | none |
-| `goweasy:download-pdf` | yes | `GoWeasyPdfDownload` (`{ blob: Blob; filename: string }`) |
-
-A non-React host calls `event.preventDefault()` in its `goweasy:close` or `goweasy:download-pdf`
-listener to take over; without that, Back goes to the built-in template list and Download PDF
-uses `<a download>`. The React wrapper does this for you when `onClose` or `onDownloadPdf` is
-given. `<a download>` saves nothing in some desktop webviews (for example WKWebView), so a
-desktop host should use `onDownloadPdf` or `downloadPdfButton={false}`.
+The Custom Element's events and the `preventDefault()` contract are in the
+[Embed reference](docs/guide/embed-reference.md#events).
 
 Need a prop `<GoWeasyDesigner/>` doesn't have? Extend the contract instead
 of editing it, and handle the new field in your copy of the
@@ -1108,8 +1077,8 @@ return <GoWeasyDesigner templateId={templateId} locale={language} />;
 
 ### Customizing the header
 
-The header's title, icon, and "New Report" button, and the editor's "Back" and "Download PDF" buttons, are each independently overridable. When `title={null}`, `icon={null}` and `newReportButton={false}` are all given, the header row is not rendered at all. `title`,
-`newReportButton`, `backButton` and `downloadPdfButton` accept either a shorthand (a plain string, or nothing) or the full Mantine
+The header's title, icon, and "New Report" button, and the editor's "Back", "Download PDF" and "Save Report" buttons, are each independently overridable. When `title={null}`, `icon={null}` and `newReportButton={false}` are all given, the header row is not rendered at all. `title`,
+`newReportButton`, `backButton`, `downloadPdfButton` and `saveButton` accept either a shorthand (a plain string, or nothing) or the full Mantine
 `TextProps`/`ButtonProps` shape for size, color, weight, or any other styling:
 
 ```tsx
@@ -1133,8 +1102,8 @@ The header's title, icon, and "New Report" button, and the editor's "Back" and "
 `leftSection` icon, and `onClick` opening the create wizard, for any of those you omit —
 override `onClick` yourself if you need different behavior. Pass `title={null}` or `icon={null}`
 to hide either one entirely (omit them instead of passing `null` to keep the defaults). Pass
-`newReportButton={false}` to hide the button entirely. `backButton` and `downloadPdfButton` work the
-same way:
+`newReportButton={false}` to hide the button entirely. `backButton`, `downloadPdfButton` and `saveButton`
+work the same way:
 
 ```tsx
 <GoWeasyDesigner templateId={templateId} backButton={false} downloadPdfButton={false} />

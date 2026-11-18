@@ -24,6 +24,7 @@ goweasy is pre-1.0: minor releases may contain breaking changes. Pin the version
 | [Fonts & images](./fonts-and-images.md)             | How to add your own fonts and logos.                                   |
 | [PDF engine setup](./pdf-engine.md)                 | How to install WeasyPrint and point goweasy at it.                     |
 | [Security](./security.md)                           | What to do before anyone else can open the designer.                   |
+| [Embed reference](./embed-reference.md)             | Every prop, event, styling part and label rule of the embedded designer. |
 | [FAQ](./faq.md)                                     | Short answers to common problems.                                      |
 
 ## Found a problem?

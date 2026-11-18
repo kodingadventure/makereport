@@ -6,7 +6,7 @@ The screenshots come from the example app that ships in the goweasy repository. 
 
 ## Report list
 
-The first screen lists saved reports with their name, description, data source and creation date. The pencil opens a report in the editor and the trash can deletes it. `New Report`, at the top right, starts a new one.
+The first screen lists saved reports with their name, description, data source and creation date. The pencil opens a report in the editor, and the trash can deletes it after you confirm. `New Report`, at the top right, starts a new one.
 
 ![The report list with a table of saved reports, each row showing a name, a description, a data source badge, a date and edit and delete buttons.](./assets/report-list.png)
 
@@ -76,6 +76,6 @@ The preview can show up to two warnings above the page.
 
 `Download PDF` renders the same page through WeasyPrint and downloads it as `<report name>.pdf`. If it fails, see the [FAQ](./faq.md).
 
-`Save Report` stores your changes. Preview and PDF use what is on screen, saved or not.
+`Save Report` stores your changes. Preview and PDF use what is on screen, saved or not. If you click `Back` with unsaved changes, the designer asks whether to discard them.
 
 Next: [Templates & Handlebars](./templates.md)
