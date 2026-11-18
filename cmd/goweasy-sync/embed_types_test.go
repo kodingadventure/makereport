@@ -23,6 +23,44 @@ func TestWriteContractFiles(t *testing.T) {
 	}
 }
 
+func TestWriteContractFilesMarksNewFiles(t *testing.T) {
+	outDir := filepath.Join(t.TempDir(), "embed")
+
+	t.Run("empty directory marks every file new", func(t *testing.T) {
+		written, err := writeContractFiles(outDir)
+		require.NoError(t, err)
+		require.Len(t, written, len(contractFiles))
+		for _, file := range written {
+			assert.True(t, file.New, file.Path)
+		}
+	})
+
+	t.Run("rewriting the same directory marks no file new", func(t *testing.T) {
+		written, err := writeContractFiles(outDir)
+		require.NoError(t, err)
+		require.Len(t, written, len(contractFiles))
+		for _, file := range written {
+			assert.False(t, file.New, file.Path)
+		}
+	})
+
+	t.Run("only a deleted file is marked new on rewrite", func(t *testing.T) {
+		removed := "goweasy-designer-labels.ts"
+		require.NoError(t, os.Remove(filepath.Join(outDir, removed)))
+
+		written, err := writeContractFiles(outDir)
+		require.NoError(t, err)
+		require.Len(t, written, len(contractFiles))
+		for _, file := range written {
+			if filepath.Base(file.Path) == removed {
+				assert.True(t, file.New, file.Path)
+				continue
+			}
+			assert.False(t, file.New, file.Path)
+		}
+	})
+}
+
 func TestCheckContractFiles(t *testing.T) {
 	t.Run("missing directory reports every file as drifted", func(t *testing.T) {
 		drifted, err := checkContractFiles(filepath.Join(t.TempDir(), "missing"))

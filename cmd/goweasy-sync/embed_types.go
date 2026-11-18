@@ -48,26 +48,48 @@ func runEmbedTypes(args []string) error {
 	if err != nil {
 		return err
 	}
-	for _, path := range written {
-		fmt.Printf("wrote %s\n", path)
+	newFiles := 0
+	for _, file := range written {
+		if file.New {
+			newFiles++
+			fmt.Printf("wrote %s (new)\n", file.Path)
+			continue
+		}
+		fmt.Printf("wrote %s\n", file.Path)
+	}
+	if newFiles > 0 {
+		fmt.Printf("embed-types: %d new file(s); add them to version control\n", newFiles)
 	}
 	return nil
 }
 
+// writtenFile describes one embed-contract file written by writeContractFiles.
+// New is true when the file did not exist before this write.
+type writtenFile struct {
+	Path string
+	New  bool
+}
+
 // writeContractFiles writes every embed-contract file into outDir,
-// overwriting whatever is already there.
-func writeContractFiles(outDir string) ([]string, error) {
+// overwriting whatever is already there. Each result reports whether the
+// file was absent before the write.
+func writeContractFiles(outDir string) ([]writtenFile, error) {
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		return nil, fmt.Errorf("embed-types: %w", err)
 	}
 	names := contractFileNames()
-	written := make([]string, 0, len(names))
+	written := make([]writtenFile, 0, len(names))
 	for _, name := range names {
 		path := filepath.Join(outDir, name)
+		_, statErr := os.Stat(path)
+		if statErr != nil && !os.IsNotExist(statErr) {
+			return nil, fmt.Errorf("embed-types: checking %s: %w", path, statErr)
+		}
+		isNew := os.IsNotExist(statErr)
 		if err := os.WriteFile(path, contractFiles[name], 0o644); err != nil {
 			return nil, fmt.Errorf("embed-types: writing %s: %w", path, err)
 		}
-		written = append(written, path)
+		written = append(written, writtenFile{Path: path, New: isNew})
 	}
 	return written, nil
 }
