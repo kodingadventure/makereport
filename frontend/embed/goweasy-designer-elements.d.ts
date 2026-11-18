@@ -48,6 +48,11 @@ export interface GoWeasyPdfDownload {
   filename: string;
 }
 
+/** Payload of the `goweasy:dirty-change` CustomEvent's `detail`. */
+export interface GoWeasyDirtyChange {
+  dirty: boolean;
+}
+
 /**
  * Canonical contract for the `<GoWeasyDesigner/>` React wrapper
  * (`goweasy-designer.tsx`). Treat this interface as fixed — don't edit it
@@ -78,6 +83,14 @@ export interface GoWeasyDesignerProps {
    * rendered PDF to the host (e.g. a native save dialog in a desktop
    * webview, where `<a download>` silently does nothing). */
   onDownloadPdf?: (blob: Blob, filename: string) => void;
+  /**
+   * Fires when the editor's unsaved state changes: `true` once its content
+   * differs from what was last loaded or saved, `false` after a save, after
+   * undoing back to that content, or when the editor closes. Use it to guard
+   * your own navigation or window close (e.g. `beforeunload` or a desktop
+   * runtime's close hook). Back already asks before discarding.
+   */
+  onDirtyChange?: (dirty: boolean) => void;
   /**
    * Called fresh on every request the widget's internal API client makes;
    * its return value is merged into that request's headers. Use this to
@@ -130,7 +143,7 @@ export interface GoWeasyDesignerProps {
    * Overrides individual UI texts on top of `locale`'s dictionary; keys missing
    * here fall back to it, then to English. For a full translation, type your
    * dictionary as `GoWeasyLabels` (start from `goweasyLabelsEn`) so a missing
-   * key fails to compile. A button's own `children` (e.g. `backButton`) wins
+   * key fails to compile. A button's own `children` (e.g. `backButton`, `saveButton`) wins
    * over both. Keep the object stable (a constant or `useMemo`).
    */
   labels?: Partial<GoWeasyLabels>;
@@ -180,6 +193,14 @@ export interface GoWeasyDesignerProps {
    * built-in behavior, including `goweasy:download-pdf`.
    */
   downloadPdfButton?: false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
+  /**
+   * Controls the editor's "Save Report" button. Omit to show it with the
+   * default label; pass `false` to hide it entirely; pass Mantine
+   * `ButtonProps` for a custom label and/or styling — `children` falls back
+   * to "Save Report" whenever the object omits it. `onClick` overrides the
+   * built-in save.
+   */
+  saveButton?: false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
   /**
    * Starts the editor with the side panels collapsed: `true` for both,
    * or `{ left?, right? }` per side. Read each time the editor opens;

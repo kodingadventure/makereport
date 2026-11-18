@@ -12,6 +12,7 @@ import type {
   GoWeasySavedTemplate,
   GoWeasyDesignerStyles,
   GoWeasyPdfDownload,
+  GoWeasyDirtyChange,
 } from "./goweasy-designer-elements.d.ts";
 import type { GoWeasyLabels } from "./goweasy-designer-labels.ts";
 
@@ -22,6 +23,7 @@ export type {
   GoWeasySavedTemplate,
   GoWeasyDesignerStyles,
   GoWeasyPdfDownload,
+  GoWeasyDirtyChange,
 } from "./goweasy-designer-elements.d.ts";
 export { goweasyLabelsEn } from "./goweasy-designer-labels.ts";
 export type { GoWeasyLabelKey, GoWeasyLabels } from "./goweasy-designer-labels.ts";
@@ -39,6 +41,7 @@ export function GoWeasyDesigner({
   onSave,
   onClose,
   onDownloadPdf,
+  onDirtyChange,
   getAuthHeaders,
   theme,
   colorScheme,
@@ -49,6 +52,7 @@ export function GoWeasyDesigner({
   newReportButton,
   backButton,
   downloadPdfButton,
+  saveButton,
   defaultPanelsCollapsed,
   styles,
   classNames,
@@ -68,6 +72,7 @@ export function GoWeasyDesigner({
       backButton?: false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
       downloadPdfButton?:
         false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
+      saveButton?: false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
       defaultPanelsCollapsed?: GoWeasyDesignerProps["defaultPanelsCollapsed"];
       styles?: GoWeasyDesignerStyles | null;
       classNames?: GoWeasyDesignerClassNames | null;
@@ -122,19 +127,10 @@ export function GoWeasyDesigner({
     const el = elRef.current;
     if (!el) return;
     el.newReportButton = newReportButton;
-  }, [newReportButton]);
-
-  useEffect(() => {
-    const el = elRef.current;
-    if (!el) return;
     el.backButton = backButton;
-  }, [backButton]);
-
-  useEffect(() => {
-    const el = elRef.current;
-    if (!el) return;
     el.downloadPdfButton = downloadPdfButton;
-  }, [downloadPdfButton]);
+    el.saveButton = saveButton;
+  }, [newReportButton, backButton, downloadPdfButton, saveButton]);
 
   useEffect(() => {
     const el = elRef.current;
@@ -169,15 +165,19 @@ export function GoWeasyDesigner({
       const { blob, filename } = (e as CustomEvent<GoWeasyPdfDownload>).detail;
       onDownloadPdf(blob, filename);
     };
+    const handleDirtyChange = (e: Event) =>
+      onDirtyChange?.((e as CustomEvent<GoWeasyDirtyChange>).detail.dirty);
+    el.addEventListener("goweasy:dirty-change", handleDirtyChange);
     el.addEventListener("goweasy:save", handleSave);
     el.addEventListener("goweasy:close", handleClose);
     el.addEventListener("goweasy:download-pdf", handleDownloadPdf);
     return () => {
+      el.removeEventListener("goweasy:dirty-change", handleDirtyChange);
       el.removeEventListener("goweasy:save", handleSave);
       el.removeEventListener("goweasy:close", handleClose);
       el.removeEventListener("goweasy:download-pdf", handleDownloadPdf);
     };
-  }, [onSave, onClose, onDownloadPdf]);
+  }, [onSave, onClose, onDownloadPdf, onDirtyChange]);
 
   return (
     <goweasy-designer

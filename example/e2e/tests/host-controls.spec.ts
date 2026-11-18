@@ -20,6 +20,58 @@ test("host controls: onClose navigates the host, download-pdf event is handed to
     await expect(page.getByText(`Raw Template — ${TEMPLATE}`)).toHaveCount(0);
   });
 
+  await test.step("unsaved changes: Back asks before discarding", async () => {
+    await openEditor();
+    await page.evaluate(() => {
+      const w = window as unknown as { __dirty: boolean[] };
+      w.__dirty = [];
+      document.querySelector("goweasy-designer")?.addEventListener("goweasy:dirty-change", (event) => {
+        w.__dirty.push((event as CustomEvent<{ dirty: boolean }>).detail.dirty);
+      });
+    });
+    const dirtyLog = () => page.evaluate(() => (window as unknown as { __dirty: boolean[] }).__dirty);
+    const reportName = page.getByLabel("Report Name");
+    await reportName.fill(`${TEMPLATE} x`);
+    await expect.poll(dirtyLog).toEqual([true]);
+    await reportName.fill(TEMPLATE);
+    await expect.poll(dirtyLog).toEqual([true, false]);
+    await reportName.fill(`${TEMPLATE} x`);
+    await expect.poll(dirtyLog).toEqual([true, false, true]);
+
+    await page.getByRole("button", { name: "Back" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Discard unsaved changes?")).toBeVisible();
+    await dialog.getByRole("button", { name: "Keep Editing" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText(`Raw Template — ${TEMPLATE}`)).toBeVisible();
+
+    await page.getByRole("button", { name: "Back" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Discard Changes" }).click();
+    await expect(page).toHaveURL(/\/templates$/);
+    expect((await dirtyLog()).at(-1)).toBe(false);
+  });
+
+  await test.step("delete asks in a modal", async () => {
+    const name = `E2E Delete ${Date.now()}`;
+    await page.goto("/templates/designer");
+    await page.getByRole("button", { name: "Add Report" }).click();
+    await page.getByLabel("Report Name").fill(name);
+    await page.getByRole("button", { name: "Create — Open Designer" }).click();
+    await expect(page.getByText(`Raw Template — ${name}`)).toBeVisible();
+
+    await page.goto("/templates/designer");
+    const row = page.getByRole("row", { name: new RegExp(name) });
+    await row.getByTitle("Delete").click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText(`Delete "${name}"?`)).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(row).toBeVisible();
+
+    await row.getByTitle("Delete").click();
+    await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+    await expect(row).toHaveCount(0);
+  });
+
   await test.step("inner seams take host classes", async () => {
     await page.goto("/templates/designer");
     await page.evaluate(() => {
