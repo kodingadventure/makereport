@@ -57,6 +57,10 @@ _Avoid_: Error id, error key, status code (that is the HTTP status).
 A named part of the embedded designer (`root`, `header`, `editorArea`, `sidePanelLeft`, `sidePanelRight`, `tabs`, `codeEditor`, `previewPanel`) that a host can style through the `styles` / `classNames` props. The list is additive: seams are added, never renamed or removed, and the internal DOM behind them is not part of the contract. See [ADR 0016](./docs/adr/0016-named-styling-seams.md).
 _Avoid_: Slot, data-part, selector hook.
 
+**Built-in styles**:
+The CSS goweasy adds to every rendered document for tables, `.row`, `.column`, `.section`, `.field`, `hr`, `p` and `span`. On by default; a template can turn it off. The page rules, running header/footer elements, page numbers and page-break helpers are not part of it and always stay. See [ADR 0020](./docs/adr/0020-built-in-styles-opt-out.md).
+_Avoid_: Default theme, base CSS (that is the always-on reset), reset.
+
 **Template Slug**:
-An optional, human-chosen, stable string identifier on a `Template` (distinct from its storage-generated `ID`) that a consumer app hardcodes in source to always resolve the same template regardless of environment or reseeding. Empty string is a valid, non-unique value (multiple templates may have no slug); a non-empty slug must be unique across all templates in a given `Storage`. Uniqueness is enforced centrally by the `goweasy` package handlers via `Storage.GetBySlug`, not delegated to individual `Storage` implementations.
+An optional, human-chosen, stable string identifier on a `Template` (distinct from its storage-generated `ID`) that a consumer app hardcodes in source to always resolve the same template regardless of environment or reseeding. Empty string is a valid, non-unique value (multiple templates may have no slug); a non-empty slug must be unique across all templates in a given `Storage`. The API checks uniqueness before writing; a `Storage` with a unique slug index closes the race by answering `ErrSlugInUse`. See [ADR 0019](./docs/adr/0019-storage-error-contract.md).
 _Avoid_: Template key, template code, template identifier (as a distinct term from slug).
