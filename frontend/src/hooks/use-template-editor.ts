@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRender, useTemplates } from "./use-reports";
+import { useEditorPreview } from "./use-editor-preview";
+import { useTemplates } from "./use-reports";
 import { useStableT, type LabelsApi } from "../i18n/labels";
 import {
   DataSourceConfig,
@@ -9,6 +10,7 @@ import {
   emptyConfig,
 } from "../types";
 import { apiErrorMessage, slugConflictMessage } from "../utils/api-errors";
+import { useSavedSnapshot } from "./use-saved-snapshot";
 
 interface UseTemplateEditorOptions {
   templateId: string;
@@ -83,16 +85,6 @@ async function executeSave(
 export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTemplateEditorOptions) {
   const t = useStableT();
   const { getTemplate, updateTemplate } = useTemplates();
-  const {
-    previewHtml,
-    unresolvedFields,
-    blockedUrls,
-    preview,
-    downloadPDF,
-    loading: rendering,
-    error: renderError,
-  } = useRender();
-
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [slug, setSlug] = useState("");
@@ -102,15 +94,36 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<string | null>(defaultTab);
 
-  const applyLoadedTemplate = useCallback((template: Template) => {
-    setName(template.name);
-    setDescription(template.description);
-    setSlug(template.slug);
-    setDataSourceType(template.dataSource.type || null);
-    setConfig(mergeTemplateConfig(template));
-  }, []);
+  const { dirty, savedName, markSaved } = useSavedSnapshot({
+    name,
+    description,
+    slug,
+    dataSourceType,
+    config,
+  });
+
+  const applyLoadedTemplate = useCallback(
+    (template: Template) => {
+      // Snapshot the exact values that go into state, so an untouched editor
+      // always compares equal to it.
+      const loadedType = template.dataSource.type || null;
+      const loadedConfig = mergeTemplateConfig(template);
+      setName(template.name);
+      setDescription(template.description);
+      setSlug(template.slug);
+      setDataSourceType(loadedType);
+      setConfig(loadedConfig);
+      markSaved({
+        name: template.name,
+        description: template.description,
+        slug: template.slug,
+        dataSourceType: loadedType,
+        config: loadedConfig,
+      });
+    },
+    [markSaved],
+  );
 
   useEffect(() => {
     const load = async () => {
@@ -142,44 +155,32 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
         t,
         beforeSave,
       );
-      if (result.template) onSaved?.(result.template);
+      if (result.template) {
+        // Snapshot what was sent, not the latest state: edits typed while the
+        // request was in flight still count as unsaved.
+        markSaved({ name, description, slug, dataSourceType, config });
+        onSaved?.(result.template);
+      }
       if (result.slugError) setSlugError(result.slugError);
       if (result.error) setError(result.error);
       setSaving(false);
     },
-    [name, description, slug, dataSource, config, templateId, updateTemplate, onSaved, t],
+    [
+      name,
+      description,
+      slug,
+      dataSource,
+      dataSourceType,
+      config,
+      templateId,
+      updateTemplate,
+      markSaved,
+      onSaved,
+      t,
+    ],
   );
 
-  const handlePreview = useCallback(async () => {
-    try {
-      await preview(config, dataSource);
-      setActiveTab("preview");
-    } catch {
-      // error state handled by useRender
-    }
-  }, [config, dataSource, preview]);
-
-  // Auto-render whenever the user switches into the Preview tab, so it never
-  // shows stale or empty output from before the switch.
-  const handleTabChange = useCallback(
-    (tab: string | null) => {
-      setActiveTab(tab);
-      if (tab === "preview") {
-        preview(config, dataSource).catch(() => {
-          // error state handled by useRender
-        });
-      }
-    },
-    [config, dataSource, preview],
-  );
-
-  const handleGeneratePDF = useCallback(async () => {
-    try {
-      await downloadPDF(config, dataSource, `${name || "report"}.pdf`);
-    } catch {
-      // error state handled by useRender
-    }
-  }, [config, dataSource, name, downloadPDF]);
+  const previewApi = useEditorPreview({ defaultTab, name, config, dataSource });
 
   return {
     name,
@@ -198,17 +199,10 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
     setSaving,
     error,
     setError,
-    activeTab,
-    setActiveTab,
-    handleTabChange,
     dataSource,
-    previewHtml,
-    unresolvedFields,
-    blockedUrls,
-    rendering,
-    renderError,
+    dirty,
+    savedName,
     handleSave,
-    handlePreview,
-    handleGeneratePDF,
+    ...previewApi,
   };
 }

@@ -6,11 +6,10 @@ import {
   IconTypography,
 } from "@tabler/icons-react";
 import type { ButtonProps } from "@mantine/core";
-import { useEffect, useState, type MouseEventHandler } from "react";
+import type { MouseEventHandler } from "react";
 import AssetsPanel from "../components/assets-panel";
 import DesignerHeader from "../components/designer-header";
 import FontsPanel from "../components/fonts-panel";
-import { buildSchemaMap } from "../components/schema-utils";
 import HeaderFooterEditor from "../components/header-footer-editor";
 import PageSettings from "../components/page-settings";
 import ReportEditorShell from "../components/report-editor-shell";
@@ -19,8 +18,10 @@ import PreviewPanel from "../components/preview-panel";
 import SchemaFieldList from "../components/schema-field-list";
 import TemplateEditor from "../components/template-editor";
 import { useEditorPage } from "../hooks/use-editor-page";
+import { useSchemaMap } from "../hooks/use-schema-map";
 import { useLabels, type LabelsApi } from "../i18n/labels";
 import { LayoutConfig, ReportConfig, SchemaNode, Template } from "../types";
+import { useDiscardGuard } from "./use-discard-guard";
 
 type HostButton = false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
 
@@ -29,6 +30,7 @@ interface RawEditorProps {
   onBack: () => void;
   backButton?: HostButton;
   downloadPdfButton?: HostButton;
+  saveButton?: HostButton;
   defaultPanelsCollapsed?: boolean | { left?: boolean; right?: boolean };
   onSaved?: (template: Template) => void;
 }
@@ -135,13 +137,12 @@ function buildTabs({
   ];
 }
 
-const EMPTY_SCHEMA_MAP: Record<string, SchemaNode> = {};
-
 export default function RawEditor({
   templateId,
   onBack,
   backButton,
   downloadPdfButton,
+  saveButton,
   defaultPanelsCollapsed,
   onSaved,
 }: RawEditorProps) {
@@ -171,14 +172,15 @@ export default function RawEditor({
     blockedUrls,
     rendering,
     renderError,
+    dirty,
+    savedName,
     handleSave,
     handlePreview,
     handleGeneratePDF,
   } = useEditorPage(templateId, "code", onSaved);
 
-  const [discoveredSchemaMap, setSchemaMap] =
-    useState<Record<string, SchemaNode>>(EMPTY_SCHEMA_MAP);
-  const schemaMap = dataSourceType ? discoveredSchemaMap : EMPTY_SCHEMA_MAP;
+  const { handleBack, discardDialog } = useDiscardGuard(dirty, savedName, onBack);
+  const schemaMap = useSchemaMap(dataSourceType, discoverSchema);
 
   // Appends rather than inserting at the live cursor position: Mantine Tabs'
   // Activity-driven hide/show tears down and recreates the CodeMirror view
@@ -191,69 +193,66 @@ export default function RawEditor({
     handleTabChange("code");
   };
 
-  useEffect(() => {
-    if (!dataSourceType) return;
-    discoverSchema(dataSourceType)
-      .then((tree) => setSchemaMap(buildSchemaMap(tree)))
-      .catch(() => {});
-  }, [dataSourceType, discoverSchema]);
-
   return (
-    <ReportEditorShell
-      defaultPanelsCollapsed={defaultPanelsCollapsed}
-      loading={loading}
-      error={error}
-      renderError={renderError}
-      onCloseError={() => setError(null)}
-      header={
-        <DesignerHeader
-          title={t("editor.rawTitle", { name })}
-          saving={saving}
-          rendering={rendering}
-          onBack={onBack}
-          backButton={backButton}
-          downloadPdfButton={downloadPdfButton}
-          onGeneratePDF={handleGeneratePDF}
-          onSave={() =>
-            handleSave(() => (!config.rawHTML?.trim() ? t("editor.htmlRequired") : null))
-          }
-        />
-      }
-      reportSettings={
-        <ReportSettings
-          name={name}
-          onNameChange={setName}
-          description={description}
-          onDescriptionChange={setDescription}
-          slug={slug}
-          onSlugChange={setSlug}
-          slugError={slugError}
-          selectedDataSource={dataSourceType}
-          onDataSourceChange={setDataSourceType}
-          sources={sources}
-        />
-      }
-      fieldsPanel={<SchemaFieldList schemaMap={schemaMap} />}
-      pageSettings={
-        <PageSettings
-          page={config.layout.page ?? {}}
-          onChange={(page) => setConfig(withLayoutPatch(config, { page }))}
-        />
-      }
-      tabs={buildTabs({
-        t,
-        config,
-        setConfig,
-        schemaMap,
-        previewHtml,
-        unresolvedFields,
-        blockedUrls,
-        onInsertHtml: handleInsertHtml,
-        onRefreshPreview: handlePreview,
-        rendering,
-      })}
-      activeTab={activeTab}
-      onTabChange={handleTabChange}
-    />
+    <>
+      <ReportEditorShell
+        defaultPanelsCollapsed={defaultPanelsCollapsed}
+        loading={loading}
+        error={error}
+        renderError={renderError}
+        onCloseError={() => setError(null)}
+        header={
+          <DesignerHeader
+            title={t("editor.rawTitle", { name })}
+            saving={saving}
+            rendering={rendering}
+            onBack={handleBack}
+            backButton={backButton}
+            downloadPdfButton={downloadPdfButton}
+            saveButton={saveButton}
+            onGeneratePDF={handleGeneratePDF}
+            onSave={() =>
+              handleSave(() => (!config.rawHTML?.trim() ? t("editor.htmlRequired") : null))
+            }
+          />
+        }
+        reportSettings={
+          <ReportSettings
+            name={name}
+            onNameChange={setName}
+            description={description}
+            onDescriptionChange={setDescription}
+            slug={slug}
+            onSlugChange={setSlug}
+            slugError={slugError}
+            selectedDataSource={dataSourceType}
+            onDataSourceChange={setDataSourceType}
+            sources={sources}
+          />
+        }
+        fieldsPanel={<SchemaFieldList schemaMap={schemaMap} />}
+        pageSettings={
+          <PageSettings
+            page={config.layout.page ?? {}}
+            onChange={(page) => setConfig(withLayoutPatch(config, { page }))}
+          />
+        }
+        tabs={buildTabs({
+          t,
+          config,
+          setConfig,
+          schemaMap,
+          previewHtml,
+          unresolvedFields,
+          blockedUrls,
+          onInsertHtml: handleInsertHtml,
+          onRefreshPreview: handlePreview,
+          rendering,
+        })}
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+      />
+      {discardDialog}
+    </>
   );
 }

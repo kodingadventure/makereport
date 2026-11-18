@@ -49,4 +49,18 @@ describe("createHostEvents", () => {
       expect(e.cancelable).toBe(true);
     }
   });
+
+  it("dirtyChange dispatches a bubbling, composed, non-cancelable event with the flag", () => {
+    const el = document.createElement("div");
+    let received: Event | null = null;
+    el.addEventListener("goweasy:dirty-change", (e) => {
+      received = e;
+    });
+    createHostEvents(el).dirtyChange(true);
+    const event = received as unknown as CustomEvent<{ dirty: boolean }>;
+    expect(event.bubbles).toBe(true);
+    expect(event.composed).toBe(true);
+    expect(event.cancelable).toBe(false);
+    expect(event.detail).toEqual({ dirty: true });
+  });
 });

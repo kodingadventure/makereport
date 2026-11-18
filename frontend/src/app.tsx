@@ -29,6 +29,7 @@ interface AppProps {
   newReportButton?: HostButton;
   backButton?: HostButton;
   downloadPdfButton?: HostButton;
+  saveButton?: HostButton;
   defaultPanelsCollapsed?: boolean | { left?: boolean; right?: boolean };
   styles?: Partial<Record<Part, CSSProperties>> | null;
   classNames?: Partial<Record<Part, string>> | null;
@@ -84,6 +85,7 @@ function AppContent({
   newReportButton,
   backButton,
   downloadPdfButton,
+  saveButton,
   defaultPanelsCollapsed,
 }: AppProps) {
   const hostEvents = useHostEvents();
@@ -133,6 +135,7 @@ function AppContent({
             onBack={handleEditorBack}
             backButton={backButton}
             downloadPdfButton={downloadPdfButton}
+            saveButton={saveButton}
             defaultPanelsCollapsed={defaultPanelsCollapsed}
             onSaved={onSave}
           />

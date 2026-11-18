@@ -41,6 +41,21 @@ describe("DesignerHeader", () => {
     expect(screen.getByRole("button", { name: "Save Report" })).toBeInTheDocument();
   });
 
+  it("hides Save Report when saveButton is false", () => {
+    renderHeader({ saveButton: false });
+    expect(screen.queryByRole("button", { name: "Save Report" })).not.toBeInTheDocument();
+  });
+
+  it("lets saveButton override the label and onClick", () => {
+    const onSave = vi.fn();
+    const onClick = vi.fn();
+    renderHeader({ onSave, saveButton: { children: "Simpan", onClick } });
+    expect(screen.queryByRole("button", { name: "Save Report" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Simpan" }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
   it("lets ButtonProps override the labels", () => {
     renderHeader({
       backButton: { children: "Close" },

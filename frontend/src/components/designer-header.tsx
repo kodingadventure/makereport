@@ -14,6 +14,7 @@ interface DesignerHeaderProps {
   onSave: () => void;
   backButton?: HostButton;
   downloadPdfButton?: HostButton;
+  saveButton?: HostButton;
 }
 
 export default function DesignerHeader({
@@ -25,6 +26,7 @@ export default function DesignerHeader({
   onSave,
   backButton,
   downloadPdfButton,
+  saveButton,
 }: DesignerHeaderProps) {
   const { t } = useLabels();
   return (
@@ -56,9 +58,16 @@ export default function DesignerHeader({
             loading={rendering}
           />
         )}
-        <Button onClick={onSave} loading={saving}>
-          {t("header.saveReport")}
-        </Button>
+        {saveButton !== false && (
+          <Button
+            {...{
+              children: t("header.saveReport"),
+              onClick: onSave,
+              ...saveButton,
+            }}
+            loading={saving}
+          />
+        )}
       </Group>
     </Group>
   );

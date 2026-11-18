@@ -49,6 +49,7 @@ class GoweasyDesignerElement extends HTMLElement {
   #hostEvents = createHostEvents(this);
   #backButton: HostButton | undefined;
   #downloadPdfButton: HostButton | undefined;
+  #saveButton: HostButton | undefined;
   #defaultPanelsCollapsed: PanelsCollapsed | undefined;
   #styles: Partial<Record<Part, CSSProperties>> | null | undefined;
   #classNames: Partial<Record<Part, string>> | null | undefined;
@@ -140,6 +141,15 @@ class GoweasyDesignerElement extends HTMLElement {
 
   set downloadPdfButton(value: HostButton | undefined) {
     this.#downloadPdfButton = value;
+    if (this.#root) this.#render();
+  }
+
+  get saveButton(): HostButton | undefined {
+    return this.#saveButton;
+  }
+
+  set saveButton(value: HostButton | undefined) {
+    this.#saveButton = value;
     if (this.#root) this.#render();
   }
 
@@ -324,6 +334,7 @@ class GoweasyDesignerElement extends HTMLElement {
                   newReportButton={this.#newReportButton}
                   backButton={this.#backButton}
                   downloadPdfButton={this.#downloadPdfButton}
+                  saveButton={this.#saveButton}
                   defaultPanelsCollapsed={this.#defaultPanelsCollapsed}
                   styles={this.#styles}
                   classNames={this.#classNames}

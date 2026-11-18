@@ -5,6 +5,8 @@ export interface HostEvents {
   requestClose: () => boolean;
   /** true = the host called preventDefault(); skip the built-in <a download>. */
   downloadPdf: (blob: Blob, filename: string) => boolean;
+  /** Informational, not cancelable: the editor's unsaved-changes state flipped. */
+  dirtyChange: (dirty: boolean) => void;
 }
 
 // Defaults to "no host": the standalone app has nobody to hand control to, so
@@ -12,6 +14,7 @@ export interface HostEvents {
 export const HostEventsContext = createContext<HostEvents>({
   requestClose: () => false,
   downloadPdf: () => false,
+  dirtyChange: () => {},
 });
 
 export const useHostEvents = () => useContext(HostEventsContext);
@@ -27,5 +30,14 @@ export function createHostEvents(target: EventTarget): HostEvents {
       !target.dispatchEvent(
         new CustomEvent("goweasy:download-pdf", { ...EVENT_INIT, detail: { blob, filename } }),
       ),
+    dirtyChange: (dirty) => {
+      target.dispatchEvent(
+        new CustomEvent("goweasy:dirty-change", {
+          bubbles: true,
+          composed: true,
+          detail: { dirty },
+        }),
+      );
+    },
   };
 }
