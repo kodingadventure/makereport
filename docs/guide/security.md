@@ -57,7 +57,7 @@ Callers that send data then get `403`, and an empty request renders from the rep
 
 ## Limit PDF renders
 
-Each PDF render starts a Python process. goweasy sets no rate limit and no timeout of its own, so add both to your middleware for `/api/render/*`.
+Each PDF render starts a WeasyPrint process. goweasy sets no rate limit and no timeout of its own, so add both to your middleware for `/api/render/*`.
 
 ## Error messages
 

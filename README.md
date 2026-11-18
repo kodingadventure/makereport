@@ -202,7 +202,7 @@ sequenceDiagram
     BE->>DS: Fetch rows
     DS-->>BE: rows
     BE->>BE: renders the same HTML document string as step 3
-    BE->>WP: write temp html, run python3 -c <render script> (policy on stdin)
+    BE->>WP: inline allowed images, stylesheets and fonts as data: URIs, run the PDF engine
     WP-->>BE: PDF bytes
     BE-->>FE: application/pdf response
     FE-->>User: browser downloads report.pdf
@@ -590,6 +590,15 @@ Notes:
   must apply its own fetch filtering.
 - The built-in PDF generator requires WeasyPrint 70.0 or newer (see
   [Requirements](#requirements)).
+- In a PDF, goweasy itself fetches each allowed URL and embeds it as a `data:`
+  URI; WeasyPrint is not allowed to fetch anything. Defaults: 10 seconds and
+  10 MiB per source, 50 MiB per render, and `@import` chains up to 5 levels
+  deep. A source over a limit is skipped and the PDF is still produced. Change
+  the limits with `gw.SetPDFFetchLimits(goweasy.PDFFetchLimits{...})`; a zero
+  field keeps its default.
+- Only fonts whose family the template uses are embedded in the PDF.
+- `srcset` is not loaded in a PDF (WeasyPrint uses `src`).
+- See [ADR 0018](docs/adr/0018-fetch-policy-enforced-in-go.md).
 
 ## Security
 
@@ -634,7 +643,7 @@ Before exposing goweasy, check these:
   allowing a host.
 - **Official documents:** call `SetAllowSlugClientData(false)` so callers can't
   supply their own data to the by-slug endpoints; see [REST API](#rest-api).
-- **Add rate limits and a timeout.** Each PDF render starts a Python process, and
+- **Add rate limits and a timeout.** Each PDF render starts a WeasyPrint process, and
   goweasy sets no rate limit or render timeout of its own. Put limits on
   `/api/render/*` in your middleware.
 - **Serve `RenderHTML` output with care.** The preview endpoint adds a CSP and the
@@ -656,7 +665,7 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 | `DataSource`  | none (you register your own)      | `Fetch(params)` returns rows or a single object + `TestConnection()`; schema is auto-inferred, no manual field declarations |
 | `AssetStorage` | none (built-in: `NewLocalAssetStorage(dir)`) | Store uploaded images and resolve them for `{{asset}}` — `Create`/`Get`/`List`/`Delete`/`ResolveURL`; must leave font faces out of `List` |
 | `FontStorage` | none (`LocalAssetStorage` implements it too) | Font records for `@font-face` — `CreateFont`/`GetFont`/`ListFonts`/`DeleteFont` |
-| `PDFGenerator`| `WeasyPrintGenerator`             | `Generate(ctx, html) ([]byte, error)`; default shells out to `python3 -c <render script>` (override Python with `PYTHON_PATH` env or `WithPythonPath`); implements `PolicyAwarePDFGenerator` |
+| `PDFGenerator`| `WeasyPrintGenerator`             | `Generate(ctx, html) ([]byte, error)`; default runs a [PDF engine](#pdf-engine) (`GOWEASY_PDF_ENGINE`, else `python3`; set one with `SetPDFEngine`); implements `PolicyAwarePDFGenerator` |
 
 Swap any of them with `gw.SetStorage(...)`, `gw.RegisterDataSource(name, ...)`,
 `gw.SetAssetStorage(...)`, `gw.SetFontStorage(...)`, `gw.SetPDFGenerator(...)`.
@@ -1254,6 +1263,55 @@ pdfBytes, err := gw.RenderPDF(ctx, config, map[string]any{"name": "World"})
 See `example_test.go` for runnable versions and `example/` for a fuller app
 with several data sources (see "Running the example app" below).
 
+### PDF engine
+
+The built-in PDF generator runs a PDF engine: the path of a Python
+interpreter that has WeasyPrint (`<path> -m weasyprint`), or of the
+`weasyprint` command. goweasy tells which one it is. The default path is the
+`GOWEASY_PDF_ENGINE` environment variable, else `python3`. To install one, see
+[PDF engine setup](docs/guide/pdf-engine.md).
+
+```go
+gw.SetPDFEngine("/opt/homebrew/bin/weasyprint") // "" restores the default
+
+info, err := goweasy.CheckPDFEngine(ctx, "/opt/homebrew/bin/weasyprint")
+if err != nil {
+	var ee *goweasy.PDFEngineError
+	if errors.As(err, &ee) {
+		log.Printf("engine unusable: %s", ee.Code)
+	}
+} else {
+	log.Printf("%s, WeasyPrint %s", info.Kind, info.WeasyPrintVersion)
+}
+
+for _, e := range goweasy.FindPDFEngines(ctx) { // ready engines first
+	log.Printf("%s ready=%v", e.Path, e.Problem == nil)
+}
+```
+
+- `SetPDFEngine(path)` sets the path. It does not check it, and it affects
+  only the built-in generator, not one set with `SetPDFGenerator`.
+- `CheckPDFEngine(ctx, path)` probes a path (an empty path probes the default)
+  and returns a `PDFEngineInfo` (`Path`, `Kind`, `PythonVersion`,
+  `WeasyPrintVersion`, `Problem`). Its error is a `*PDFEngineError`, non-nil
+  exactly when `Problem` is.
+- `FindPDFEngines(ctx)` probes `PATH` and common install locations and lists
+  every engine it finds, ready ones first, then by highest WeasyPrint version.
+  It runs the candidates, so it can take a few seconds. It does not look for a
+  Windows `weasyprint.exe`: point `SetPDFEngine` at yours.
+- `PDFEngineError.Code` is one of `PDFEngineNotFound`, `PDFEngineUnrecognized`,
+  `PDFEnginePythonTooOld`, `PDFEngineWeasyPrintMissing`,
+  `PDFEngineWeasyPrintTooOld` or `PDFEngineFailed`. The list may grow, so keep
+  a fallback message. `PDFEngineError.Path` and `Err` can hold server details:
+  show them to operators, not to end users.
+- `PDFEngineKindPython` and `PDFEngineKindWeasyPrint` are the values of `Kind`.
+- `IsTemplateError(err)` tells a broken template (its message is written for
+  the template author) from an engine or other failure.
+- Over HTTP, an engine error answers `503` with `code` set to
+  `pdf-engine-<code>` (for example `pdf-engine-python-too-old`) and, where
+  relevant, the params `version` and `minimum`. The path never appears in the
+  body. A broken template answers `400`.
+
 ## Running the example app
 
 `example/` is a separate Go module (`github.com/kodingadventure/goweasy/example`)
@@ -1270,7 +1328,9 @@ moon run example:seed      # sample companies, invoices, and payments (the app s
 moon run root:dev          # the designer dev server (:5173) against the example backend
 ```
 
-PDF output needs WeasyPrint (`moon run root:install-weasyprint`).
+PDF output needs WeasyPrint (`moon run root:install-weasyprint`). The example
+runs `python3` unless `GOWEASY_PDF_ENGINE` names another engine (see
+`example/.env.example`).
 
 ## Project layout
 
@@ -1285,7 +1345,8 @@ testdata/            Fixtures shared by the tests.
 internal/renderer/   Shared CSS and document-wrapper pipeline (BuildFullCSS,
                      WrapHTMLDocument) for raw-mode rendering.
 internal/handlebars/ Built-in raymond helpers for raw-mode templates.
-internal/pdf/        WeasyPrint PDF generator (embedded python3 render script).
+internal/pdf/        WeasyPrint PDF generator: engine detection, and the Go
+                     resource inliner that enforces the Fetch Policy.
 frontend/            React 19 + Mantine + Vite designer UI. The built bundle
                      frontend/build/widget.js is committed and embedded at
                      compile time. frontend/embed/ holds the
@@ -1307,8 +1368,11 @@ docs/                ADRs and agent docs.
 ## Requirements
 
 - Go 1.26+
-- `python3` with `weasyprint` >= 70.0 installed, for PDF generation (`pip install "weasyprint>=70.0"`,
-  or point `PYTHON_PATH` at a Python with it installed)
+- A PDF engine, for PDF generation: Python >= 3.10 with `weasyprint` >= 70.0
+  installed, or the `weasyprint` command >= 70.0. goweasy runs `python3`
+  unless the `GOWEASY_PDF_ENGINE` environment variable or `SetPDFEngine`
+  names another path. See [PDF engine setup](docs/guide/pdf-engine.md).
+  `PYTHON_PATH` is no longer read.
 - A Go HTTP server to mount `gw.Handler()` on: `net/http`, chi, Gin, Echo, or
   [Fiber v3](https://github.com/gofiber/fiber) through `fiberadapter`
 - For the designer: Chrome or Edge 111+, Firefox 114+, or Safari 16.4+
