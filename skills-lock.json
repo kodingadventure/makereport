@@ -36,10 +36,9 @@
     },
     "discuss": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/workspace/discuss/SKILL.md",
-      "computedHash": "53db9cf04d0f1d901d173b63d0fb86354e6a13d45205fed3137bb94244a3ec6c",
+      "computedHash": "3906002de8eea31a22c5771447f7c35ef9b62d64305839c5adc9453712dc55e7",
       "agents": [
         "claude-code"
       ],
@@ -58,10 +57,9 @@
     },
     "execute-plan": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/workflow/execute-plan/SKILL.md",
-      "computedHash": "8d10a281f35e52bf442f2868441df12d69b7a116f3d74cfe1bc734a5a49e0ff6",
+      "computedHash": "1867f781854fc7dcd34c32c92efc3998911eea09c42c4e27150bbbfc56514c4b",
       "agents": [
         "claude-code"
       ],
@@ -69,10 +67,9 @@
     },
     "github-new-issue": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/github/github-new-issue/SKILL.md",
-      "computedHash": "33ca0eb0070f7e9908ddaca16ad3cded988334e268e566e7ce11dbf351594a0e",
+      "computedHash": "0854e22bc6cd84ee54e630a30450e1a6fbbaeef24249e7e7685576f1844150cc",
       "agents": [
         "claude-code"
       ],
@@ -80,10 +77,9 @@
     },
     "github-send-update": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/github/github-send-update/SKILL.md",
-      "computedHash": "38185f28e8f1c7badcbbd50f248d5343574be3b0f6025aa5de6822687111de22",
+      "computedHash": "a1aacf5c3ae77df10d8e74e03b6b01dd4a28ac45dc293cacdc0b1b4dc620a191",
       "agents": [
         "claude-code"
       ],
@@ -91,10 +87,9 @@
     },
     "github-spin-off": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/github/github-spin-off/SKILL.md",
-      "computedHash": "d37c6b5895652ed42a01d33a0b581cb6c589cbd13e728af53aeba2b2f55f6432",
+      "computedHash": "4bbacefcdb0d43a9cada8995fd60dffcf9b5d96b2066e04cb36bf179a784f525",
       "agents": [
         "claude-code"
       ],
@@ -113,10 +108,9 @@
     },
     "guard-plan": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/workflow/guard-plan/SKILL.md",
-      "computedHash": "8d995df7305319b22d5197a34c471c4b89014b3f3a349c156d3a3e76083b18cb",
+      "computedHash": "650860c5a5c97e5c01f5637818718dfaa823db83b0a25e6a1a9c20dfdd9eb273",
       "agents": [
         "claude-code"
       ],
@@ -124,10 +118,9 @@
     },
     "kickoff": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/workspace/kickoff/SKILL.md",
-      "computedHash": "dd0a5d986ad4b50e56f695d49b4e04a434729b64149a0c93b617129f44acae23",
+      "computedHash": "cc498ccc2cb258e902188947fbcded80cfb98b0a8357723cd1b0054118cb53b0",
       "agents": [
         "claude-code"
       ],
@@ -135,10 +128,9 @@
     },
     "msg": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/workspace/msg/SKILL.md",
-      "computedHash": "16cc7ede0f6ddc4863ffc3ca083070a8843502e2c1364c0ddb211cbc2051d48a",
+      "computedHash": "6f0c278daff09738fbf71d03f677c49eaab5f713c2c2d53beb6577f2526bb1eb",
       "agents": [
         "claude-code"
       ],
@@ -157,7 +149,6 @@
     },
     "refine-docs": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/workflow/refine-docs/SKILL.md",
       "computedHash": "969d85e1e296e5a745abca22b37d85369b395ee9fdb71ab1ba98419f5bf8bd29",
@@ -168,10 +159,9 @@
     },
     "resume-here": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/workspace/resume-here/SKILL.md",
-      "computedHash": "72fdc2b66c0b207bb2079179f15db1c6fe42cd91c42b5e211182639908b2266e",
+      "computedHash": "d6ea8ce580b16a89c1c6a2504a1d172d5de63c45f61333a16aa1c230925b742c",
       "agents": [
         "claude-code"
       ],
@@ -179,7 +169,6 @@
     },
     "review-page": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/agent/review-page/SKILL.md",
       "computedHash": "a6459ca6d86e1e7a3aee9eb66561639fe552246b0f1edd64c79a25dd49a70b10",
@@ -190,7 +179,6 @@
     },
     "review-phase": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/workflow/review-phase/SKILL.md",
       "computedHash": "eaadc0d123abb7b58278d3a9b74314a65351ff81ffb40e6fd7c8cea53d08a7d4",
@@ -212,7 +200,6 @@
     },
     "skill-from-context": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/agent/skill-from-context/SKILL.md",
       "computedHash": "792d8d16cec86cce87b379d81437b96b54683ae317da655aa65be2fcf69b13fc",
@@ -223,10 +210,9 @@
     },
     "so-far": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/workspace/so-far/SKILL.md",
-      "computedHash": "8888e069f258dd64764d2ad05cb18365c120d5d3546fadb3ca2f2b0ea8c8d6df",
+      "computedHash": "1280a835b52d16d5e0d01c1dab4a43e3b1f4aff47e3e62e1409bb03de8956989",
       "agents": [
         "claude-code"
       ],
@@ -234,10 +220,9 @@
     },
     "spin-off": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/workspace/spin-off/SKILL.md",
-      "computedHash": "f07e1d88df8f85371defd67a541ffa3af698574e5195c6502431e4ff277a17b3",
+      "computedHash": "6c21c3e66be74f39aacda9be602b853f0653f005db5fc451133d36079eefa345",
       "agents": [
         "claude-code"
       ],
@@ -256,10 +241,9 @@
     },
     "to-plan": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/workflow/to-plan/SKILL.md",
-      "computedHash": "30b3e2886dc6d483e21ba1d60da82685e48f7a04a41b065804135f0177679f1b",
+      "computedHash": "c17ae73fa4e126b65c109e41aa0b4a610c81cbe2f2f34f39893eff7b99d546e8",
       "agents": [
         "claude-code"
       ],
@@ -267,10 +251,9 @@
     },
     "tracker": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/workspace/tracker/SKILL.md",
-      "computedHash": "e6af76a4c6787aa99c8ea6f54844697f29acd7f57794715b5a2a571878018bab",
+      "computedHash": "71d9d7ec6ea803c81986a24b49fd6e705a94d42a202b2de51ee6ea6a87f2172d",
       "agents": [
         "claude-code"
       ],
@@ -289,7 +272,6 @@
     },
     "update-wiki": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/workflow/update-wiki/SKILL.md",
       "computedHash": "3df4d2804243b95799a4fa8f843530a642c8a233da459e5a98665dd14780ad27",
@@ -300,7 +282,6 @@
     },
     "verify": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/workflow/verify/SKILL.md",
       "computedHash": "051c45d7c6bbb0e193b6d811736c1fc91de8212c4602b32b8eff6d3b108bcebd",
@@ -311,7 +292,6 @@
     },
     "what-you-did": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/agent/what-you-did/SKILL.md",
       "computedHash": "216fd16f43d5234101f99f15a21242ddf22648ae411a1ce958a84d766ea1060d",
@@ -322,10 +302,9 @@
     },
     "whatnext": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/workflow/whatnext/SKILL.md",
-      "computedHash": "f5d9dd1461fc5b1902d45afe7fb972d8a14da20828e684d2fb7c142987c0fac7",
+      "computedHash": "79c0b34f02c8f92dd12c7f7808e4d27b908c13e25643784718a734657b5857f2",
       "agents": [
         "claude-code"
       ],
@@ -333,10 +312,9 @@
     },
     "wrap-up": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/workspace/wrap-up/SKILL.md",
-      "computedHash": "65d14f785ed4032d20c3cf73aff5567ff6f940354f32f93f6c051a2bbaa31846",
+      "computedHash": "f39163dcdf152d5b9c6ea14590da55fdf667221e796cb57e89728a36ec2f19cb",
       "agents": [
         "claude-code"
       ],
@@ -355,10 +333,9 @@
     },
     "writing-great-plan": {
       "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
       "sourceType": "github",
       "skillPath": "skills/workflow/writing-great-plan/SKILL.md",
-      "computedHash": "ecf728b56996b06e135249425b2c4f4e6e880d9e26538d5c64a1916c0a2e2961",
+      "computedHash": "b215a67489e9aabeb04319eec8b8b2032d258d37817d6488eb7e38bbb699e3c0",
       "agents": [
         "claude-code"
       ],
