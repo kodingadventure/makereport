@@ -12,7 +12,7 @@
     "format:check": "prettier --check \"**/*.{ts,json,md,yaml,yml}\""
   },
   "devDependencies": {
-    "@playwright/test": "1.65.0",
+    "@playwright/test": "1.65.1",
     "@types/node": "^24.0.0",
     "typescript": "^7.0.2"
   }
