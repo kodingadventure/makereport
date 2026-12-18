@@ -1,345 +1,369 @@
 {
-  "version": 1,
   "skills": {
     "code-review": {
-      "source": "mattpocock/skills",
-      "ref": "4ae2317",
-      "sourceType": "github",
-      "skillPath": "skills/engineering/code-review/SKILL.md",
-      "computedHash": "c2745e2be960b82b9fddd82cf45265f42431e7b045c403f297b25f0f311e9210",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "computedHash": "",
+      "installMode": "copy",
+      "ref": "4ae2317",
+      "skillPath": "skills/engineering/code-review/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "codebase-design": {
-      "source": "mattpocock/skills",
-      "ref": "4ae2317",
-      "sourceType": "github",
-      "skillPath": "skills/engineering/codebase-design/SKILL.md",
-      "computedHash": "aa11a96c08451f4ff86052d5da94004a8c97bb4ea41b2ac8a4300c189f66c89c",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "computedHash": "",
+      "installMode": "copy",
+      "ref": "4ae2317",
+      "skillPath": "skills/engineering/codebase-design/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "diagnosing-bugs": {
-      "source": "mattpocock/skills",
-      "ref": "4ae2317",
-      "sourceType": "github",
-      "skillPath": "skills/engineering/diagnosing-bugs/SKILL.md",
-      "computedHash": "ede7254edbd22fcab97a0941511f7d440d8f9a249348fea97c50987ad5501674",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "computedHash": "",
+      "installMode": "copy",
+      "ref": "4ae2317",
+      "skillPath": "skills/engineering/diagnosing-bugs/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "discuss": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/workspace/discuss/SKILL.md",
-      "computedHash": "3906002de8eea31a22c5771447f7c35ef9b62d64305839c5adc9453712dc55e7",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "33f6eae0daf3066a6740dd436685af06e43c8f217ab76a3c01a85a775df8a1d3",
+      "installMode": "copy",
+      "skillPath": "skills/workspace/discuss/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "domain-modeling": {
-      "source": "mattpocock/skills",
-      "ref": "4ae2317",
-      "sourceType": "github",
-      "skillPath": "skills/engineering/domain-modeling/SKILL.md",
-      "computedHash": "b3eb40152b81f0c98fd2095a023c019452dbdce56f7540cc67fece2972db8369",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "computedHash": "",
+      "installMode": "copy",
+      "ref": "4ae2317",
+      "skillPath": "skills/engineering/domain-modeling/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "execute-plan": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/workflow/execute-plan/SKILL.md",
-      "computedHash": "1867f781854fc7dcd34c32c92efc3998911eea09c42c4e27150bbbfc56514c4b",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "8fcca1fef9f268d860c2518441ed3d84ebfb3cbf6ebcd48536a79bd157e61602",
+      "installMode": "copy",
+      "skillPath": "skills/workflow/execute-plan/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "github-new-issue": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/github/github-new-issue/SKILL.md",
-      "computedHash": "0854e22bc6cd84ee54e630a30450e1a6fbbaeef24249e7e7685576f1844150cc",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "fc518de9b4776c2680d8404a3c9d9133079ef7004c74163664d574abf009157e",
+      "installMode": "copy",
+      "skillPath": "skills/github/github-new-issue/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "github-send-update": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/github/github-send-update/SKILL.md",
-      "computedHash": "a1aacf5c3ae77df10d8e74e03b6b01dd4a28ac45dc293cacdc0b1b4dc620a191",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "ea9c9c7c1908962cc2a56f01aa5295cd7006e1c563b1be3921b414712ce867b4",
+      "installMode": "copy",
+      "skillPath": "skills/github/github-send-update/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "github-spin-off": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/github/github-spin-off/SKILL.md",
-      "computedHash": "4bbacefcdb0d43a9cada8995fd60dffcf9b5d96b2066e04cb36bf179a784f525",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "1f3e9d5aca54a283f564ad90b6cbd2c4d747e145fb8b06ea702026ca8ec22506",
+      "installMode": "copy",
+      "skillPath": "skills/github/github-spin-off/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "grilling": {
-      "source": "mattpocock/skills",
-      "ref": "4ae2317",
-      "sourceType": "github",
-      "skillPath": "skills/productivity/grilling/SKILL.md",
-      "computedHash": "e40cc1d348f6d935e28f1e24474302d7368f0a400429271a43b35fe154891dc5",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "computedHash": "",
+      "installMode": "copy",
+      "ref": "4ae2317",
+      "skillPath": "skills/productivity/grilling/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "guard-plan": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/workflow/guard-plan/SKILL.md",
-      "computedHash": "650860c5a5c97e5c01f5637818718dfaa823db83b0a25e6a1a9c20dfdd9eb273",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "72bfa2c42796f360c2d0cf8a18e91a6f4fea8b2cb318287becec11273d95f45c",
+      "installMode": "copy",
+      "skillPath": "skills/workflow/guard-plan/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "kickoff": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/workspace/kickoff/SKILL.md",
-      "computedHash": "cc498ccc2cb258e902188947fbcded80cfb98b0a8357723cd1b0054118cb53b0",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "c96eebcc823857c3feaef80d159cc475e512b72b8ea24042cbb619f39981b952",
+      "installMode": "copy",
+      "skillPath": "skills/workspace/kickoff/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "msg": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/workspace/msg/SKILL.md",
-      "computedHash": "6f0c278daff09738fbf71d03f677c49eaab5f713c2c2d53beb6577f2526bb1eb",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "084d64e7dff0bc91704f86c252cffe92704cc2134ec0d323b209947f5d6c2175",
+      "installMode": "copy",
+      "skillPath": "skills/workspace/msg/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "pause-here": {
-      "source": "kodingadventure/skeleton-skills",
-      "ref": "v0.3.0",
-      "sourceType": "github",
-      "skillPath": "skills/workspace/pause-here/SKILL.md",
-      "computedHash": "6c523ef671735fd1f5e9e9f6eb09e5cd3839d6a9a911993380609255dd5f8461",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "340ec10f575069804bad94b06792b65de4d03947",
+      "computedHash": "7549d49505d6d1b5ff95f6e16cbbe2b8f58518d98cd85ba60462da4b6b05375f",
+      "installMode": "copy",
+      "ref": "v0.3.0",
+      "skillPath": "skills/workspace/pause-here/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "refine-docs": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/workflow/refine-docs/SKILL.md",
-      "computedHash": "969d85e1e296e5a745abca22b37d85369b395ee9fdb71ab1ba98419f5bf8bd29",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "390bebdb4fc9a600c518884c16a95ea76046d2e2ed32c29410e05a6f1a49f70c",
+      "installMode": "copy",
+      "skillPath": "skills/workflow/refine-docs/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "resume-here": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/workspace/resume-here/SKILL.md",
-      "computedHash": "d6ea8ce580b16a89c1c6a2504a1d172d5de63c45f61333a16aa1c230925b742c",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "61130863669d2311837fd3379238a98160f86127b34bb62cec6776798dfe0604",
+      "installMode": "copy",
+      "skillPath": "skills/workspace/resume-here/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "review-page": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/agent/review-page/SKILL.md",
-      "computedHash": "a6459ca6d86e1e7a3aee9eb66561639fe552246b0f1edd64c79a25dd49a70b10",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "2166e3e31ee1ec980c304a9abc3a427b759459541f706f2a27a7f4b0ce753c87",
+      "installMode": "copy",
+      "skillPath": "skills/agent/review-page/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "review-phase": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/workflow/review-phase/SKILL.md",
-      "computedHash": "eaadc0d123abb7b58278d3a9b74314a65351ff81ffb40e6fd7c8cea53d08a7d4",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "8a9dffecf698ca9b59eaa5d826827195d4dcf28b29cda97a0ae1908c722166bc",
+      "installMode": "copy",
+      "skillPath": "skills/workflow/review-phase/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "setup-matt-pocock-skills": {
-      "source": "mattpocock/skills",
-      "ref": "4ae2317",
-      "sourceType": "github",
-      "skillPath": "skills/engineering/setup-matt-pocock-skills/SKILL.md",
-      "computedHash": "50d6c45174f56a4323b24978f36fcc9169fae0b3abb026587bf636e468c4954c",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "computedHash": "",
+      "installMode": "copy",
+      "ref": "4ae2317",
+      "skillPath": "skills/engineering/setup-matt-pocock-skills/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "skill-from-context": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/agent/skill-from-context/SKILL.md",
-      "computedHash": "792d8d16cec86cce87b379d81437b96b54683ae317da655aa65be2fcf69b13fc",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "8e3b08b75f459f197242ffde039930497f96f7b839743b017789491889e50b29",
+      "installMode": "copy",
+      "skillPath": "skills/agent/skill-from-context/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "so-far": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/workspace/so-far/SKILL.md",
-      "computedHash": "1280a835b52d16d5e0d01c1dab4a43e3b1f4aff47e3e62e1409bb03de8956989",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "c2b43756b671c03ad7a729f0beb14a712cbd50f23a43d94bf5de89bb64f4ca93",
+      "installMode": "copy",
+      "skillPath": "skills/workspace/so-far/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "spin-off": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/workspace/spin-off/SKILL.md",
-      "computedHash": "6c21c3e66be74f39aacda9be602b853f0653f005db5fc451133d36079eefa345",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "2daf8f7fc83efb49c4a0d83d375ab6d1cd4465dd1d9eed4e28b3e651ecaffd8f",
+      "installMode": "copy",
+      "skillPath": "skills/workspace/spin-off/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "tdd": {
-      "source": "mattpocock/skills",
-      "ref": "4ae2317",
-      "sourceType": "github",
-      "skillPath": "skills/engineering/tdd/SKILL.md",
-      "computedHash": "daf55026f456af104a72fa43247f7bcec89e5127316dc5b1b8d675d6a9d8ce94",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "computedHash": "",
+      "installMode": "copy",
+      "ref": "4ae2317",
+      "skillPath": "skills/engineering/tdd/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "to-plan": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/workflow/to-plan/SKILL.md",
-      "computedHash": "c17ae73fa4e126b65c109e41aa0b4a610c81cbe2f2f34f39893eff7b99d546e8",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "2d959520e13c622524dd5374a5cbc65a4c901f3c161557584ddbea0910128192",
+      "installMode": "copy",
+      "skillPath": "skills/workflow/to-plan/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "tracker": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/workspace/tracker/SKILL.md",
-      "computedHash": "71d9d7ec6ea803c81986a24b49fd6e705a94d42a202b2de51ee6ea6a87f2172d",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "5e9fa5f5a3176e682d4278174aaf50c1efb7d7bc9894a041ebdbf0b6a63d534c",
+      "installMode": "copy",
+      "skillPath": "skills/workspace/tracker/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "triage": {
-      "source": "mattpocock/skills",
-      "ref": "4ae2317",
-      "sourceType": "github",
-      "skillPath": "skills/engineering/triage/SKILL.md",
-      "computedHash": "a683e69163e23630f39c05a50fb9d83a3795a6a6fbd317357669e082cd43a158",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "computedHash": "",
+      "installMode": "copy",
+      "ref": "4ae2317",
+      "skillPath": "skills/engineering/triage/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "update-wiki": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/workflow/update-wiki/SKILL.md",
-      "computedHash": "3df4d2804243b95799a4fa8f843530a642c8a233da459e5a98665dd14780ad27",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "678b97b5f1a46e827aeb82c6e94c7881d99e2eac98b753d50634a5e37b349181",
+      "installMode": "copy",
+      "skillPath": "skills/workflow/update-wiki/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "verify": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/workflow/verify/SKILL.md",
-      "computedHash": "051c45d7c6bbb0e193b6d811736c1fc91de8212c4602b32b8eff6d3b108bcebd",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "dcf1e343eba82edd042a6408a78ed0f7d484cdba5a1e2c4fc1f4ae76990dcb69",
+      "installMode": "copy",
+      "skillPath": "skills/workflow/verify/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "what-you-did": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/agent/what-you-did/SKILL.md",
-      "computedHash": "216fd16f43d5234101f99f15a21242ddf22648ae411a1ce958a84d766ea1060d",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "0fa849fff786bc66c4c2872cc6246e950cd9b6b315600329b90f78657fbafe5c",
+      "installMode": "copy",
+      "skillPath": "skills/agent/what-you-did/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "whatnext": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/workflow/whatnext/SKILL.md",
-      "computedHash": "79c0b34f02c8f92dd12c7f7808e4d27b908c13e25643784718a734657b5857f2",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "63a402c6bf20fe293d79a16e073c39e2dae54eddb2edaf2d2b770c4c63961bbc",
+      "installMode": "copy",
+      "skillPath": "skills/workflow/whatnext/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "wrap-up": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/workspace/wrap-up/SKILL.md",
-      "computedHash": "f39163dcdf152d5b9c6ea14590da55fdf667221e796cb57e89728a36ec2f19cb",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "dce357c0895dc1d3ab480ab36b6b2f96b7f1873e25399c24761949e207a57ce1",
+      "installMode": "copy",
+      "skillPath": "skills/workspace/wrap-up/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     },
     "writing-for-agents": {
-      "source": "mattpocock/skills",
-      "ref": "4ae2317",
-      "sourceType": "github",
-      "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
-      "computedHash": "95da47fc97af998e85b7d7e6d57b3ac76727c1e290cfe9ea09005aacb826959f",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "computedHash": "",
+      "installMode": "copy",
+      "ref": "4ae2317",
+      "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "writing-great-plan": {
-      "source": "kodingadventure/skeleton-skills",
-      "sourceType": "github",
-      "skillPath": "skills/workflow/writing-great-plan/SKILL.md",
-      "computedHash": "b215a67489e9aabeb04319eec8b8b2032d258d37817d6488eb7e38bbb699e3c0",
       "agents": [
         "claude-code"
       ],
-      "installMode": "copy"
+      "commit": "056649928a87988dc7e1cdebdbec91b9a1910caa",
+      "computedHash": "6f0d935ca02c529156922dc739095b5c52a35cd8290eaf762943293c2f2b44a7",
+      "installMode": "copy",
+      "skillPath": "skills/workflow/writing-great-plan/SKILL.md",
+      "source": "kodingadventure/skeleton-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
