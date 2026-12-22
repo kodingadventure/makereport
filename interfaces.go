@@ -232,11 +232,12 @@ func (m *MemoryStorage) List(_ context.Context, skip, limit int) ([]*Template, e
 		templates = append(templates, m.templates[id])
 	}
 
+	skip = max(skip, 0)
 	if skip >= len(templates) {
 		return []*Template{}, nil
 	}
 	end := len(templates)
-	if limit > 0 && skip+limit < end {
+	if limit > 0 && limit < end-skip {
 		end = skip + limit
 	}
 

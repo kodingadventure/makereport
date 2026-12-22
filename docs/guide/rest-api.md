@@ -49,9 +49,10 @@ A successful request answers `200`, except these: creating a template and
 uploading an asset answer `201`, and deleting a template or an asset and the two
 rescan routes answer `204` with no body.
 
-The paginated lists take `skip` (default `0`) and `limit` (default `50`; a
-value above `100` is lowered to `100`) and answer
-`{"data": [...], "skip": 0, "limit": 50}`.
+The paginated lists take `skip` (default `0`; a negative value becomes `0`) and
+`limit` (default `50`; a value below `1` becomes `50` and a value above `100`
+becomes `100`). They answer `{"data": [...], "skip": 0, "limit": 50}` with the
+values used.
 
 ### Create a template
 

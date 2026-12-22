@@ -82,9 +82,9 @@ gw.RegisterDataSource("orders", orders)
 
 The function may return one struct, which reaches the template as a single
 object, or a slice, which reaches it as `rows`. The result goes through
-`encoding/json`, so `json` tags name the fields. A `nil` slice is an error:
-return an empty slice when there are no rows. Without `WithTestConnection` the
-connection test always succeeds.
+`encoding/json`, so `json` tags name the fields. A `nil` slice means no rows.
+A `nil` pointer or map is an error. Without `WithTestConnection` the connection
+test always succeeds.
 
 ## PDF engine
 

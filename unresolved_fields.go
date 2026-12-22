@@ -63,7 +63,7 @@ func (w *fieldWalker) walk(tplStr string, ctx interface{}) {
 	if strings.TrimSpace(tplStr) == "" {
 		return
 	}
-	tplStr = preprocessPageTokens(tplStr)
+	tplStr = pageTokens.Replace(tplStr)
 	program, err := parser.Parse(tplStr)
 	if err != nil {
 		return // syntax errors surface via RenderHTML; nothing to check here

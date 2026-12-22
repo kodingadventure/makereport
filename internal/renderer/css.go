@@ -442,10 +442,13 @@ func paginationCSS() string {
 	return `
 /* Pagination utilities */
 /* Page number element - uses CSS counters for page numbering.
-   Each instance gets an inline <style> with a dynamically generated content rule. */
+   One class per token, so header, footer and body tokens never collide. */
 .page-number {
   white-space: nowrap;
 }
+
+.pn-raw-page::after { content: counter(page); }
+.pn-raw-total::after { content: counter(pages); }
 
 .page-break {
   page-break-after: always;

@@ -135,11 +135,7 @@ func (gw *Goweasy) listAssetsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	skip := queryInt(r, "skip", 0)
-	limit := queryInt(r, "limit", 50)
-	if limit > 100 {
-		limit = 100
-	}
+	skip, limit := pageParams(r)
 
 	assets, err := gw.assetStorage.List(r.Context(), skip, limit)
 	if err != nil {
@@ -298,11 +294,7 @@ func (gw *Goweasy) listImagesHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	skip := queryInt(r, "skip", 0)
-	limit := queryInt(r, "limit", 50)
-	if limit > 100 {
-		limit = 100
-	}
+	skip, limit := pageParams(r)
 
 	assets, err := gw.assetStorage.List(r.Context(), skip, limit)
 	if err != nil {

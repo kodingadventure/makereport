@@ -3,6 +3,7 @@ package tests
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"math"
 	"strings"
 	"testing"
@@ -259,4 +260,48 @@ func TestRawModeTallHeaderStaysOnPage(t *testing.T) {
 	const a4HeightPt = 841.89
 	require.LessOrEqual(t, topLineY, a4HeightPt,
 		"header content taller than the page margin must stay on-page (top-anchored), not bleed above the physical page edge")
+}
+
+// pageTokenConfig is a 3-page raw report with a page token in both the header
+// and the footer.
+func pageTokenConfig() *goweasy.ReportConfig {
+	return &goweasy.ReportConfig{
+		RawHeaderHTML: `<div>TOTAL[{{#totalPages}}]</div>`,
+		RawFooterHTML: `<div>NUM[{{#page}}]</div>`,
+		RawHTML: `<p>one</p><div class="page-break"></div><p>two</p>` +
+			`<div class="page-break"></div><p>three</p>`,
+		Layout: goweasy.LayoutConfig{
+			Page: &goweasy.PageSettings{Size: "A4", Margin: "20mm"},
+		},
+	}
+}
+
+// TestRawModePageTokensDoNotShareIDs guards header, footer and body tokens
+// against overwriting each other: none may depend on a per-section element ID.
+func TestRawModePageTokensDoNotShareIDs(t *testing.T) {
+	config := pageTokenConfig()
+	config.RawHTML = `<p>{{#page}}/{{#totalPages}}</p>`
+
+	html, err := goweasy.New().RenderHTML(context.Background(), config, nil)
+	require.NoError(t, err)
+
+	require.NotContains(t, html, "pn-raw-1")
+	require.Equal(t, 2, strings.Count(html, `class="page-number pn-raw-page"`))
+	require.Equal(t, 2, strings.Count(html, `class="page-number pn-raw-total"`))
+	require.Contains(t, html, `.pn-raw-page::after { content: counter(page); }`)
+	require.Contains(t, html, `.pn-raw-total::after { content: counter(pages); }`)
+}
+
+func TestRawModePDFPageTokensInHeaderAndFooter(t *testing.T) {
+	skipWithoutWeasyPrint(t)
+
+	pdfBytes, err := goweasy.New().RenderPDF(context.Background(), pageTokenConfig(), nil)
+	require.NoError(t, err)
+
+	pages := extractPDFPageTexts(t, pdfBytes)
+	require.Len(t, pages, 3)
+	for i, text := range pages {
+		require.Contains(t, text, "TOTAL[3]", "page %d", i+1)
+		require.Contains(t, text, fmt.Sprintf("NUM[%d]", i+1), "page %d", i+1)
+	}
 }

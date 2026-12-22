@@ -19,8 +19,9 @@ type Asset struct {
 	// asset was discovered from a local directory (fonts via RescanFonts,
 	// and images via RescanImages). When set, ResolveURL uses this path
 	// directly instead of baseDir/id — the directory is the single source
-	// of truth, no copy is made. Empty for uploaded assets.
-	Path string `json:"path,omitempty"`
+	// of truth, no copy is made. Empty for uploaded assets. Never encoded as
+	// JSON, so the API does not show server paths.
+	Path string `json:"-"`
 }
 
 // Font groups up to four Font Faces under one CSS family name.

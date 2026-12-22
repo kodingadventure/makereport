@@ -324,11 +324,12 @@ func (s *LocalAssetStorage) List(_ context.Context, skip, limit int) ([]*Asset, 
 		assets = append(assets, s.assets[id])
 	}
 
+	skip = max(skip, 0)
 	if skip >= len(assets) {
 		return []*Asset{}, nil
 	}
 	end := len(assets)
-	if limit > 0 && skip+limit < end {
+	if limit > 0 && limit < end-skip {
 		end = skip + limit
 	}
 	return assets[skip:end], nil

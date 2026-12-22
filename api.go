@@ -164,11 +164,7 @@ func (gw *Goweasy) createTemplateHandler(w http.ResponseWriter, r *http.Request)
 
 // listTemplatesHandler handles GET /api/templates
 func (gw *Goweasy) listTemplatesHandler(w http.ResponseWriter, r *http.Request) {
-	skip := queryInt(r, "skip", 0)
-	limit := queryInt(r, "limit", 50)
-	if limit > 100 {
-		limit = 100
-	}
+	skip, limit := pageParams(r)
 
 	templates, err := gw.storage.List(r.Context(), skip, limit)
 	if err != nil {
