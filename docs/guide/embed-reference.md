@@ -1,6 +1,7 @@
 # Embed reference
+<!-- {% raw %} -->
 
-Every prop, event, styling part and label rule of the embedded designer. For a first setup, read [Embedding the designer as a React component](../../README.md#embedding-the-designer-as-a-react-component) first.
+Every prop, event, styling part and label rule of the embedded designer. For a first setup, read [Embedding the designer as a React component](./embedding.md) first.
 
 The contract lives in `goweasy-designer-elements.d.ts`, `goweasy-designer-labels.ts` and `goweasy-designer.tsx`. Copy them into your app with `goweasy-sync embed-types`, which marks files that did not exist before with `(new)`; commit those too.
 
@@ -17,19 +18,19 @@ The contract lives in `goweasy-designer-elements.d.ts`, `goweasy-designer-labels
 | `onDirtyChange` | `(dirty: boolean) => void` | no | Fires when the editor's unsaved state changes: `true` once its content differs from what was last loaded or saved, `false` after a save, after undoing back to that content, or when the editor closes. See [Unsaved changes](#unsaved-changes). |
 | `getAuthHeaders` | `() => Record<string, string> \| undefined \| null` | no | Called fresh on every request the widget's internal API client makes; the returned object is merged into that request's headers. Use it to attach your host app's auth token. Omit if your backend already authenticates the widget's requests some other way (e.g. a same-origin session cookie). |
 | `basePath` | `string` | no | Mount path of the goweasy backend this designer talks to (the value passed to `SetBasePath`). Omit to use the base path `widget.js` was served from. Set per instance to point several designers on one page at different backends; changing it remounts the widget. |
-| `theme` | `MantineThemeOverride` | no | Mantine theme override applied to the widget's own internal `MantineProvider` — see [Theming the widget](../../README.md#theming-the-widget). |
-| `colorScheme` | `"light" \| "dark" \| "auto"` | no | Light/dark mode for the widget's own internal `MantineProvider` — see [Theming the widget](../../README.md#theming-the-widget). |
-| `locale` | `string` | no | UI language as a BCP 47 tag. Built-in dictionaries: `en` (default) and `id`. Any other tag formats dates for that locale and takes its text from `labels`. Can change at runtime without losing editor state. See [Translating the designer](../../README.md#translating-the-designer). |
-| `labels` | `Partial<GoWeasyLabels>` | no | Overrides individual UI texts, per key. Precedence: a button's own `children` (`backButton`, `downloadPdfButton`, `newReportButton`, `saveButton`) > `labels` > the `locale` dictionary > English. See [Translating the designer](../../README.md#translating-the-designer). |
+| `theme` | `MantineThemeOverride` | no | Mantine theme override applied to the widget's own internal `MantineProvider` — see [Theming the widget](./embedding.md#theming-the-widget). |
+| `colorScheme` | `"light" \| "dark" \| "auto"` | no | Light/dark mode for the widget's own internal `MantineProvider` — see [Theming the widget](./embedding.md#theming-the-widget). |
+| `locale` | `string` | no | UI language as a BCP 47 tag. Built-in dictionaries: `en` (default) and `id`. Any other tag formats dates for that locale and takes its text from `labels`. Can change at runtime without losing editor state. See [Translating the designer](./embedding.md#translating-the-designer). |
+| `labels` | `Partial<GoWeasyLabels>` | no | Overrides individual UI texts, per key. Precedence: a button's own `children` (`backButton`, `downloadPdfButton`, `newReportButton`, `saveButton`) > `labels` > the `locale` dictionary > English. See [Translating the designer](./embedding.md#translating-the-designer). |
 | `title` | `string \| null \| TextProps` | no | Header title. Omit for the default "Goweasy Designer"; pass `null` or `""` to hide it; pass a string to just change the text; pass Mantine `TextProps` (e.g. `{ children, fw, c, ... }`) for full control over content and styling. |
-| `icon` | `ReactNode \| null` | no | Header icon, replacing the default file-text icon. Pass `null` to hide it. See [Customizing the header](../../README.md#customizing-the-header) for a caveat on custom icon components. |
+| `icon` | `ReactNode \| null` | no | Header icon, replacing the default file-text icon. Pass `null` to hide it. See [Customizing the header](./embedding.md#customizing-the-header) for a caveat on custom icon components. |
 | `newReportButton` | `false \| ButtonProps` | no | Controls the header's "New Report" button. Omit to show it with the default label; pass `false` to hide it; pass Mantine `ButtonProps` (e.g. `{ children, size, color, ... }`) for a custom label and/or full styling control. |
 | `backButton` | `false \| ButtonProps` | no | Controls the editor's "Back" button. Omit to show it with the default label; pass `false` to hide it; pass Mantine `ButtonProps` (e.g. `{ children, size, ... }`) for a custom label and/or styling. An `onClick` overrides the built-in behavior, including the discard modal and `goweasy:close`. |
 | `downloadPdfButton` | `false \| ButtonProps` | no | Controls the editor's "Download PDF" button. Omit to show it with the default label; pass `false` to hide it; pass Mantine `ButtonProps` for a custom label and/or styling. An `onClick` overrides the built-in behavior, including `goweasy:download-pdf`. |
 | `saveButton` | `false \| ButtonProps` | no | Controls the editor's "Save Report" button. Omit to show it with the default label; pass `false` to hide it; pass Mantine `ButtonProps` for a custom label and/or styling. An `onClick` overrides the built-in save. |
 | `defaultPanelsCollapsed` | `boolean \| { left?: boolean; right?: boolean }` | no | Starts the editor with the side panels collapsed: `true` for both, or `left` / `right` per side. Read each time the editor opens; the user can still open the panels. |
-| `styles` | `Partial<Record<GoWeasyDesignerPart, CSSProperties>>` | no | Inline styles applied to specific parts of the widget's internal layout. See [Styling internal parts](../../README.md#styling-internal-parts). |
-| `classNames` | `Partial<Record<GoWeasyDesignerPart, string>>` | no | Extra CSS classes applied to specific parts of the widget's internal layout. See [Styling internal parts](../../README.md#styling-internal-parts). |
+| `styles` | `Partial<Record<GoWeasyDesignerPart, CSSProperties>>` | no | Inline styles applied to specific parts of the widget's internal layout. See [Styling internal parts](./embedding.md#styling-internal-parts). |
+| `classNames` | `Partial<Record<GoWeasyDesignerPart, string>>` | no | Extra CSS classes applied to specific parts of the widget's internal layout. See [Styling internal parts](./embedding.md#styling-internal-parts). |
 | `className` | `string` | no | CSS class applied to the wrapper element. |
 | `style` | `CSSProperties` | no | Inline styles applied to the wrapper element — use this to size it (see above). |
 
@@ -44,7 +45,7 @@ The `<goweasy-designer>` Custom Element dispatches these events. They bubble and
 | `goweasy:download-pdf` | yes | `GoWeasyPdfDownload` (`{ blob: Blob; filename: string }`) |
 | `goweasy:dirty-change` | no | `GoWeasyDirtyChange` (`{ dirty: boolean }`) |
 
-A non-React host calls `event.preventDefault()` in its `goweasy:close` or `goweasy:download-pdf` listener to take over. Without that, Back goes to the built-in template list and Download PDF uses `<a download>`. The React wrapper does this for you when `onClose` or `onDownloadPdf` is given. `<a download>` saves nothing in some desktop webviews (for example WKWebView), so a desktop host should use `onDownloadPdf` or `downloadPdfButton={false}`. See [ADR 0015](../adr/0015-host-takeover-via-cancelable-events.md).
+A non-React host calls `event.preventDefault()` in its `goweasy:close` or `goweasy:download-pdf` listener to take over. Without that, Back goes to the built-in template list and Download PDF uses `<a download>`. The React wrapper does this for you when `onClose` or `onDownloadPdf` is given. `<a download>` saves nothing in some desktop webviews (for example WKWebView), so a desktop host should use `onDownloadPdf` or `downloadPdfButton={false}`. See [ADR 0015](https://github.com/kodingadventure/goweasy/blob/main/docs/adr/0015-host-takeover-via-cancelable-events.md).
 
 ## Unsaved changes
 
@@ -83,9 +84,9 @@ The React wrapper compares `theme`, `styles`, `classNames` and `labels` by conte
 
 ## Styling parts
 
-`styles` and `classNames` target eight named parts: `root`, `header`, `editorArea`, `sidePanelLeft`, `sidePanelRight`, `tabs`, `codeEditor` and `previewPanel`. The list is additive: parts may be added, never renamed or removed. See [ADR 0016](../adr/0016-named-styling-seams.md) and [Styling internal parts](../../README.md#styling-internal-parts) in the README.
+`styles` and `classNames` target eight named parts: `root`, `header`, `editorArea`, `sidePanelLeft`, `sidePanelRight`, `tabs`, `codeEditor` and `previewPanel`. The list is additive: parts may be added, never renamed or removed. See [ADR 0016](https://github.com/kodingadventure/goweasy/blob/main/docs/adr/0016-named-styling-seams.md) and [Styling internal parts](./embedding.md#styling-internal-parts).
 
-Two CSS variables, typed as `GoWeasyDesignerCssVars`, set a collapsed side panel's rail: `--goweasy-panel-rail-width` (default `40px`) and `--goweasy-panel-rail-gap` (default the theme's `md` spacing). Set them in `styles` on `sidePanelLeft`, `sidePanelRight` or `root`. `editorArea` has a default padding of the theme's `md` spacing; padding from `styles.editorArea` or `classNames.editorArea` replaces it. Details: [Styling internal parts](../../README.md#styling-internal-parts).
+Two CSS variables, typed as `GoWeasyDesignerCssVars`, set a collapsed side panel's rail: `--goweasy-panel-rail-width` (default `40px`) and `--goweasy-panel-rail-gap` (default the theme's `md` spacing). Set them in `styles` on `sidePanelLeft`, `sidePanelRight` or `root`. `editorArea` has a default padding of the theme's `md` spacing; padding from `styles.editorArea` or `classNames.editorArea` replaces it. Details: [Styling internal parts](./embedding.md#styling-internal-parts).
 
 ## Labels
 
@@ -96,4 +97,6 @@ A text resolves in this order:
 3. The `locale` dictionary.
 4. English.
 
-The full key list is `goweasyLabelsEn` in `goweasy-designer-labels.ts`. Keys are only added, never renamed. If you type your dictionary as `GoWeasyLabels`, a key added in a later release fails to compile until you translate it. This is intended. See [ADR 0017](../adr/0017-ui-language-labels-and-error-codes.md) and [Translating the designer](../../README.md#translating-the-designer) in the README.
+The full key list is `goweasyLabelsEn` in `goweasy-designer-labels.ts`. Keys are only added, never renamed. If you type your dictionary as `GoWeasyLabels`, a key added in a later release fails to compile until you translate it. This is intended. See [ADR 0017](https://github.com/kodingadventure/goweasy/blob/main/docs/adr/0017-ui-language-labels-and-error-codes.md) and [Translating the designer](./embedding.md#translating-the-designer).
+
+<!-- {% endraw %} -->

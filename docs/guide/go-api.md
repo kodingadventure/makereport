@@ -61,7 +61,7 @@ pdfBytes, err := gw.RenderPDF(ctx, config, map[string]any{"name": "World"})
 
 See `example_test.go` for runnable versions and `example/` for a fuller app
 with several data sources (see
-[Running the example app](https://github.com/kodingadventure/goweasy/blob/main/CONTRIBUTING.md)).
+[Running the example app](https://github.com/kodingadventure/goweasy/blob/main/CONTRIBUTING.md#running-the-example-app)).
 
 ## PDF engine
 

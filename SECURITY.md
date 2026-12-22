@@ -23,7 +23,7 @@ details that [should stay hidden](docs/adr/0007-public-error-messages.md).
 
 Out of scope: unauthenticated access to the routes. goweasy does not
 authenticate requests; the host application must. See
-[Security](README.md#security) in the README.
+[Security](docs/guide/security.md) in the guide.
 
 Vulnerabilities in WeasyPrint or another dependency belong with that project,
 unless goweasy uses it in a way that makes the problem worse.

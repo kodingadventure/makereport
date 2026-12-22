@@ -276,7 +276,7 @@ $1 $2
   <div class="item">{{name}}</div>
 {{/each}}`}),z.jsx(Kd,{size:`sm`,fw:600,mb:4,children:n(`help.templateKeepFirstTitle`)}),z.jsx(mp,{block:!0,children:`{{#each rows}}
   <div class="item {{#if @first}}avoid-break{{/if}}">{{name}}</div>
-{{/each}}`})]}),z.jsx(Kd,{size:`xs`,c:`dimmed`,children:r(`help.templateReadmeNote`,{readme:z.jsx(Yd,{href:`https://github.com/kodingadventure/goweasy#handlebars-authoring-reference`,target:`_blank`,rel:`noreferrer`,children:`README.md`})})})]})})}var Ble=`<table>
+{{/each}}`})]}),z.jsx(Kd,{size:`xs`,c:`dimmed`,children:r(`help.templateReadmeNote`,{readme:z.jsx(Yd,{href:`https://github.com/kodingadventure/goweasy/blob/main/docs/guide/templates-reference.md`,target:`_blank`,rel:`noreferrer`,children:`templates-reference.md`})})})]})})}var Ble=`<table>
   {{#each rows}}
     <tr>
       <td>{{this.id}}</td>

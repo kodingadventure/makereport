@@ -1,4 +1,5 @@
 # Designer tour
+<!-- {% raw %} -->
 
 This page answers one question: what is each screen of the designer for?
 
@@ -79,3 +80,5 @@ The preview can show up to two warnings above the page.
 `Save Report` stores your changes. Preview and PDF use what is on screen, saved or not. If you click `Back` with unsaved changes, the designer asks whether to discard them.
 
 Next: [Templates & Handlebars](./templates.md)
+
+<!-- {% endraw %} -->
