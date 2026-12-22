@@ -1,6 +1,6 @@
 // Package goweasy is an embeddable report designer and rendering library.
 // It provides raw Handlebars template rendering, pluggable data sources/storage,
-// and a WeasyPrint PDF pipeline — all behind a single Fiber-mountable API with
+// and a WeasyPrint PDF pipeline — all behind a single http.Handler with
 // an embedded React designer UI.
 package goweasy
 
