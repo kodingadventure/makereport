@@ -67,4 +67,4 @@ log.Printf("%s, WeasyPrint %s", info.Kind, info.WeasyPrintVersion)
 
 `FindPDFEngines` looks on `PATH` and in common install locations and lists every engine it finds, ready ones first. It does not look for a Windows `weasyprint.exe`, because the executable has no fixed install location: on Windows, give `SetPDFEngine` the path yourself.
 
-If a render fails because of the engine, the API answers `503` with a code such as `pdf-engine-not-found`, and the designer shows a message for it. See [PDF engine](../../README.md#pdf-engine) for the codes and [FAQ](./faq.md#download-pdf-fails-or-weasyprint-is-not-found).
+If a render fails because of the engine, the API answers `503` with a code such as `pdf-engine-not-found`, and the designer shows a message for it. See [PDF engine](./go-api.md#pdf-engine) for the codes and [FAQ](./faq.md#download-pdf-fails-or-weasyprint-is-not-found).

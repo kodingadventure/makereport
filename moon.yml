@@ -64,6 +64,12 @@ tasks:
     options:
       runInCI: false
 
+  # GitHub Pages publishes docs/guide/ with Jekyll.
+  check-guide:
+    command: "bash scripts/check-guide.sh"
+    options:
+      cache: false
+
   install-weasyprint:
     command: "python3 -m pip install --upgrade \"weasyprint>=70.0\""
     options:

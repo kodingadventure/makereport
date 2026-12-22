@@ -1,10 +1,11 @@
 # Quick start
+<!-- {% raw %} -->
 
 This page answers one question: how do you get the designer running in a new Go project and download your first PDF?
 
 ## Before you start
 
-You need Go and WeasyPrint. The versions and the install line are in [Requirements](../../README.md#requirements); they are not repeated here. Without WeasyPrint the designer still runs and the preview works, but Download PDF fails.
+You need Go and WeasyPrint. The versions are in [Requirements](https://github.com/kodingadventure/goweasy/blob/main/README.md#requirements) and the install commands in [PDF engine setup](./pdf-engine.md); they are not repeated here. Without WeasyPrint the designer still runs and the preview works, but Download PDF fails.
 
 ## Create a project
 
@@ -116,11 +117,13 @@ fiberadapter.RegisterRoutes(app, gw)
 log.Fatal(app.Listen(":3000"))
 ```
 
-Swap the imports too: drop `net/http` and `time`, add `github.com/gofiber/fiber/v3` and `github.com/kodingadventure/goweasy/fiberadapter`, then run `go mod tidy`. The designer is still at `http://localhost:3000/designer/`. For chi, Gin and Echo, see [Mounting on your server](../../README.md#mounting-on-your-server).
+Swap the imports too: drop `net/http` and `time`, add `github.com/gofiber/fiber/v3` and `github.com/kodingadventure/goweasy/fiberadapter`, then run `go mod tidy`. The designer is still at `http://localhost:3000/designer/`. For chi, Gin and Echo, see [Mounting on your server](./mounting.md).
 
 ## Two things to know now
 
-- **Templates live in memory.** The default storage keeps saved reports in the process, so they are gone after a restart. Plug in your own storage with `SetStorage`; see [Programmatic usage](../../README.md#programmatic-usage) and [Extension points](../../README.md#extension-points).
+- **Templates live in memory.** The default storage keeps saved reports in the process, so they are gone after a restart. Plug in your own storage with `SetStorage`; see [Programmatic usage](./go-api.md#programmatic-usage) and [Extension points](./go-api.md#extension-points).
 - **There is no login.** Anyone who can reach the designer can read and change everything it can reach. Read [Security](./security.md) before you expose it.
 
 Next: [Designer tour](./designer-tour.md)
+
+<!-- {% endraw %} -->

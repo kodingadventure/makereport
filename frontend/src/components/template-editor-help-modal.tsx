@@ -133,11 +133,11 @@ export default function TemplateEditorHelpModal({ opened, onClose }: TemplateEdi
           {tNode("help.templateReadmeNote", {
             readme: (
               <Anchor
-                href="https://github.com/kodingadventure/goweasy#handlebars-authoring-reference"
+                href="https://github.com/kodingadventure/goweasy/blob/main/docs/guide/templates-reference.md"
                 target="_blank"
                 rel="noreferrer"
               >
-                README.md
+                templates-reference.md
               </Anchor>
             ),
           })}

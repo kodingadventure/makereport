@@ -45,12 +45,40 @@ separate step.
 PDF tests skip when WeasyPrint is missing. CI sets
 `GOWEASY_REQUIRE_WEASYPRINT=1`, which turns that skip into a failure.
 
+## Running the example app
+
+`example/` is a separate Go module (`github.com/kodingadventure/goweasy/example`)
+with a realistic invoicing app built on goweasy: seeded templates and data
+sources in `example/showcase/`, and a React front end in `example/frontend/`.
+Tool versions (Node, Go, golangci-lint) are pinned in `.moon/toolchains.yml`
+and installed by [moon](https://moonrepo.dev); run everything through
+`moon run`:
+
+```sh
+moon run install           # Go and frontend dependencies
+moon run example:dev       # the example app (Vite on :5174, Go API on :8080)
+moon run example:seed      # sample companies, invoices, and payments (the app starts empty)
+moon run dev               # the designer dev server (:5173) against the example backend
+```
+
+PDF output needs WeasyPrint (`moon run install-weasyprint`). The example
+runs `python3` unless `GOWEASY_PDF_ENGINE` names another engine (see
+`example/.env.example`).
+
 ## User guide
 
 The user guide is in [`docs/guide/`](docs/guide/README.md), written as plain
 Markdown that renders the same on GitHub and Jekyll. Screenshots are regenerated
 with `moon run example-e2e:screenshots` when the designer UI changes; commit the
 updated PNGs in `docs/guide/assets/`. This task is not run in CI.
+
+GitHub Pages publishes the guide with Jekyll, so two rules apply:
+
+- A page that contains `{{` or `{%` starts with `<!-- {% raw %} -->` after its
+  title and ends with `<!-- {% endraw %} -->`.
+- Links that leave `docs/guide/` are absolute GitHub URLs.
+
+`moon run check-guide` checks both.
 
 ## Branches and pull requests
 
@@ -114,6 +142,39 @@ candidate to that section until the stable version is out.
 - **Keep the embed contract in sync.** `example/frontend/src/embed/` must stay
   identical to `frontend/embed/`: run `moon run example:sync-designer-types`.
 - **Add tests** for behavior you change. Lint, formatting, and tests must pass.
+
+## Project layout
+
+```
+*.go (repo root)     Public package goweasy — Goweasy struct, domain model
+                     types (defined here), Storage/DataSource/PDFGenerator interfaces,
+                     the net/http Handler, go:embed frontend serving, schema
+                     inference.
+fiberadapter/        Fiber v3 adapter (fiberadapter.RegisterRoutes).
+datasource/          Generic DataSource adapter (datasource.New).
+testdata/            Fixtures shared by the tests.
+internal/renderer/   Shared CSS and document-wrapper pipeline (BuildFullCSS,
+                     WrapHTMLDocument) for raw-mode rendering.
+internal/handlebars/ Built-in raymond helpers for raw-mode templates.
+internal/pdf/        WeasyPrint PDF generator: engine detection, and the Go
+                     resource inliner that enforces the Fetch Policy.
+frontend/            React 19 + Mantine + Vite designer UI. The built bundle
+                     frontend/build/widget.js is committed and embedded at
+                     compile time. frontend/embed/ holds the
+                     <GoWeasyDesigner/> copy-paste contract, go:embedded for
+                     cmd/goweasy-sync.
+cmd/goweasy-sync/    CLI consumer apps `go run` to sync the embed contract
+                     into their own source tree (see
+                     docs/guide/embedding.md).
+example/             Separate Go module: the example app (showcase/ holds the
+                     seeded templates and data sources, frontend/ the React
+                     app). example_test.go at the root holds the godoc examples.
+tests/               Renderer unit + integration tests (PDF tests skip when
+                     WeasyPrint isn't installed; CI makes that a failure).
+                     requirements.txt pins the WeasyPrint version CI uses.
+scripts/             Maintenance scripts.
+docs/                ADRs and agent docs.
+```
 
 ## Conventions
 

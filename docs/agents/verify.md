@@ -34,4 +34,6 @@ Node, Go and golangci-lint versions are pinned in `.moon/toolchains.yml`; moon i
 
 ## Docs only
 
-No gate. Check links and code samples by reading.
+- `moon run check-guide` — when `docs/guide/` changes (links that leave the guide, Jekyll `raw` wrapping)
+
+No other gate. Check links and code samples by reading.

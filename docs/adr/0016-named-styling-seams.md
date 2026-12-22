@@ -10,4 +10,4 @@ We decided that hosts style the widget's inner parts through named seams in the 
 
 ## Consequences
 
-A new seam is a contract change in three copies: the source `.d.ts`, the example's copy and the README. `theme.components` stays as the complement for Mantine components inside the widget.
+A new seam is a contract change in three copies: the source `.d.ts`, the example's copy and `docs/guide/embedding.md`. `theme.components` stays as the complement for Mantine components inside the widget.

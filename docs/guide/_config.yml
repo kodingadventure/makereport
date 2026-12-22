@@ -7,6 +7,7 @@ repo_url: https://github.com/kodingadventure/goweasy
 header_pages:
   - quick-start.md
   - designer-tour.md
+  - embedding.md
   - security.md
   - faq.md
 

@@ -77,7 +77,7 @@ const allowlist: { file: string; text: string; reason: string }[] = [
   },
   { file: "template-editor-help-modal.tsx", text: "page-break", reason: "CSS utility class name" },
   { file: "template-editor-help-modal.tsx", text: "avoid-break", reason: "CSS utility class name" },
-  { file: "template-editor-help-modal.tsx", text: "README.md", reason: "file name" },
+  { file: "template-editor-help-modal.tsx", text: "templates-reference.md", reason: "file name" },
 ];
 
 const TEXT_ATTRS = new Set(["label", "placeholder", "title", "aria-label", "description"]);
