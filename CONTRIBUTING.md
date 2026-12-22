@@ -30,6 +30,7 @@ projects need theirs, such as `frontend:test`.
 | Lint                 | `moon run lint` + `moon run frontend:lint`          |
 | Format               | `moon run format` + `moon run frontend:format`      |
 | Rebuild the widget   | `moon run frontend:build-widget`                    |
+| Check the user guide | `moon run check-guide`                              |
 | Designer dev server  | `moon run dev`                                      |
 | Seed the example app | `moon run example:seed`                             |
 | Browser test         | `moon run example-e2e:test`                         |

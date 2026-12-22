@@ -8,8 +8,8 @@ Element, served as `widget.js` (see
 [Mounting under a non-root path](./mounting.md#mounting-under-a-non-root-path)) — that's the only build
 artifact. `<GoWeasyDesigner/>` is **not** part of the goweasy package;
 there's no npm install for it. It's a small reference React wrapper
-around `<goweasy-designer>` that you copy into your own project and then
-own — see step 2. This split exists because a Custom Element is
+around `<goweasy-designer>` that you copy into your own project — see step 2.
+This split exists because a Custom Element is
 framework-agnostic (works from plain JS, Vue, Angular, ...), while a nice
 React call-site (`<GoWeasyDesigner templateId={...} onSave={...} />`)
 needs a thin per-framework adapter on top of it.
@@ -50,9 +50,9 @@ copied as-is). Copy all three files into your own source tree (e.g.
 
 | File | Purpose |
 | --- | --- |
-| [`frontend/embed/goweasy-designer.tsx`](https://github.com/kodingadventure/goweasy/blob/main/frontend/embed/goweasy-designer.tsx) | The React wrapper's implementation (the `GoWeasyDesigner` function). Freely modify your copy — add local state, wrap it in your own error boundary, whatever your app needs. |
-| [`frontend/embed/goweasy-designer-elements.d.ts`](https://github.com/kodingadventure/goweasy/blob/main/frontend/embed/goweasy-designer-elements.d.ts) | The canonical, framework-level **contract**: the JSX typing for `<goweasy-designer>`, the `GoWeasySavedTemplate` event-payload shape, and the `GoWeasyDesignerProps` prop shape. Treat this file as fixed — if you need extra props, `extend` the interface in your own types rather than editing it (see below), so your copy stays traceable back to the contract goweasy publishes. |
-| [`frontend/embed/goweasy-designer-labels.ts`](https://github.com/kodingadventure/goweasy/blob/main/frontend/embed/goweasy-designer-labels.ts) | The `GoWeasyLabels` type and `goweasyLabelsEn`, the English dictionary to start a translation from (see [Translating the designer](#translating-the-designer)). Treat it as fixed, like the `.d.ts`. |
+| [`frontend/embed/goweasy-designer.tsx`](https://github.com/kodingadventure/goweasy/blob/main/frontend/embed/goweasy-designer.tsx) | The React wrapper's implementation (the `GoWeasyDesigner` function). To add behaviour, such as local state or an error boundary, wrap it in a component of your own. |
+| [`frontend/embed/goweasy-designer-elements.d.ts`](https://github.com/kodingadventure/goweasy/blob/main/frontend/embed/goweasy-designer-elements.d.ts) | The canonical, framework-level **contract**: the JSX typing for `<goweasy-designer>`, the `GoWeasySavedTemplate` event-payload shape, and the `GoWeasyDesignerProps` prop shape. If you need extra props, `extend` the interface in your own wrapper (see below). |
+| [`frontend/embed/goweasy-designer-labels.ts`](https://github.com/kodingadventure/goweasy/blob/main/frontend/embed/goweasy-designer-labels.ts) | The `GoWeasyLabels` type and `goweasyLabelsEn`, the English dictionary to start a translation from (see [Translating the designer](#translating-the-designer)). |
 
 All three files have zero imports from goweasy's `frontend/src/`, so they
 compile standalone in any React 19 + TypeScript project — nothing else to
@@ -84,12 +84,9 @@ tasks:
     command: "go run github.com/kodingadventure/goweasy/cmd/goweasy-sync embed-types --out frontend/src/embed"
 ```
 
-`goweasy-sync` overwrites the destination files outright, so re-run it
-(rather than hand-editing) after any goweasy upgrade. Local customizations
-to your copy — the whole point of "copy, don't install" — are wiped by a
-re-sync just like any other overwrite; keep custom logic in a separate
-file that imports from your `goweasy-designer.tsx` copy instead of editing
-it in place.
+**Do not edit the three copied files.** `goweasy-sync` overwrites them, so put
+your own code in a separate file that wraps `GoWeasyDesigner`, and re-run the
+command after every goweasy upgrade.
 
 `embed-types` marks each file that did not exist in the destination before with `(new)` (for
 example `wrote frontend/src/embed/goweasy-designer-labels.ts (new)`) and ends with
@@ -150,13 +147,24 @@ interface GoWeasySavedTemplate {
 The Custom Element's events and the `preventDefault()` contract are in the
 [Embed reference](./embed-reference.md#events).
 
-Need a prop `<GoWeasyDesigner/>` doesn't have? Extend the contract instead
-of editing it, and handle the new field in your copy of the
-`GoWeasyDesigner` function body:
+Need a prop `<GoWeasyDesigner/>` doesn't have? Extend the contract in your own
+wrapper component and handle the new prop there:
 
-```ts
+```tsx
+// src/components/my-designer.tsx
+import { GoWeasyDesigner, type GoWeasyDesignerProps } from "../embed/goweasy-designer";
+
 interface MyDesignerProps extends GoWeasyDesignerProps {
-  theme?: "light" | "dark";
+  readOnlyNotice?: string;
+}
+
+export function MyDesigner({ readOnlyNotice, ...props }: MyDesignerProps) {
+  return (
+    <>
+      {readOnlyNotice && <p>{readOnlyNotice}</p>}
+      <GoWeasyDesigner {...props} />
+    </>
+  );
 }
 ```
 
@@ -185,8 +193,14 @@ authenticate independently. To point them at different backends, give each its o
 widget uses the base path of the page's `widget.js`.
 
 ```tsx
-<GoWeasyDesigner basePath="/billing-designer" getAuthHeaders={billingAuth} />
-<GoWeasyDesigner basePath="/hr-designer" getAuthHeaders={hrAuth} />
+function TwoDesigners() {
+  return (
+    <>
+      <GoWeasyDesigner basePath="/billing-designer" getAuthHeaders={billingAuth} />
+      <GoWeasyDesigner basePath="/hr-designer" getAuthHeaders={hrAuth} />
+    </>
+  );
+}
 ```
 
 ## Theming the widget
@@ -240,24 +254,45 @@ The designer's UI text is English by default. Pass `locale="id"` for the built-i
 <GoWeasyDesigner templateId={templateId} locale="id" />
 ```
 
-For another language, write a full dictionary and pass it with its locale tag. Start from `goweasyLabelsEn`
-(the English template, exported from `goweasy-designer-labels.ts` and re-exported by `goweasy-designer.tsx`) and
-type the result as `GoWeasyLabels`, so a missing key fails to compile:
+For another language, pass your own texts with its locale tag. `goweasyLabelsEn` (the English dictionary,
+exported from `goweasy-designer-labels.ts` and re-exported by `goweasy-designer.tsx`) lists every key.
+
+For a full translation, type the dictionary as `GoWeasyLabels` and write every key yourself, so a missing key
+fails to compile. Do not spread `goweasyLabelsEn` into it: the spread fills the gaps and hides a missing key.
 
 ```tsx
-import { goweasyLabelsEn, type GoWeasyLabels } from "./goweasy-designer";
+import { GoWeasyDesigner, type GoWeasyLabels } from "./goweasy-designer";
 
-const hi: GoWeasyLabels = { ...goweasyLabelsEn, "header.back": "वापस" /* ...the other keys */ };
+const hi: GoWeasyLabels = {
+  "header.back": "वापस",
+  // ...one entry for every other key of goweasyLabelsEn
+};
 
-<GoWeasyDesigner templateId={templateId} locale="hi" labels={hi} />;
+export function HindiDesigner() {
+  return <GoWeasyDesigner locale="hi" labels={hi} />;
+}
+```
+
+For a partial translation, pass only the keys you have to `labels`; the rest stays in English:
+
+```tsx
+import { GoWeasyDesigner, type GoWeasyLabels } from "./goweasy-designer";
+
+const hiPartial: Partial<GoWeasyLabels> = { "header.back": "वापस" };
+
+export function PartlyHindiDesigner() {
+  return <GoWeasyDesigner locale="hi" labels={hiPartial} />;
+}
 ```
 
 To follow a language picker in your own Settings page, drive `locale` from your state. The designer re-renders
 in place, so the open template and unsaved edits stay:
 
 ```tsx
-const { language } = useSettings(); // "en" | "id" | ...
-return <GoWeasyDesigner templateId={templateId} locale={language} />;
+function LocalizedDesigner({ templateId }: { templateId?: string }) {
+  const { language } = useSettings(); // "en" | "id" | ...
+  return <GoWeasyDesigner templateId={templateId} locale={language} />;
+}
 ```
 
 - Label keys are `<area>.<name>` (for example `header.back`); server error texts use `error.<code>`. Text with
@@ -265,8 +300,8 @@ return <GoWeasyDesigner templateId={templateId} locale={language} />;
 - Keep `labels` stable: a module constant or `useMemo`, not an object literal built on every render.
 - `goweasy-designer-labels.ts` is part of the contract `goweasy-sync embed-types` copies into your app, so
   re-run it after upgrading.
-- The key set is additive (see [ADR 0017](https://github.com/kodingadventure/goweasy/blob/main/docs/adr/0017-ui-language-labels-and-error-codes.md)). A key added in
-  a later release falls back to English until you translate it.
+- The key set is additive (see [ADR 0017](https://github.com/kodingadventure/goweasy/blob/main/docs/adr/0017-ui-language-labels-and-error-codes.md)). With a partial dictionary, a key
+  added in a later release shows in English; a full `GoWeasyLabels` dictionary fails to compile until you add it.
 - Template content, the Preview and the PDF are not translated; they are whatever the template author wrote.
 - The CodeMirror search panel (`Ctrl+F`) and the autocomplete section names stay English.
 

@@ -1,6 +1,6 @@
 # Start here
 
-This guide answers one question: how do you put the goweasy report designer into your own Go server and get a PDF out of it?
+This guide shows how to put the goweasy report designer into your own Go server and get a PDF out of it.
 
 goweasy is a Go library. You mount it on your server as an `http.Handler`, and it serves a report designer in the browser. You register data sources (Go functions that return rows), people design templates in Handlebars HTML, and goweasy renders them to HTML or to PDF with WeasyPrint.
 

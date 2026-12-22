@@ -3,9 +3,9 @@
 
 This page answers one question: what should you do before other people can open the designer?
 
-**goweasy does not authenticate requests.** Without protection, anyone who can reach its routes can read, change and delete templates, upload and delete assets, run every registered data source and see the rows it returns, and start PDF renders. Work through these steps in order.
+**goweasy does not authenticate requests.** Without protection, anyone who can reach its routes can read, change and delete templates, upload and delete assets, run every registered data source and see the rows it returns, and start PDF renders. Put your login in front of it first, then check the sections below.
 
-## 1. Put your login in front of it
+## Put your login in front of it
 
 Wrap the handler in your own auth middleware. This protects both the API and the designer page.
 
@@ -50,7 +50,7 @@ To allow remote hosts, call `SetAllowedHosts` before rendering:
 
 ```go
 gw := goweasy.New()
-if err := gw.SetAllowedHosts("cdn.example.com", "*.amazonaws.com"); err != nil {
+if err := gw.SetAllowedHosts("cdn.example.com"); err != nil {
 	log.Fatalf("invalid allowed hosts: %v", err)
 }
 ```
@@ -62,6 +62,8 @@ Entry forms:
 - `host`, such as `cdn.example.com`
 - `host:port`, such as `cdn.example.com:8443`
 - `*.domain`, which matches subdomains of `domain` (not `domain` itself)
+
+Be careful with a wildcard on a domain that many customers share. `*.amazonaws.com`, for example, allows a bucket that anyone has created, not only yours. Name your own host instead.
 
 An empty list (or no call) blocks all remote hosts. A malformed entry makes `SetAllowedHosts` return an error.
 

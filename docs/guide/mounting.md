@@ -35,11 +35,16 @@ gw := goweasy.New()
 gw.SetBasePath("/designer")
 
 app := fiber.New()
-fiberadapter.RegisterRoutes(app, gw)
+fiberadapter.RegisterRoutes(app, gw) // github.com/kodingadventure/goweasy/fiberadapter
+log.Fatal(app.Listen(":3000"))
 ```
 
 Register any auth middleware on `app` before calling
 `fiberadapter.RegisterRoutes`.
+
+Your `go.sum` lists the hashes of Fiber v3 and its dependencies even when you do
+not import `fiberadapter`, because it lives in the same module. You do not need
+to do anything about it.
 
 ## chi, Gin, Echo
 
@@ -98,9 +103,9 @@ well: Fiber enforces its own limit first and answers a plain-text
 ## Mounting under a non-root path
 
 By default `Handler()` serves the API at `/api/*` and the designer SPA
-as a catch-all on everything else — fine when GoWeasy owns the whole
+as a catch-all on everything else — fine when goweasy owns the whole
 server. If your app also serves its own routes on the same server (e.g.
-GoWeasy embedded as an admin/reporting section alongside a main
+goweasy embedded as an admin/reporting section alongside a main
 application), call `SetBasePath` first to scope both under a prefix instead
 of the root, so the SPA catch-all doesn't swallow your own routes:
 
@@ -117,16 +122,8 @@ mux.HandleFunc("/invoices", myInvoices) // untouched
 With Fiber, `fiberadapter.RegisterRoutes(app, gw)` does the same on a
 `*fiber.App`.
 
-This is a runtime choice, not a build-time one — the embedded frontend
-(`frontend/build`) is always built with a root asset base and shared
-by every consumer of this library, so a published `goweasy` binary isn't
-tied to any one app's mount path. `serveUI` (`embed.go`)
-serves the single embedded `widget.js` (the Custom Element bundle),
-prefixed with a `window.__GOWEASY_BASE_PATH__="{basePath}";` assignment at
-serve time, plus a Go-generated HTML shell for the full-page fallback case.
-The frontend's API client (`frontend/src/api/client.ts`) reads that same
-global to derive its request prefix. No env var, no separate frontend build
-per mount path.
+The base path is chosen at runtime: the embedded designer picks it up when it is
+served, so you do not rebuild the frontend for a different mount path.
 
 ## Routing rules
 

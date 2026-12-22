@@ -19,23 +19,23 @@ A raw template is four strings on `ReportConfig`:
 | `RawHeaderHTML`    | `rawHeaderHTML`    | Optional repeating header (per printed page) |
 | `RawFooterHTML`    | `rawFooterHTML`    | Optional repeating footer (per printed page) |
 
-At render time (`Goweasy.renderRaw`):
+At render time:
 
 1. Each of header/body/footer is parsed and executed independently as a
    raymond template, with the built-in helper set (plus anything registered
    via `RegisterHelpers`) bound to it.
 2. The three fragments are concatenated: header wrapped in
-   `<div class="header">`, then the body, then footer wrapped in
-   `<div class="footer">`.
-3. CSS is assembled as `renderer.BuildFullCSS(layout) + RawCSS` — the shared
-   pipeline (`@page` rules, base styles, document font, header/footer
-   positioning, pagination) that provides the foundation, so `RawCSS` only
-   needs to add report-specific styling on top.
-4. `renderer.WrapHTMLDocument(body, css)` wraps everything into one
-   `<!DOCTYPE html>` document string.
+   `<div class="header">`, then footer wrapped in `<div class="footer">`, then
+   the body. The footer comes before the body because a page footer only shows
+   from the page where it first appears in the document: after a long body, it
+   would show on the last page only.
+3. The CSS is the built-in CSS (`@page` rules, base styles, document font,
+   header/footer positioning, pagination) followed by `RawCSS`, so `RawCSS`
+   only needs to add report-specific styling on top.
+4. Everything is wrapped into one `<!DOCTYPE html>` document.
 
-That document string **is** the artifact everything downstream consumes —
-returned as-is for preview, or piped through WeasyPrint for PDF.
+The preview and the PDF are both made from this document; see
+[Data flow](#data-flow) for how the two differ.
 
 ## Data flow
 
@@ -46,7 +46,7 @@ and the Go backend (plus the data source and WeasyPrint it calls out to).
 
 1. **Connect a data source.** In the browser you select a data source such as
    `orders`, which calls `POST /api/data-sources/{type}/test-fetch`. Go fetches
-   sample rows from the data source, `InferSchema` builds a `SchemaNode` tree,
+   sample rows from the data source, goweasy infers a schema tree from them,
    and the returned `sampleData` and `schemaTree` bring the Available Fields
    panel and Handlebars autocomplete to life.
 2. **Author the template.** In the browser's CodeMirror editor, typing a
@@ -54,20 +54,20 @@ and the Go backend (plus the data source and WeasyPrint it calls out to).
    `schemaTree`. Picking a helper such as `uppercase` inserts its snippet and
    reopens the picker on its argument, so you can pick a field to fill it.
 3. **Preview.** Opening the Preview tab calls `POST /api/render/preview` with
-   the config and data source. Go fetches the rows from the data source and
-   `renderRaw` executes header, body and footer, builds the CSS and wraps the
-   document; the browser renders the returned HTML string in a sandboxed iframe.
+   the config and data source. Go fetches the rows from the data source,
+   executes header, body and footer, builds the CSS and wraps the document; the
+   browser renders the returned HTML string in a sandboxed iframe.
 4. **Generate PDF.** Clicking Download PDF calls `POST /api/render/pdf` with the
-   config and data source, and Go fetches the rows and renders the same HTML
-   document string as in step 3. Go inlines the allowed images, stylesheets and
-   fonts as `data:` URIs and runs the PDF engine (WeasyPrint), and the browser
-   saves the `application/pdf` response as a `.pdf` file named after the report
+   config and data source, and Go fetches the rows and renders the document as
+   in step 3. Go inlines the allowed images, stylesheets and fonts as `data:`
+   URIs and runs the PDF engine (WeasyPrint), and the browser saves the
+   `application/pdf` response as a `.pdf` file named after the report
    (`report.pdf` when it has no name).
 
 Key points:
 
 - **Schema discovery and rendering both start from the same `DataSource`** —
-  there's no separate "field declaration" step. `InferSchema` walks the
+  there's no separate "field declaration" step. goweasy walks the
   `Fetch` result and derives types (`string`/`number`/`boolean`/`object`/`array`)
   automatically. Array-shaped `Fetch` results are wrapped in a synthetic
   `rows` node (`rows.[0].id`, `rows.[0].customer.name`, ...) matching how
@@ -78,14 +78,15 @@ Key points:
   sends `{limit: 5}`; the Preview sends the template's `staticParams`. A data
   source that needs a parameter (for example `invoiceId`) should return sample
   data when the parameter is empty, so the designer has something to show.
-- **Preview and PDF are the same render up to the last step.** Both call
-  `Goweasy.render()`, which normalizes the data and dispatches to
-  `renderRaw`. Preview returns the HTML string directly; PDF hands that same
-  string to the `PDFGenerator`.
-- **The frontend never renders Handlebars itself.** `RawHTML` is opaque
-  Go-side; the designer's "Preview" tab is just a sandboxed `<iframe
-  srcDoc={html}>` of whatever the server rendered — no `dangerouslySetInnerHTML`,
-  no client-side template engine.
+- **Preview and PDF use the same render, but their asset URLs differ.** For a
+  PDF, `{{asset}}` and the registered fonts are `file://` paths, which goweasy
+  inlines before WeasyPrint runs. In the preview (and in `RenderHTML`) they are
+  `data:` URIs, or `<base URL>/api/assets/{id}/content` for an uploaded image
+  when [`SetBaseURL`](./go-api.md#base-url) is set. The preview response also
+  adds a `Content-Security-Policy` tag to the document.
+- **The frontend never renders Handlebars itself.** The template is only
+  rendered in Go; the designer's "Preview" tab is a sandboxed `<iframe>` that
+  shows the HTML the server rendered, with no client-side template engine.
 
 ## Data shape
 
@@ -130,10 +131,28 @@ helpers take the array positionally and the target field via a hash arg
 | Category   | Helpers                                              |
 | ---------- | ----------------------------------------------------- |
 | String     | `uppercase`, `lowercase`, `trim`, `concat`, `substr`, `split` |
-| Number     | `add`, `subtract`, `multiply`, `divide`, `round`, `formatNumber value decimals=2 locale="id"` |
+| Number     | `add`, `subtract`, `multiply`, `divide`, `round`, `formatNumber value decimals=2 locale="id"` (options below) |
 | Date       | `formatDate value "DD/MM/YYYY"`, `parseDate`         |
 | Aggregate  | `sum items field="amount"`, `avg`, `min`, `max`, `count` |
 | Comparison | `eq`, `gt`, `gte`, `lt`, `lte` — usable inline or in `{{#if (eq a b)}}` |
+
+`formatNumber` takes three options: `decimals` (default `0`),
+`thousandSeparator` (default `true`; `thousandSeparator=false` prints `1234567.50`
+instead of `1,234,567.50`) and `locale` (`"id"`, for example, swaps the
+separators: `1.234.567,50`).
+
+### Page tokens
+
+| Token | What it does |
+| --- | --- |
+| `{{#page}}` | Prints the current page number. No closing tag. |
+| `{{#totalPages}}` | Prints the number of pages. No closing tag. |
+| `{{#continuationNotice}}…{{/continuationNotice}}` | In the header or footer, shows its content from page 2 onward. In the body it is always shown. |
+
+Page numbers are filled in by the PDF engine, so only the PDF has them right.
+Keep `{{#page}}` and `{{#totalPages}}` in only one of the header, footer and
+body. Each of the three numbers its tokens on its own, so tokens in two of them
+can overwrite each other.
 
 Register your own on top of (or overriding) these with
 `Goweasy.RegisterHelpers(map[string]interface{}{...})` — they're available in
@@ -158,9 +177,8 @@ Handlebars-aware autocomplete built on the schema tree from `test-fetch`:
 - Since fields and assets share the same bare-`{{` dropdown, a field and an
   asset with the same name (e.g. a `logo` field and a `logo` asset) both
   show up — CodeMirror groups them under separate **Fields** / **Assets** /
-  **Helpers** / **Blocks** / **Keywords** section headers
-  (`CompletionSection`, ranked in that order) so the two never look like a
-  single ambiguous entry.
+  **Helpers** / **Blocks** / **Keywords** section headers, in that order, so
+  the two never look like a single ambiguous entry.
 
 ## Header/footer margin
 
@@ -239,13 +257,24 @@ utility classes already shipped in the shared pagination CSS:
 {{/each}}
 ```
 
-**Keep the first repeated item from splitting across a page boundary:**
+**Keep each table row from splitting across a page boundary:**
 
 ```handlebars
-{{#each rows}}
-  <div class="item {{#if @first}}avoid-break{{/if}}">{{name}}</div>
-{{/each}}
+<table>
+  <tbody>
+    {{#each rows}}
+      <tr class="avoid-break">
+        <td>{{id}}</td>
+        <td>{{customer}}</td>
+      </tr>
+    {{/each}}
+  </tbody>
+</table>
 ```
+
+The built-in styles already do this for table rows, so you need the class when
+they are off, or on any other element. To apply it to the first item only, use
+`class="{{#if @first}}avoid-break{{/if}}"`.
 
 See the "Continuation Notice Demo" template
 (`example/showcase/seeds_basics.go`) for these classes applied to a real multi-page

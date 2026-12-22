@@ -1,12 +1,14 @@
 # goweasy
 
-`goweasy` (`github.com/kodingadventure/goweasy`) is an embeddable Go library that
-gives an application a report designer and a rendering engine in one package:
-a React designer UI (served from `go:embed`, no separate frontend deploy), a
-pluggable data-source layer with automatic schema inference, a Handlebars
-template engine, and PDF generation via WeasyPrint — all mounted onto your
-own server as a standard `http.Handler`. Fiber v3 is supported through the
-`fiberadapter` sub-package.
+goweasy (`github.com/kodingadventure/goweasy`) is a Go library that adds a report
+designer and PDF output to your application. People design reports in the browser
+as [Handlebars](https://handlebarsjs.com/) templates (HTML with `{{field}}` tags),
+your Go code supplies the data, and [WeasyPrint](https://weasyprint.org/), a tool
+that turns HTML and CSS into PDF, makes the file.
+
+You mount everything on your own server as a standard `http.Handler`. The React
+designer is embedded with `go:embed`, so there is no separate frontend to deploy.
+Fiber v3 is supported through the `fiberadapter` sub-package.
 
 ![The goweasy designer editing an invoice: report settings on the left, the HTML template with Handlebars tags in the middle and the available fields on the right.](./docs/guide/assets/editor-html.png)
 
@@ -26,9 +28,6 @@ own server as a standard `http.Handler`. Fiber v3 is supported through the
   installed, or the `weasyprint` command >= 70.0. goweasy runs `python3`
   unless the `GOWEASY_PDF_ENGINE` environment variable or `SetPDFEngine`
   names another path. See [PDF engine setup](./docs/guide/pdf-engine.md).
-- Your `go.sum` lists the hashes of Fiber v3 and its dependencies, because
-  `fiberadapter` lives in the same module. The code is not compiled into your
-  binary unless you import `fiberadapter`.
 - A Go HTTP server to mount `gw.Handler()` on: `net/http`, chi, Gin, Echo, or
   [Fiber v3](https://github.com/gofiber/fiber) through `fiberadapter`
 - For the designer: Chrome or Edge 111+, Firefox 114+, or Safari 16.4+
@@ -39,25 +38,42 @@ own server as a standard `http.Handler`. Fiber v3 is supported through the
 go get github.com/kodingadventure/goweasy
 ```
 
-With `net/http`:
+With `net/http`, save this as `main.go`:
 
 ```go
-gw := goweasy.New()
-gw.RegisterDataSource("orders", &OrdersDataSource{})
+package main
 
-log.Fatal(http.ListenAndServe(":3000", gw.Handler()))
+import (
+	"context"
+	"log"
+	"net/http"
+	"time"
+
+	"github.com/kodingadventure/goweasy"
+	"github.com/kodingadventure/goweasy/datasource"
+)
+
+type order struct {
+	ID       string  `json:"id"`
+	Customer string  `json:"customer"`
+	Amount   float64 `json:"amount"`
+}
+
+func main() {
+	gw := goweasy.New()
+	gw.RegisterDataSource("orders", datasource.New(
+		func(ctx context.Context, params map[string]interface{}) ([]order, error) {
+			return []order{{ID: "ORD-001", Customer: "Jane Smith", Amount: 1500}}, nil
+		},
+	))
+
+	srv := &http.Server{Addr: ":3000", Handler: gw.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	log.Fatal(srv.ListenAndServe())
+}
 ```
 
-With Fiber v3:
-
-```go
-gw := goweasy.New()
-gw.RegisterDataSource("orders", &OrdersDataSource{})
-
-app := fiber.New()
-fiberadapter.RegisterRoutes(app, gw) // github.com/kodingadventure/goweasy/fiberadapter
-app.Listen(":3000")
-```
+Run `go run .` and open `http://localhost:3000/`. To use Fiber v3 instead, see
+[Mounting on your server](./docs/guide/mounting.md#fiber-v3).
 
 The [quick start](./docs/guide/quick-start.md) goes from an empty Go project to a
 first PDF.

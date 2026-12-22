@@ -1,4 +1,5 @@
 # REST API
+<!-- {% raw %} -->
 
 This page answers one question: which HTTP routes does `Handler()` serve, and how do they report errors?
 
@@ -11,17 +12,18 @@ see [Mounting under a non-root path](./mounting.md#mounting-under-a-non-root-pat
 | POST   | `/api/templates`                         | Create a stored template                            |
 | GET    | `/api/templates`                         | List templates (paginated: `skip`, `limit`)         |
 | GET    | `/api/templates/:id`                     | Get a template                                      |
+| GET    | `/api/templates/by-slug/:slug`           | Get a template by its slug                          |
 | PUT    | `/api/templates/:id`                     | Update a template                                   |
 | DELETE | `/api/templates/:id`                     | Delete a template                                   |
 | GET    | `/api/data-sources`                      | List registered data source names                   |
 | POST   | `/api/data-sources/:type/test-fetch`     | Fetch sample rows + infer schema (field picker/autocomplete source) |
-| POST   | `/api/assets`                            | Upload an image asset (multipart, field "file")     |
+| POST   | `/api/assets`                            | Upload an image asset (multipart, fields `id` and `file`) |
 | GET    | `/api/assets`                            | List all assets (paginated: `skip`, `limit`)        |
 | GET    | `/api/assets/:id/content`                | Serve asset file content                            |
 | DELETE | `/api/assets/:id`                        | Delete an asset                                     |
 | GET    | `/api/fonts`                             | List registered font families (for CSS autocomplete) |
 | POST   | `/api/fonts/rescan`                      | Re-scan the configured font directory               |
-| GET    | `/api/images`                            | List discovered image assets                        |
+| GET    | `/api/images`                            | Same list as `GET /api/assets`, uploads included (paginated) |
 | POST   | `/api/images/rescan`                     | Re-scan the configured image directory              |
 | POST   | `/api/render/preview`                    | Render `{config, data \| dataSource}` → `{html}`     |
 | POST   | `/api/render/pdf`                        | Render → PDF bytes (`application/pdf` download)      |
@@ -41,6 +43,96 @@ template's data source returns, call `SetAllowSlugClientData(false)`: such
 requests then get `403`, and an empty body renders from the template's stored
 `staticParams`. Put authentication in front of these routes either way.
 
+## Requests and responses
+
+A successful request answers `200`, except these: creating a template and
+uploading an asset answer `201`, and deleting a template or an asset and the two
+rescan routes answer `204` with no body.
+
+The paginated lists take `skip` (default `0`) and `limit` (default `50`; a
+value above `100` is lowered to `100`) and answer
+`{"data": [...], "skip": 0, "limit": 50}`.
+
+### Create a template
+
+`name` is required; the other fields are optional.
+
+```json
+{
+  "name": "Monthly orders",
+  "slug": "monthly-orders",
+  "dataSource": { "type": "orders", "staticParams": {} },
+  "config": {
+    "rawHTML": "<h1>Orders</h1>{{#each rows}}<p>{{customer}}</p>{{/each}}",
+    "layout": { "page": { "size": "A4", "orientation": "portrait", "margin": "20mm" } }
+  }
+}
+```
+
+The answer is `201` with the stored template:
+
+```json
+{
+  "id": "11b060cb-04a5-44a8-9576-c422398ba61e",
+  "name": "Monthly orders",
+  "description": "",
+  "slug": "monthly-orders",
+  "dataSource": { "type": "orders", "staticParams": {} },
+  "config": {
+    "rawHTML": "<h1>Orders</h1>{{#each rows}}<p>{{customer}}</p>{{/each}}",
+    "layout": { "page": { "size": "A4", "orientation": "portrait", "margin": "20mm" } }
+  },
+  "createdAt": "2026-12-22T20:03:08.844243+07:00",
+  "updatedAt": "2026-12-22T20:03:08.844243+07:00"
+}
+```
+
+### Render a preview
+
+Send `config` with either inline `data`, or `dataSource` with its `type` and
+`staticParams`:
+
+```json
+{
+  "config": {
+    "rawHTML": "<p>{{customer.name}} {{customer.nmae}}</p><img src=\"https://cdn.example.com/logo.png\">"
+  },
+  "data": { "customer": { "name": "Jane Smith" } }
+}
+```
+
+The answer holds the whole HTML document (shortened here) and the two
+[preview warnings](./designer-tour.md#preview). `unresolvedFields` and
+`blockedUrls` are left out when empty.
+
+```json
+{
+  "html": "<!DOCTYPE html><html>...</html>",
+  "unresolvedFields": ["customer.nmae"],
+  "blockedUrls": ["https://cdn.example.com/logo.png"]
+}
+```
+
+### Upload an image
+
+The form needs both the asset `id` and the `file`:
+
+```sh
+curl -F id=company-logo -F file=@logo.png \
+  http://localhost:3000/designer/api/assets
+```
+
+```json
+{ "id": "company-logo", "name": "logo.png", "mimeType": "image/png", "size": 70, "width": 1, "height": 1 }
+```
+
+### Validate an expression
+
+Send `{"expression": "{{formatNumber amount decimals=2}}"}`. The answer is
+`200` whether the expression parses or not: `{"valid": true}`, or
+`{"valid": false, "error": "..."}`. Only a body that is not valid JSON, or one
+over the [size limit](./mounting.md#request-body-limit), gets an error status.
+
 ## Errors
 
 Failures are answered with the matching HTTP status and a JSON body
@@ -49,10 +141,14 @@ English message; `code` is a stable identifier the designer translates (see
 [Translating the designer](./embedding.md#translating-the-designer));
 `params` holds the values that go into the text and is left out when empty. The message depends on where the error came from:
 
-- Errors goweasy raises itself are sent as-is: invalid input (`invalid request
-  body`, `slug is required`, an unknown data source or slug), and template
+- Errors goweasy raises itself are sent as-is: invalid input (`Invalid request
+  body`, which the by-slug routes spell `invalid request body`; `slug is
+  required`; an unknown data source or slug), and template
   errors from Handlebars parsing or rendering, so the designer can show a typo
   to the template author.
+- A PDF engine that cannot render answers `503` with the message
+  `PDF engine unavailable: <reason>` and a `pdf-engine-*` code. The engine path
+  and its output are logged, never sent.
 - Every other error (your `Storage`, `AssetStorage`, `FontStorage`,
   `DataSource`, the PDF generator, file I/O) can carry file paths or database
   details, so the caller only gets `internal error` (5xx) or the HTTP status
@@ -86,11 +182,22 @@ Codes goweasy raises itself (the list only grows; a code is never renamed):
 | `content-not-supported` | 501 | |
 | `font-rescan-unsupported` | 501 | |
 | `image-rescan-unsupported` | 501 | |
+| `pdf-engine-not-found` | 503 | |
+| `pdf-engine-unrecognized` | 503 | |
+| `pdf-engine-python-too-old` | 503 | `version`, `minimum` |
+| `pdf-engine-weasyprint-missing` | 503 | |
+| `pdf-engine-weasyprint-too-old` | 503 | `version`, `minimum` |
+| `pdf-engine-failed` | 503 | |
 | `internal-error` | 5xx | |
 | `request-failed` | 4xx | `status` |
 
-An error you wrap with `goweasy.PublicError` carries no `code`, so the designer
-shows its message as-is. `request-failed` is also shown as the server's own `error`
+The two `data-source-*-failed` codes come from `test-fetch` only. When `Fetch`
+fails in a render route, the answer is `400`: a `PublicError` sends its message
+with no code, and any other error gives `request-failed` with `Bad Request`.
+
+Outside `test-fetch`, an error you wrap with `goweasy.PublicError` carries no
+`code`, so the designer shows its message as-is. `test-fetch` still sends its
+own code, with your message in `detail`. `request-failed` is also shown as the server's own `error`
 text (for example `Bad Request`).
 
 To let a message from your own code reach the designer, wrap it with
@@ -110,3 +217,5 @@ The message sent is the text of the `PublicError` itself; an error that wraps
 it does not add its own text. `test-fetch` prefixes it with `Connection failed:`
 or `Fetch failed:`; without `PublicError` it answers just `Connection failed`
 or `Fetch failed`.
+
+<!-- {% endraw %} -->
