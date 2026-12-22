@@ -50,6 +50,20 @@ Markdown that renders the same on GitHub and Jekyll. Screenshots are regenerated
 with `moon run example-e2e:screenshots` when the designer UI changes; commit the
 updated PNGs in `docs/guide/assets/`. This task is not run in CI.
 
+## Branches and pull requests
+
+`main` changes only through pull requests.
+
+- Use one branch per change, named `<type>/<slug>`, for example
+  `fix/footer-page-break`.
+- Write the pull request title as a Conventional Commits message: pull requests
+  are squash-merged, and the title becomes the commit on `main`.
+- Put `Fixes #<number>` in the pull request body to close the issue on merge.
+- The `ci` check must be green before the merge. Vulncheck runs separately and
+  does not block it.
+- The branch is deleted after the merge.
+- There is no `dev` branch. Versions are git tags (`vX.Y.Z`) only.
+
 ## Before you open a pull request
 
 - **Rebuild the widget if you changed `frontend/`.** `frontend/build/widget.js`
