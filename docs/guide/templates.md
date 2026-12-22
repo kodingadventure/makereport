@@ -12,7 +12,7 @@ The shape of what your data source returns decides how you reach it.
 - A list of rows (a slice of structs or maps) shows up as `rows`. Loop over it with `{{#each rows}}`.
 - A single object (one struct or map) shows up at the top level. Use its fields directly, such as `{{companyName}}`.
 
-Anything else is rejected with an error that names the Go type. [Data shape](./templates-reference.md#data-shape) has the details, including the loop variables `{{@index}}`, `{{@first}}` and `{{@last}}`.
+[`datasource.New`](./go-api.md#data-sources-from-a-function) accepts structs; a `DataSource` you write yourself returns maps. Anything else is rejected with an error that names the Go type. [Data shape](./templates-reference.md#data-shape) has the details, including the loop variables `{{@index}}`, `{{@first}}` and `{{@last}}`.
 
 ## A table
 
@@ -36,6 +36,56 @@ Anything else is rejected with an error that names the Go type. [Data shape](./t
 goweasy adds built-in styles, so this table has borders and bold, centred header cells without any CSS from you. To style tables yourself, turn off the `Built-in styles` switch in the designer's page settings. The same switch is `layout.disableBuiltInStyles` in the saved template. Do not use `.header` or `.footer` as ordinary class names: goweasy uses them for the page header and footer, and `.row` is styled by the built-in styles. See [Built-in styles](./templates-reference.md#built-in-styles).
 
 Inside `{{#each rows}}` a bare name is a field of the current row. Nested fields use a dot, such as `{{customer.name}}`.
+
+## An invoice
+
+An invoice is usually a single object that holds a list. Say the data source returns this:
+
+```json
+{
+  "number": "INV-001",
+  "date": "2026-03-05",
+  "customer": { "name": "Jane Smith" },
+  "items": [
+    { "name": "Design", "amount": 1500 },
+    { "name": "Hosting", "amount": 250.5 }
+  ],
+  "notes": "Pay within 14 days."
+}
+```
+
+The fields of the object are at the top level, and the list is looped over by its own name:
+
+```handlebars
+<h1>Invoice {{number}}</h1>
+<p>Bill to: {{customer.name}}</p>
+<p>Date: {{formatDate date "DD MMMM YYYY"}}</p>
+<table>
+  <thead>
+    <tr><th>Item</th><th>Amount</th></tr>
+  </thead>
+  <tbody>
+    {{#each items}}
+      <tr>
+        <td>{{name}}</td>
+        <td>USD {{formatNumber amount decimals=2}}</td>
+      </tr>
+    {{/each}}
+  </tbody>
+</table>
+<p>Total: USD {{formatNumber (sum items field="amount") decimals=2}}</p>
+{{#if notes}}
+  <p>Notes: {{notes}}</p>
+{{/if}}
+```
+
+With the data above, the date prints as `05 March 2026` (month names are in English) and the total as `USD 1,750.50`. There is no currency helper: write the currency as text next to `formatNumber`. `{{#if notes}}` leaves the paragraph out when `notes` is an empty text, `0` or missing.
+
+For page numbers, put this in the footer template:
+
+```handlebars
+<div>Page {{#page}} of {{#totalPages}}</div>
+```
 
 ## Helpers
 

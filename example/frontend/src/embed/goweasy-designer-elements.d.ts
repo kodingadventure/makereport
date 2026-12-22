@@ -27,7 +27,7 @@ declare module "react" {
 /**
  * Canonical contract for the `<goweasy-designer>` Custom Element — the
  * payload shape of its `goweasy:save` CustomEvent's `detail`. Deliberately
- * decoupled from GoWeasy's internal Template type so this file has no
+ * decoupled from goweasy's internal Template type so this file has no
  * dependency on frontend/src (it's copy-pasted standalone into consumer
  * repos).
  */
@@ -55,18 +55,17 @@ export interface GoWeasyDirtyChange {
 
 /**
  * Canonical contract for the `<GoWeasyDesigner/>` React wrapper
- * (`goweasy-designer.tsx`). Treat this interface as fixed — don't edit it
- * in your copy. If you need extra props on your own wrapper, extend it
- * instead:
+ * (`goweasy-designer.tsx`). Don't edit the copied files: `goweasy-sync`
+ * overwrites them. If you need extra props, extend this interface in a
+ * wrapper component of your own, in a separate file:
  *
  * ```ts
  * interface MyDesignerProps extends GoWeasyDesignerProps {
- *   theme?: "light" | "dark";
+ *   readOnlyNotice?: string;
  * }
  * ```
  *
- * and handle the new fields in your copy of the `GoWeasyDesigner` function
- * body — that implementation, unlike this contract, is yours to change.
+ * and handle the new fields there, passing the rest to `GoWeasyDesigner`.
  */
 export interface GoWeasyDesignerProps {
   /** Opens directly in the editor for this template, skipping the list.

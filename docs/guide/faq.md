@@ -4,15 +4,15 @@ This page answers one question: what do you do when something does not work?
 
 ## Download PDF fails, or WeasyPrint is not found
 
-goweasy runs WeasyPrint through a PDF engine: `python3` unless the `GOWEASY_PDF_ENGINE` environment variable or `SetPDFEngine` names another path. The designer shows why the engine cannot run, such as not found, Python or WeasyPrint too old, or WeasyPrint missing. Install Python 3.10 or newer with WeasyPrint 70.0 or newer, or the `weasyprint` command, and point goweasy at it. `PYTHON_PATH` is no longer read. See [PDF engine setup](./pdf-engine.md) and [Requirements](https://github.com/kodingadventure/goweasy/blob/main/README.md#requirements). The preview does not need WeasyPrint, so it keeps working.
+goweasy runs WeasyPrint through a PDF engine: `python3` unless the `GOWEASY_PDF_ENGINE` environment variable or `SetPDFEngine` names another path. The designer shows why the engine cannot run, such as not found, Python or WeasyPrint too old, or WeasyPrint missing. Install Python 3.10 or newer with WeasyPrint 70.0 or newer, or the `weasyprint` command, and point goweasy at it. See [PDF engine setup](./pdf-engine.md) and [Requirements](https://github.com/kodingadventure/goweasy/blob/main/README.md#requirements). The preview does not need WeasyPrint, so it keeps working.
 
 ## My report is gone after a restart
 
 The default storage keeps reports in memory. Give goweasy your own storage with `SetStorage`. See [Programmatic usage](./go-api.md#programmatic-usage) and [Extension points](./go-api.md#extension-points).
 
-## An image shows in the preview but not in the PDF, or is blocked
+## An image is blocked, or missing from the PDF
 
-A URL on another website is blocked until you allow its host with `SetAllowedHosts`. The preview lists the blocked URLs. See [Security](./security.md#outside-urls-are-blocked).
+A URL on another website is blocked in both the preview and the PDF until you allow its host with `SetAllowedHosts`. The preview lists the blocked URLs. See [Security](./security.md#outside-urls-are-blocked). If an allowed image shows in the preview but not in the PDF, check the notes under [Remote images and fonts](./security.md#remote-images-and-fonts): the PDF does not follow redirects, skips a source over its limits and does not load `srcset`.
 
 ## The designer does not load under a path
 

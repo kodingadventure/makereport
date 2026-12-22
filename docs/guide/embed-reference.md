@@ -97,6 +97,6 @@ A text resolves in this order:
 3. The `locale` dictionary.
 4. English.
 
-The full key list is `goweasyLabelsEn` in `goweasy-designer-labels.ts`. Keys are only added, never renamed. If you type your dictionary as `GoWeasyLabels`, a key added in a later release fails to compile until you translate it. This is intended. See [ADR 0017](https://github.com/kodingadventure/goweasy/blob/main/docs/adr/0017-ui-language-labels-and-error-codes.md) and [Translating the designer](./embedding.md#translating-the-designer).
+The full key list is `goweasyLabelsEn` in `goweasy-designer-labels.ts`. Keys are only added, never renamed. A `Partial<GoWeasyLabels>` falls back to the next step above for the keys it lacks. If you type your dictionary as `GoWeasyLabels` and write every key without spreading `goweasyLabelsEn`, a key added in a later release fails to compile until you translate it. This is intended. See [ADR 0017](https://github.com/kodingadventure/goweasy/blob/main/docs/adr/0017-ui-language-labels-and-error-codes.md) and [Translating the designer](./embedding.md#translating-the-designer).
 
 <!-- {% endraw %} -->

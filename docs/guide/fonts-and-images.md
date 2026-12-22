@@ -47,11 +47,13 @@ fonts/
 
 Fonts are read only from a folder on disk. If you ship fonts inside your binary (for example with `embed.FS`), write them to a folder at startup and pass that folder to `assets.SetFontDirectory`.
 
-goweasy reads `.ttf`, `.otf`, `.woff` and `.woff2` files. `RescanFonts` reads each file's SFNT metadata to detect family, weight, and style, then groups them into the 4-slot model (Regular, Bold, Italic, BoldItalic). Variable fonts are supported — a variable font file fills the Regular or Italic slot and carries a `font-weight` range for interpolation.
+goweasy reads `.ttf`, `.otf`, `.woff` and `.woff2` files. `RescanFonts` reads each file's SFNT metadata to detect family, weight, and style, then groups them into the 4-slot model (Regular, Bold, Italic, BoldItalic). A file whose metadata cannot be read, such as WOFF2, is identified by its file name. Variable fonts are supported — a variable font file fills the Regular or Italic slot and carries a `font-weight` range for interpolation.
+
+Other weights, such as Light or Medium, go into the nearest slot: up to 550 counts for Regular or Italic, above that for Bold or BoldItalic. A slot holds one file, and the file closest to 400 or 700 wins it. A file that gets no slot is skipped without a warning, and so is a family with no file for the Regular slot.
 
 ![The Fonts tab listing three font families with their faces, and a Refresh button.](./assets/fonts-panel.png)
 
-Use a family in the template's CSS (`RawCSS`) by its name:
+Use a family by its name in the template's CSS (`RawCSS`; in the designer, `CSS Styles` on the `HTML Template` tab):
 
 ```css
 body {
@@ -105,6 +107,8 @@ Filenames are normalized into valid asset IDs:
 | `farmer-1.jpg`    | `farmer-1`    |
 | `My Photo.jpeg`   | `my-photo`    |
 | `icon_cart.png`   | `icon-cart`   |
+
+A file whose name does not give a valid ID, such as `logo.v2.png` with its extra dot, is skipped without a warning.
 
 Two files normalizing to the same ID (e.g. `Logo.png` vs `logo.PNG`) cause a scan error — rename or remove the duplicate.
 

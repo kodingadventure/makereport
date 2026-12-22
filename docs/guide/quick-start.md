@@ -86,6 +86,8 @@ Open `http://localhost:3000/designer/`.
 
 ![The new report form with the name Monthly orders, the slug monthly-orders and the orders data source selected, with its fields listed below.](./assets/create-report-wizard.png)
 
+The screenshot comes from the example app, so the fields it lists can differ from yours.
+
 4. Click `Create — Open Designer`. The editor opens on the `HTML Template` tab.
 5. Replace the template with a small table:
 
