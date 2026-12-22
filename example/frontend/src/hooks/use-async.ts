@@ -15,6 +15,7 @@ export function useAsync<T>(fetcher: () => Promise<T>, deps: unknown[] = []): As
   /* oxlint-disable react-hooks/exhaustive-deps -- deps is caller-supplied, not a literal */
   useEffect(() => {
     let cancelled = false;
+    // oxlint-disable-next-line react/set-state-in-effect -- a deps change must show loading again
     setState({ data: null, loading: true, error: null });
 
     fetcher()
