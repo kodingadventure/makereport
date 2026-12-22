@@ -9,7 +9,7 @@ node:
 npm: {}
 
 go:
-  version: "1.27.4"
+  version: "1.27.5"
   workspaces: true
   bins:
     - "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0"
