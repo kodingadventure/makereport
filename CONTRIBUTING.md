@@ -10,8 +10,8 @@ Node versions pinned in `.moon/toolchains.yml`, so don't install those by hand.
 The first run takes a minute or two.
 
 ```sh
-moon run root:install
-moon run root:install-weasyprint   # needs python3; only for PDF output and PDF tests
+moon run install
+moon run install-weasyprint        # needs python3; only for PDF output and PDF tests
 ```
 
 WeasyPrint also needs Pango; see its
@@ -19,16 +19,18 @@ WeasyPrint also needs Pango; see its
 
 ## Commands
 
-Run everything through `moon run`, not bare `go` or `npm`.
+Run everything through `moon run`, not bare `go` or `npm`. A task without a
+project prefix runs in the `root` project, from any folder; tasks of the other
+projects need theirs, such as `frontend:test`.
 
 | Task                 | Command                                             |
 | -------------------- | --------------------------------------------------- |
-| Build                | `moon run root:build`                               |
-| Test                 | `moon run root:test` + `moon run frontend:test`     |
-| Lint                 | `moon run root:lint` + `moon run frontend:lint`     |
-| Format               | `moon run root:format` + `moon run frontend:format` |
+| Build                | `moon run build`                                    |
+| Test                 | `moon run test` + `moon run frontend:test`          |
+| Lint                 | `moon run lint` + `moon run frontend:lint`          |
+| Format               | `moon run format` + `moon run frontend:format`      |
 | Rebuild the widget   | `moon run frontend:build-widget`                    |
-| Designer dev server  | `moon run root:dev`                                 |
+| Designer dev server  | `moon run dev`                                      |
 | Seed the example app | `moon run example:seed`                             |
 | Browser test         | `moon run example-e2e:test`                         |
 
@@ -49,6 +51,60 @@ The user guide is in [`docs/guide/`](docs/guide/README.md), written as plain
 Markdown that renders the same on GitHub and Jekyll. Screenshots are regenerated
 with `moon run example-e2e:screenshots` when the designer UI changes; commit the
 updated PNGs in `docs/guide/assets/`. This task is not run in CI.
+
+## Branches and pull requests
+
+`main` changes only through pull requests.
+
+- Use one branch per change, named `<type>/<slug>`, for example
+  `fix/footer-page-break`.
+- Write the pull request title as a Conventional Commits message: pull requests
+  are squash-merged, and the title becomes the commit on `main`.
+- Put `Fixes #<number>` in the pull request body to close the issue on merge.
+- The `ci` check must be green before the merge. Vulncheck runs separately and
+  does not block it.
+- The branch is deleted after the merge.
+- There is no `dev` branch. Versions are git tags (`vX.Y.Z`) only.
+
+## Releases
+
+A release is a `vX.Y.Z` tag on a commit of `main` whose `ci` run is green. There
+are no changesets and no version file: `go get` with `@latest` picks up the
+newest stable tag.
+
+```sh
+moon run release                # interactive
+moon run release -- --dry-run   # preview, creates nothing
+```
+
+You need the [GitHub CLI](https://cli.github.com) signed in, and a clean `main`
+that matches `origin/main`. If `ci` is still running on that commit, the task
+offers to wait for it. It then shows a version menu and the release notes,
+previews the result and asks for confirmation before it creates the annotated
+tag, pushes it and publishes the GitHub Release. A real release needs an
+interactive terminal.
+
+`--version vX.Y.Z[-pre]` skips the version menu, for example
+`moon run release -- --dry-run --version v0.3.0`.
+
+A published tag can never be reused, because the Go checksum database remembers
+its content. To try a change in a consumer before releasing it, run
+`go get github.com/kodingadventure/goweasy@main`, or publish a `vX.Y.Z-rc.N`
+candidate (`@latest` prefers stable releases over it).
+
+### Release notes
+
+The notes are written by hand in [`CHANGELOG.md`](CHANGELOG.md). When a change
+is worth telling users about, add it under `## Unreleased` in the same pull
+request, with `### Breaking changes` and `### Migration` sections when something
+breaks.
+
+Before a release, a pull request moves those entries under a new `## vX.Y.Z`
+heading and leaves `## Unreleased` empty above it. The release task publishes
+that section above the list of pull requests that GitHub generates (the first
+release has the section only), and refuses to run without it. A candidate such
+as `vX.Y.Z-rc.1` uses the section of `vX.Y.Z`; add what changes after a
+candidate to that section until the stable version is out.
 
 ## Before you open a pull request
 

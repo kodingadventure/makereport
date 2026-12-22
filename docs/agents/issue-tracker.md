@@ -13,8 +13,8 @@ Vulnerabilities stay out of public issues. Point them to the private reporting r
 - **List issues**: `gh issue list --state open --json number,title,labels,createdAt` with `--label` and `--state` filters.
 - **Comment**: `gh issue comment <number> --body-file <file>`.
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`.
-- **Close through a commit**: end the commit message with `Fixes #<number>`; the issue closes when the commit reaches `main`.
-- **Close without a commit**: post the explanation with `gh issue comment`, then `gh issue close <number>`.
+- **Close through a pull request**: put `Fixes #<number>` in the PR body; the issue closes when the PR merges into `main`.
+- **Close without a pull request**: post the explanation with `gh issue comment`, then `gh issue close <number>`.
 
 Every comment and issue is public and emails its followers. Write them in English, and show the maintainer the text before posting.
 
