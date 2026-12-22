@@ -10,8 +10,8 @@ Node versions pinned in `.moon/toolchains.yml`, so don't install those by hand.
 The first run takes a minute or two.
 
 ```sh
-moon run root:install
-moon run root:install-weasyprint   # needs python3; only for PDF output and PDF tests
+moon run install
+moon run install-weasyprint        # needs python3; only for PDF output and PDF tests
 ```
 
 WeasyPrint also needs Pango; see its
@@ -19,16 +19,18 @@ WeasyPrint also needs Pango; see its
 
 ## Commands
 
-Run everything through `moon run`, not bare `go` or `npm`.
+Run everything through `moon run`, not bare `go` or `npm`. A task without a
+project prefix runs in the `root` project, from any folder; tasks of the other
+projects need theirs, such as `frontend:test`.
 
 | Task                 | Command                                             |
 | -------------------- | --------------------------------------------------- |
-| Build                | `moon run root:build`                               |
-| Test                 | `moon run root:test` + `moon run frontend:test`     |
-| Lint                 | `moon run root:lint` + `moon run frontend:lint`     |
-| Format               | `moon run root:format` + `moon run frontend:format` |
+| Build                | `moon run build`                                    |
+| Test                 | `moon run test` + `moon run frontend:test`          |
+| Lint                 | `moon run lint` + `moon run frontend:lint`          |
+| Format               | `moon run format` + `moon run frontend:format`      |
 | Rebuild the widget   | `moon run frontend:build-widget`                    |
-| Designer dev server  | `moon run root:dev`                                 |
+| Designer dev server  | `moon run dev`                                      |
 | Seed the example app | `moon run example:seed`                             |
 | Browser test         | `moon run example-e2e:test`                         |
 

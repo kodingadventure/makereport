@@ -4,9 +4,9 @@ Run only the stacks a change touches. Always through `moon run`.
 
 ## Go (`*.go`, `go.mod`)
 
-- `moon run root:format-check` — gofmt clean (fix with `moon run root:format`)
-- `moon run root:lint` — golangci-lint (depends on `frontend:build-widget`)
-- `moon run root:test` — `go test -race -cover`; PDF tests skip when WeasyPrint is missing
+- `moon run format-check` — gofmt clean (fix with `moon run format`)
+- `moon run lint` — golangci-lint (depends on `frontend:build-widget`)
+- `moon run test` — `go test -race -cover`; PDF tests skip when WeasyPrint is missing
 
 ## Frontend (`frontend/**` `.ts .tsx .js .jsx .css`)
 
