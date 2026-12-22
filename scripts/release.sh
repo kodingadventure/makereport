@@ -10,7 +10,10 @@ Usage: moon run release [-- <options>]
 
   --dry-run                  preview only; creates nothing
   --version vX.Y.Z[-pre]     skip the version menu
-  --notes-file <path>        hand-written release notes; skips the notes editor
+  --notes-file <path>        use this file for the release notes, without asking
+
+Without --notes-file the notes come from RELEASE_NOTES.md; when it is missing,
+stale or declined, you type them in the terminal.
 EOF
 }
 
@@ -74,20 +77,21 @@ if [[ -n $notes ]]; then
   [[ $notes == /* ]] || notes="$PWD/$notes"
 fi
 
-draft=''
-editor_notes=''
+typed_notes=''
 cleanup() {
-  if [[ -n $draft ]]; then rm -f "$draft"; fi
-  if [[ -n $editor_notes ]]; then rm -f "$editor_notes"; fi
+  if [[ -n $typed_notes ]]; then rm -f "$typed_notes"; fi
 }
 trap cleanup EXIT
 
 # --- 1. Checks ---------------------------------------------------------------
 
 gh auth status >/dev/null 2>&1 || die "GitHub CLI is not signed in; run 'gh auth login'"
+info "GitHub CLI is signed in"
 
 branch=$(git symbolic-ref --short -q HEAD || true)
 [[ $branch == main ]] || die "releases run from main; current branch is '${branch:-detached HEAD}'"
+short=$(git rev-parse --short HEAD)
+info "Branch: main ($short)"
 
 git fetch origin main --tags --quiet || die "could not fetch main and the tags from origin"
 
@@ -96,10 +100,11 @@ if [[ -n $changes ]]; then
   printf '%s\n' "$changes" >&2
   die "the working tree is not clean"
 fi
+info "Working tree is clean"
 
 sha=$(git rev-parse HEAD)
-short=$(git rev-parse --short HEAD)
 [[ $sha == "$(git rev-parse origin/main)" ]] || die "HEAD ($short) is not origin/main; pull or push first"
+info "HEAD matches origin/main"
 
 run=$(gh run list --workflow ci.yml --commit "$sha" --json databaseId,status,conclusion \
   --jq '.[0] // empty | "\(.databaseId) \(.status) \(.conclusion)"') || die "could not read the CI runs"
@@ -114,6 +119,7 @@ if [[ $run_status != completed ]]; then
 elif [[ $run_conclusion != success ]]; then
   die "CI is not green on $short (conclusion: $run_conclusion)"
 fi
+info "CI is green"
 
 require_terminal
 
@@ -178,25 +184,42 @@ if [[ -z $tag ]]; then
     if [[ $1 == "$pending_base" ]]; then printf '  (promotes %s)' "$pending_tag"; fi
   }
 
+  # There is nothing to patch before the first stable release.
+  options=(minor major rc custom cancel)
+  if [[ $first == no ]]; then options=(patch "${options[@]}"); fi
+
   echo
   echo "Select the release type:"
-  echo "  1) Patch              $next_patch$(promotes "$next_patch")"
-  echo "  2) Minor              $next_minor$(promotes "$next_minor")"
-  echo "  3) Major              $next_major$(promotes "$next_major")"
-  echo "  4) Custom             vX.Y.Z or vX.Y.Z-pre"
-  echo "  5) Release candidate  $rc_base-rc.$((${rc_last:-0} + 1))"
-  echo "  6) Cancel"
+  number=0
+  for option in "${options[@]}"; do
+    number=$((number + 1))
+    case $option in
+      patch) label='Patch (bug fixes)' hint="$next_patch$(promotes "$next_patch")" ;;
+      minor) label='Minor (new features)' hint="$next_minor$(promotes "$next_minor")" ;;
+      major) label='Major (breaking changes)' hint="$next_major$(promotes "$next_major")" ;;
+      rc) label='Release candidate (-rc.N)' hint="$rc_base-rc.$((${rc_last:-0} + 1))" ;;
+      custom) label='Custom' hint='vX.Y.Z or vX.Y.Z-pre' ;;
+      cancel) label='Cancel' hint='' ;;
+    esac
+    if [[ -n $hint ]]; then
+      printf '  %d) %-27s%s\n' "$number" "$label" "$hint"
+    else
+      printf '  %d) %s\n' "$number" "$label"
+    fi
+  done
   echo
-  ask "Choice [1-6]:"
-  case $answer in
-    1) tag=$next_patch ;;
-    2) tag=$next_minor ;;
-    3) tag=$next_major ;;
-    4)
-      ask "Version (vX.Y.Z or vX.Y.Z-pre):"
-      tag=$answer
-      ;;
-    5)
+  ask "Choice [1-$number]:"
+  [[ $answer =~ ^[1-9]$ && $answer -le $number ]] || die "invalid choice '$answer'"
+  case ${options[$((answer - 1))]} in
+    patch) tag=$next_patch ;;
+    minor) tag=$next_minor ;;
+    major) tag=$next_major ;;
+    rc)
+      if [[ -n $rc_last ]]; then
+        info "Base $rc_base already has $rc_base-rc.$rc_last -> next candidate: $rc_base-rc.$((rc_last + 1))"
+      else
+        info "Base $rc_base has no candidate yet -> next candidate: $rc_base-rc.1"
+      fi
       ask "Base version for the candidate [$rc_base]:"
       base=${answer:-$rc_base}
       [[ $base =~ $stable_re ]] || die "invalid base version '$base'; expected vX.Y.Z"
@@ -204,17 +227,20 @@ if [[ -z $tag ]]; then
       rc_last=$(last_rc "$base")
       tag="$base-rc.$((${rc_last:-0} + 1))"
       ;;
-    6)
+    custom)
+      ask "Version (vX.Y.Z or vX.Y.Z-pre):"
+      tag=$answer
+      ;;
+    cancel)
       info "Release cancelled; nothing was created."
       exit 0
       ;;
-    *) die "invalid choice '$answer'" ;;
   esac
 fi
 
 [[ $tag =~ $version_re ]] && git check-ref-format "refs/tags/$tag" ||
   die "invalid version '$tag'; expected vX.Y.Z or vX.Y.Z-pre"
-[[ $tag != v0.1.* ]] || die "$tag: v0.1.* versions were published before and cannot be reused"
+[[ $tag != v0.1.* ]] || die "v0.1.x is reserved; use v0.2.0 or later"
 ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null || die "tag $tag already exists"
 remote_tag=$(git ls-remote --tags origin "refs/tags/$tag") || die "could not list the tags on origin"
 [[ -z $remote_tag ]] || die "tag $tag already exists on origin"
@@ -225,55 +251,75 @@ info "New tag: $tag"
 
 # --- 4. Notes ----------------------------------------------------------------
 
-# Drops a skeleton heading that has nothing under it.
-drop_empty_sections() {
-  awk '
-    /^## (Breaking changes|Migration)[[:space:]]*$/ { heading = $0; blank = ""; next }
-    heading != "" && /^[[:space:]]*$/ { blank = blank "\n"; next }
-    heading != "" { print heading; printf "%s", blank; heading = "" }
-    { print }
-  '
+# ask_text PROMPT: reads one line into $text, exactly as typed; blank is empty.
+ask_text() {
+  text=''
+  IFS= read -r -p "$1 " text || die "no answer; nothing was created"
+  [[ $text =~ [^[:space:]] ]] || text=''
 }
 
-# Sets $notes from the editor; leaves it empty when nothing was written.
-write_notes() {
-  local editor
-  editor=$(git var GIT_EDITOR) || die "no editor found; set GIT_EDITOR or pass --notes-file"
-  draft=$(mktemp "${TMPDIR:-/tmp}/release-draft.XXXXXX")
-  editor_notes=$(mktemp "${TMPDIR:-/tmp}/release-notes.XXXXXX")
-  {
-    echo "; Notes for $tag. Lines starting with ';' are removed, and so is a"
-    echo "; section left empty."
-    echo
-    echo "## Breaking changes"
-    echo
+# Sets $notes from typed answers; leaves it empty when everything was skipped.
+type_notes() {
+  local body='' breaking
+  if [[ $first == yes ]]; then
+    ask_text "Release notes:"
+    body=$text
+  else
+    breaking=$(git log --format=%s "$range" | grep -E '^[a-z]+(\(.+\))?!:' || true)
     if [[ -n $breaking ]]; then
-      sed 's/^/; /' <<<"$breaking"
       echo
+      echo "Breaking changes since the latest stable:"
+      sed 's/^/  /' <<<"$breaking"
+      ask_text "Breaking changes (Enter to skip):"
+      if [[ -n $text ]]; then body=$'## Breaking changes\n\n'$text; fi
+      ask_text "Migration (Enter to skip):"
+      if [[ -n $text ]]; then body=${body:+$body$'\n\n'}$'## Migration\n\n'$text; fi
+    else
+      ask_text "Release notes (Enter to skip):"
+      body=$text
     fi
-    echo "## Migration"
-  } >"$draft"
-  eval "$editor \"\$draft\"" || die "the editor exited with an error"
-  git -c core.commentChar=';' stripspace --strip-comments <"$draft" |
-    drop_empty_sections | git stripspace >"$editor_notes"
-  if [[ -s $editor_notes ]]; then notes=$editor_notes; fi
+  fi
+  if [[ -n $body ]]; then
+    typed_notes=$(mktemp "${TMPDIR:-/tmp}/release-notes.XXXXXX")
+    printf '%s\n' "$body" >"$typed_notes"
+    notes=$typed_notes
+  fi
 }
 
-if [[ -z $notes && -t 0 ]]; then
-  breaking=$(git log --format=%s "$range" | grep -E '^[a-z]+(\(.+\))?!:' || true)
-  if [[ -n $breaking ]]; then
-    echo
-    echo "Breaking changes since the latest stable:"
-    sed 's/^/  /' <<<"$breaking"
+shown=no
+if [[ -z $notes ]]; then
+  file="$(git rev-parse --show-toplevel)/RELEASE_NOTES.md"
+  if [[ -f $file ]] && grep -q '[^[:space:]]' "$file"; then
+    changed=0
+    if [[ $first == no ]]; then
+      git diff --quiet "$stable" "$sha" -- ':/RELEASE_NOTES.md' || changed=$?
+      [[ $changed -le 1 ]] || die "could not compare RELEASE_NOTES.md with $stable"
+    else
+      changed=1
+    fi
+    if [[ $changed -eq 0 ]]; then
+      warn "RELEASE_NOTES.md still holds the notes of $stable; ignoring it"
+    elif [[ -t 0 ]]; then
+      echo
+      echo "--- RELEASE_NOTES.md ---"
+      cat "$file"
+      echo
+      ask "Use these notes? [Y/n]"
+      if [[ -z $answer || $answer == [Yy] ]]; then
+        notes=$file
+        shown=yes
+      fi
+    else
+      notes=$file
+    fi
   fi
-  ask "Write release notes now? [y/N]"
-  if [[ $answer == [Yy] ]]; then write_notes; fi
+  if [[ -z $notes && -t 0 ]]; then type_notes; fi
 fi
 [[ $first == no || -n $notes ]] || die "the first release needs hand-written notes"
 
 # --- 5. Preview and summary --------------------------------------------------
 
-if [[ -n $notes ]]; then
+if [[ -n $notes && $shown == no ]]; then
   echo
   echo "--- Your notes ---"
   cat "$notes"
@@ -332,7 +378,7 @@ git push origin "refs/tags/$tag" ||
 
 if ! gh "${release[@]}"; then
   # Keep the notes for the retry.
-  editor_notes=''
+  typed_notes=''
   printf '\nThe tag %s is pushed; do not delete it. Create the release with:\n\n  gh' "$tag" >&2
   printf ' %q' "${release[@]}" >&2
   printf '\n\n' >&2
