@@ -79,26 +79,36 @@ moon run release -- --dry-run   # preview, creates nothing
 
 You need the [GitHub CLI](https://cli.github.com) signed in, and a clean `main`
 that matches `origin/main`. If `ci` is still running on that commit, the task
-offers to wait for it. It then shows a version menu, offers to open your editor
-for release notes, previews the result and asks for confirmation before it
-creates the annotated tag, pushes it and publishes the GitHub Release. A real
-release needs an interactive terminal.
+offers to wait for it. It then shows a version menu, takes the release notes,
+previews the result and asks for confirmation before it creates the annotated
+tag, pushes it and publishes the GitHub Release. A real release needs an
+interactive terminal.
 
 Two options skip steps, for example
 `moon run release -- --dry-run --version v0.3.0 --notes-file notes.md`:
 
 - `--version vX.Y.Z[-pre]` skips the version menu.
-- `--notes-file <path>` skips the notes editor.
-
-GitHub generates the release notes from the pull request titles. A release with
-a breaking change (a `!` title) adds hand-written notes above that list, with
-`## Breaking changes` and `## Migration` sections. The first release has
-hand-written notes only.
+- `--notes-file <path>` uses that file for the notes, without asking.
 
 A published tag can never be reused, because the Go checksum database remembers
 its content. To try a change in a consumer before releasing it, run
 `go get github.com/kodingadventure/goweasy@main`, or publish a `vX.Y.Z-rc.N`
 candidate (`@latest` prefers stable releases over it).
+
+### Release notes
+
+GitHub generates a list from the pull request titles, and the hand-written notes
+go above it. The first release has hand-written notes only.
+
+`RELEASE_NOTES.md` holds the notes for the next release. Update it in the pull
+request that changes something users need to know, with `## Breaking changes`
+and `## Migration` sections when something breaks. The first such change after a
+stable release replaces the whole file: a file that has not changed since the
+latest stable release is ignored.
+
+The task shows the file and asks `Use these notes?`. If you answer `n`, or the
+file is missing, empty or ignored, you type the notes in the terminal, one line
+per question. Without a terminal (a dry run), the file is used as it is.
 
 ## Before you open a pull request
 
