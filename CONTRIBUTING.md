@@ -64,6 +64,40 @@ updated PNGs in `docs/guide/assets/`. This task is not run in CI.
 - The branch is deleted after the merge.
 - There is no `dev` branch. Versions are git tags (`vX.Y.Z`) only.
 
+## Releases
+
+A release is a `vX.Y.Z` tag on a commit of `main` whose `ci` run is green. There
+are no changesets and no version file: `go get` with `@latest` picks up the
+newest stable tag.
+
+```sh
+moon run release                # interactive
+moon run release -- --dry-run   # preview, creates nothing
+```
+
+You need the [GitHub CLI](https://cli.github.com) signed in, and a clean `main`
+that matches `origin/main`. If `ci` is still running on that commit, the task
+offers to wait for it. It then shows a version menu, offers to open your editor
+for release notes, previews the result and asks for confirmation before it
+creates the annotated tag, pushes it and publishes the GitHub Release. A real
+release needs an interactive terminal.
+
+Two options skip steps, for example
+`moon run release -- --dry-run --version v0.3.0 --notes-file notes.md`:
+
+- `--version vX.Y.Z[-pre]` skips the version menu.
+- `--notes-file <path>` skips the notes editor.
+
+GitHub generates the release notes from the pull request titles. A release with
+a breaking change (a `!` title) adds hand-written notes above that list, with
+`## Breaking changes` and `## Migration` sections. The first release has
+hand-written notes only.
+
+A published tag can never be reused, because the Go checksum database remembers
+its content. To try a change in a consumer before releasing it, run
+`go get github.com/kodingadventure/goweasy@main`, or publish a `vX.Y.Z-rc.N`
+candidate (`@latest` prefers stable releases over it).
+
 ## Before you open a pull request
 
 - **Rebuild the widget if you changed `frontend/`.** `frontend/build/widget.js`
