@@ -1,5 +1,7 @@
-$schema: "https://moonrepo.dev/schemas/workspace.json"
+# https://moonrepo.dev/docs/config/workspace
+$schema: './cache/schemas/workspace.json'
 
+# extends: './shared/workspace.yml'
 projects:
   example: "example"
   example-frontend: "example/frontend"
@@ -10,3 +12,5 @@ projects:
 vcs:
   client: "git"
   defaultBranch: "main"
+
+defaultProject: 'root'
