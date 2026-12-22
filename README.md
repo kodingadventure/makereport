@@ -1389,13 +1389,13 @@ and installed by [moon](https://moonrepo.dev); run everything through
 `moon run`:
 
 ```sh
-moon run root:install      # Go and frontend dependencies
+moon run install           # Go and frontend dependencies
 moon run example:dev       # the example app (Vite on :5174, Go API on :8080)
 moon run example:seed      # sample companies, invoices, and payments (the app starts empty)
-moon run root:dev          # the designer dev server (:5173) against the example backend
+moon run dev               # the designer dev server (:5173) against the example backend
 ```
 
-PDF output needs WeasyPrint (`moon run root:install-weasyprint`). The example
+PDF output needs WeasyPrint (`moon run install-weasyprint`). The example
 runs `python3` unless `GOWEASY_PDF_ENGINE` names another engine (see
 `example/.env.example`).
 
