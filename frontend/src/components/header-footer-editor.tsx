@@ -28,7 +28,7 @@ interface HeaderFooterEditorProps {
 
 const headerPlaceholder = `<div>{{title}}</div>`;
 
-const footerPlaceholder = `<div>Page {{page}} of {{totalPages}}</div>`;
+const footerPlaceholder = `<div>Page {{#page}} of {{#totalPages}}</div>`;
 
 // Must match internal/renderer/css.go's pageCSS fallback (pageMargin :=
 // "20mm 15mm") — shown when the page margin hasn't been set yet, so the
