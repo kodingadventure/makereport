@@ -7,6 +7,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/kodingadventure/goweasy"
+
 	"github.com/kodingadventure/goweasy/datasource"
 )
 
@@ -142,4 +144,29 @@ func TestNew_Fetch_EmbeddedStructFieldPromotion(t *testing.T) {
 	assert.Equal(t, "7", obj["id"])
 	assert.Equal(t, "Gadget", obj["name"])
 	assert.Equal(t, "bonus", obj["extra"])
+}
+
+func TestNew_Fetch_NilSliceIsNoRows(t *testing.T) {
+	ds := datasource.New(func(_ context.Context, _ map[string]interface{}) ([]testRow, error) {
+		return nil, nil
+	})
+
+	result, err := ds.Fetch(context.Background(), nil)
+	assert.NoError(t, err)
+	assert.Equal(t, []map[string]interface{}{}, result)
+}
+
+func TestNew_Fetch_NilPointerAndMapStayErrors(t *testing.T) {
+	pointer := datasource.New(func(_ context.Context, _ map[string]interface{}) (*testRow, error) {
+		return nil, nil
+	})
+	object := datasource.New(func(_ context.Context, _ map[string]interface{}) (map[string]string, error) {
+		return nil, nil
+	})
+
+	for _, ds := range []goweasy.DataSource{pointer, object} {
+		result, err := ds.Fetch(context.Background(), nil)
+		assert.Nil(t, result)
+		assert.Error(t, err)
+	}
 }

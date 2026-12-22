@@ -150,9 +150,6 @@ separators: `1.234.567,50`).
 | `{{#continuationNotice}}…{{/continuationNotice}}` | In the header or footer, shows its content from page 2 onward. In the body it is always shown. |
 
 Page numbers are filled in by the PDF engine, so only the PDF has them right.
-Keep `{{#page}}` and `{{#totalPages}}` in only one of the header, footer and
-body. Each of the three numbers its tokens on its own, so tokens in two of them
-can overwrite each other.
 
 Register your own on top of (or overriding) these with
 `Goweasy.RegisterHelpers(map[string]interface{}{...})` — they're available in

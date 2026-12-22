@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"reflect"
 
 	"github.com/kodingadventure/goweasy"
 )
@@ -86,6 +87,12 @@ func toFetchShape(v interface{}) (interface{}, error) {
 			rows[i] = m
 		}
 		return rows, nil
+	case nil:
+		// A nil slice encodes as null; it means no rows.
+		if reflect.ValueOf(v).Kind() == reflect.Slice {
+			return []map[string]interface{}{}, nil
+		}
+		return nil, fmt.Errorf("unsupported fetch result shape: %T", probe)
 	case map[string]interface{}:
 		return t, nil
 	default:

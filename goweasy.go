@@ -483,7 +483,7 @@ func (gw *Goweasy) renderRawTemplateWithHelpers(
 	if strings.TrimSpace(tplStr) == "" {
 		return "", nil
 	}
-	tplStr = preprocessPageTokens(tplStr)
+	tplStr = pageTokens.Replace(tplStr)
 	tpl, err := raymond.Parse(tplStr)
 	if err != nil {
 		return "", err
@@ -492,25 +492,12 @@ func (gw *Goweasy) renderRawTemplateWithHelpers(
 	return tpl.Exec(ctx)
 }
 
-// preprocessPageTokens replaces {{#page}} and {{#totalPages}} tokens in raw
-// mode templates with CSS counter spans before Handlebars parsing.
-func preprocessPageTokens(tpl string) string {
-	const pageToken = "{{#page}}"
-	const totalToken = "{{#totalPages}}"
-	if !strings.Contains(tpl, pageToken) && !strings.Contains(tpl, totalToken) {
-		return tpl
-	}
-	var id int
-	for strings.Contains(tpl, pageToken) {
-		id++
-		tpl = strings.Replace(tpl, pageToken, renderer.RawPageNumberSpan("page", id), 1)
-	}
-	for strings.Contains(tpl, totalToken) {
-		id++
-		tpl = strings.Replace(tpl, totalToken, renderer.RawPageNumberSpan("totalPages", id), 1)
-	}
-	return tpl
-}
+// pageTokens swaps raw mode's page tokens for the spans that the CSS counters
+// of renderer.BuildFullCSS fill in.
+var pageTokens = strings.NewReplacer(
+	"{{#page}}", `<span class="page-number pn-raw-page"></span>`,
+	"{{#totalPages}}", `<span class="page-number pn-raw-total"></span>`,
+)
 
 // normalizeData converts arbitrary input (structs, typed slices/maps — at
 // any nesting depth) into the generic map[string]interface{} / []interface{}

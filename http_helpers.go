@@ -81,6 +81,23 @@ func queryInt(r *http.Request, key string, def int) int {
 	return n
 }
 
+// Page size of the list routes.
+const (
+	defaultListLimit = 50
+	maxListLimit     = 100
+)
+
+// pageParams reads skip and limit for the list routes. A negative skip becomes
+// 0, a limit below 1 the default and one above the maximum the maximum.
+func pageParams(r *http.Request) (skip, limit int) {
+	skip = max(queryInt(r, "skip", 0), 0)
+	limit = queryInt(r, "limit", defaultListLimit)
+	if limit < 1 {
+		limit = defaultListLimit
+	}
+	return skip, min(limit, maxListLimit)
+}
+
 func writeNoContent(w http.ResponseWriter) {
 	w.WriteHeader(http.StatusNoContent)
 }

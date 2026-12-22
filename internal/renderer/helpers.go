@@ -2,7 +2,6 @@ package renderer
 
 import (
 	"encoding/json"
-	"fmt"
 	"math"
 	"strconv"
 	"strings"
@@ -147,18 +146,4 @@ func FormatNumeric(f float64, decimals int, thousandSep bool, locale string) str
 		result = "-" + result
 	}
 	return result
-}
-
-// RawPageNumberSpan generates a <span> with inline <style> for CSS counter-based
-// page numbering, used by raw mode's {{#page}} and {{#totalPages}} tokens.
-// token is "page" or "totalPages", id is a unique integer for element ID.
-func RawPageNumberSpan(token string, id int) string {
-	cssToken := "counter(page)"
-	if token == "totalPages" {
-		cssToken = "counter(pages)"
-	}
-	elemID := fmt.Sprintf("pn-raw-%d", id)
-	styleTag := fmt.Sprintf(`<style>#%s::after { content: %s; }</style>`, elemID, cssToken)
-	pageSpan := fmt.Sprintf(`<span id="%s" class="page-number"></span>`, elemID)
-	return styleTag + pageSpan
 }
