@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Interactive release: checks main and CI, picks a version, previews the notes,
-# then creates the annotated tag, pushes it and publishes the GitHub Release.
+# Interactive release: checks main and CI, picks a version, previews its section
+# of CHANGELOG.md, then creates the annotated tag, pushes it and publishes the
+# GitHub Release.
 # Keep it bash 3.2 compatible (macOS).
 set -euo pipefail
 
@@ -10,10 +11,9 @@ Usage: moon run release [-- <options>]
 
   --dry-run                  preview only; creates nothing
   --version vX.Y.Z[-pre]     skip the version menu
-  --notes-file <path>        use this file for the release notes, without asking
 
-Without --notes-file the notes come from RELEASE_NOTES.md; when it is missing,
-stale or declined, you type them in the terminal.
+The release notes are the "## vX.Y.Z" section of CHANGELOG.md; a suffixed
+version such as vX.Y.Z-rc.1 uses the section of vX.Y.Z.
 EOF
 }
 
@@ -44,18 +44,12 @@ require_terminal() {
 
 dry_run=no
 tag=''
-notes=''
 while [[ $# -gt 0 ]]; do
   case $1 in
     --dry-run) dry_run=yes ;;
     --version)
       [[ $# -ge 2 && -n $2 ]] || die "--version needs a value"
       tag=$2
-      shift
-      ;;
-    --notes-file)
-      [[ $# -ge 2 && -n $2 ]] || die "--notes-file needs a path"
-      notes=$2
       shift
       ;;
     -h | --help)
@@ -70,16 +64,9 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 
-if [[ -n $notes ]]; then
-  [[ -f $notes ]] || die "notes file not found: $notes"
-  grep -q '[^[:space:]]' "$notes" || die "notes file is empty: $notes"
-  # Absolute, so the retry command printed on failure works from anywhere.
-  [[ $notes == /* ]] || notes="$PWD/$notes"
-fi
-
-typed_notes=''
+notes=''
 cleanup() {
-  if [[ -n $typed_notes ]]; then rm -f "$typed_notes"; fi
+  if [[ -n $notes ]]; then rm -f "$notes"; fi
 }
 trap cleanup EXIT
 
@@ -251,80 +238,80 @@ info "New tag: $tag"
 
 # --- 4. Notes ----------------------------------------------------------------
 
-# ask_text PROMPT: reads one line into $text, exactly as typed; blank is empty.
-ask_text() {
-  text=''
-  IFS= read -r -p "$1 " text || die "no answer; nothing was created"
-  [[ $text =~ [^[:space:]] ]] || text=''
+# changelog_section FILE TITLE: prints the lines under "## TITLE" up to the next
+# "## " heading, without surrounding blank lines. Lines inside fenced code blocks
+# are never headings. Returns 3 when there is no such heading.
+changelog_section() {
+  awk -v want="## $2" '
+    {
+      line = $0
+      sub(/\r$/, "", line)
+      text = line
+      sub(/^ ? ? ?/, "", text)
+      mark = substr(text, 1, 1)
+      run = 0
+      if (mark == "`" || mark == "~") while (substr(text, run + 1, 1) == mark) run++
+      if (fence != "") {
+        if (mark == fence && run >= width && substr(text, run + 1) ~ /^[ \t]*$/) fence = ""
+      } else if (run >= 3 && !(mark == "`" && index(substr(text, run + 1), "`"))) {
+        fence = mark
+        width = run
+      } else if (line ~ /^## /) {
+        if (found) exit
+        if (line == want || index(line, want " ") == 1) found = 1
+        next
+      }
+      if (!found) next
+      if (line ~ /^[ \t]*$/) {
+        if (printed) blank = blank $0 "\n"
+        next
+      }
+      printf "%s%s\n", blank, $0
+      blank = ""
+      printed = 1
+    }
+    END { if (!found) exit 3 }
+  ' "$1"
 }
 
-# Sets $notes from typed answers; leaves it empty when everything was skipped.
-type_notes() {
-  local body='' breaking
-  if [[ $first == yes ]]; then
-    ask_text "Release notes:"
-    body=$text
-  else
-    breaking=$(git log --format=%s "$range" | grep -E '^[a-z]+(\(.+\))?!:' || true)
-    if [[ -n $breaking ]]; then
-      echo
-      echo "Breaking changes since the latest stable:"
-      sed 's/^/  /' <<<"$breaking"
-      ask_text "Breaking changes (Enter to skip):"
-      if [[ -n $text ]]; then body=$'## Breaking changes\n\n'$text; fi
-      ask_text "Migration (Enter to skip):"
-      if [[ -n $text ]]; then body=${body:+$body$'\n\n'}$'## Migration\n\n'$text; fi
-    else
-      ask_text "Release notes (Enter to skip):"
-      body=$text
-    fi
-  fi
-  if [[ -n $body ]]; then
-    typed_notes=$(mktemp "${TMPDIR:-/tmp}/release-notes.XXXXXX")
-    printf '%s\n' "$body" >"$typed_notes"
-    notes=$typed_notes
-  fi
-}
+changelog="$(git rev-parse --show-toplevel)/CHANGELOG.md"
+base=${tag%%-*}
+missing="CHANGELOG.md has no \"## $base\" section; move the entries of \"## Unreleased\" there in a pull request first"
+[[ -f $changelog ]] || die "$missing"
+notes=$(mktemp "${TMPDIR:-/tmp}/release-notes.XXXXXX")
+status=0
+changelog_section "$changelog" "$base" >"$notes" || status=$?
+[[ $status -ne 3 ]] || die "$missing"
+[[ $status -eq 0 ]] || die "could not read CHANGELOG.md"
+grep -q '[^[:space:]]' "$notes" || die "the \"## $base\" section of CHANGELOG.md is empty"
 
-shown=no
-if [[ -z $notes ]]; then
-  file="$(git rev-parse --show-toplevel)/RELEASE_NOTES.md"
-  if [[ -f $file ]] && grep -q '[^[:space:]]' "$file"; then
-    changed=0
-    if [[ $first == no ]]; then
-      git diff --quiet "$stable" "$sha" -- ':/RELEASE_NOTES.md' || changed=$?
-      [[ $changed -le 1 ]] || die "could not compare RELEASE_NOTES.md with $stable"
-    else
-      changed=1
-    fi
-    if [[ $changed -eq 0 ]]; then
-      warn "RELEASE_NOTES.md still holds the notes of $stable; ignoring it"
-    elif [[ -t 0 ]]; then
-      echo
-      echo "--- RELEASE_NOTES.md ---"
-      cat "$file"
-      echo
-      ask "Use these notes? [Y/n]"
-      if [[ -z $answer || $answer == [Yy] ]]; then
-        notes=$file
-        shown=yes
-      fi
-    else
-      notes=$file
-    fi
-  fi
-  if [[ -z $notes && -t 0 ]]; then type_notes; fi
+unreleased=$(changelog_section "$changelog" Unreleased || true)
+if [[ -n $unreleased ]]; then
+  warn "\"## Unreleased\" in CHANGELOG.md still has entries; they are not part of these notes"
 fi
-[[ $first == no || -n $notes ]] || die "the first release needs hand-written notes"
+
+if [[ $first == no ]]; then
+  breaking=$(git log --format=%s "$range" | grep -E '^[a-z]+(\(.+\))?!:' || true)
+  if [[ -n $breaking ]] && ! grep -qE '^### Breaking changes([[:space:]]|$)' "$notes"; then
+    warn "the \"## $base\" section has no \"### Breaking changes\" heading, but these commits are breaking:"
+    sed 's/^/  /' <<<"$breaking"
+  fi
+fi
+
+echo
+echo "--- CHANGELOG.md: $base ---"
+cat "$notes"
+echo
+
+if [[ -t 0 ]]; then
+  ask "Use these notes? [Y/n]"
+  if [[ -n $answer && $answer != [Yy] ]]; then
+    info "Release cancelled; nothing was created. Change CHANGELOG.md in a pull request."
+    exit 0
+  fi
+fi
 
 # --- 5. Preview and summary --------------------------------------------------
-
-if [[ -n $notes && $shown == no ]]; then
-  echo
-  echo "--- Your notes ---"
-  cat "$notes"
-  echo
-fi
 
 if [[ $first == no ]]; then
   generated=$(gh api 'repos/{owner}/{repo}/releases/generate-notes' \
@@ -339,11 +326,9 @@ prerelease=no
 if [[ $tag == *-* ]]; then prerelease=yes; fi
 
 if [[ $first == yes ]]; then
-  body="with your notes only"
-elif [[ -n $notes ]]; then
-  body="with your notes + generated notes"
+  body="with the CHANGELOG.md section only"
 else
-  body="with generated notes"
+  body="with the CHANGELOG.md section + generated notes"
 fi
 
 echo
@@ -369,7 +354,7 @@ fi
 
 release=(release create "$tag" --verify-tag --title "$tag")
 if [[ $first == no ]]; then release+=(--generate-notes --notes-start-tag "$stable"); fi
-if [[ -n $notes ]]; then release+=(--notes-file "$notes"); fi
+release+=(--notes-file "$notes")
 if [[ $prerelease == yes ]]; then release+=(--prerelease); fi
 
 git tag -a "$tag" -m "Release $tag" "$sha"
@@ -377,11 +362,11 @@ git push origin "refs/tags/$tag" ||
   die "could not push $tag; delete the local tag with 'git tag -d $tag' before retrying"
 
 if ! gh "${release[@]}"; then
-  # Keep the notes for the retry.
-  typed_notes=''
   printf '\nThe tag %s is pushed; do not delete it. Create the release with:\n\n  gh' "$tag" >&2
   printf ' %q' "${release[@]}" >&2
   printf '\n\n' >&2
+  # Keep the notes for the retry.
+  notes=''
   die "gh release create failed"
 fi
 
