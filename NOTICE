@@ -35,7 +35,7 @@ SOFTWARE.
 
 ================================================================================
 kodingadventure/skeleton-skills (https://github.com/kodingadventure/skeleton-skills)
-Skills installed from release v0.3.0; see skills-lock.json for the exact list.
+See skills-lock.json for the exact list and the commit each skill was installed from.
 ================================================================================
 
 MIT License
