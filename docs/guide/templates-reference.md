@@ -1,0 +1,275 @@
+# Template reference
+<!-- {% raw %} -->
+
+This page answers one question: what can a template use, and how does goweasy turn it into a page?
+
+## How a template renders
+
+A report template (`ReportConfig`) is rendered using raw Handlebars (`{{ }}`)
+HTML templates, evaluated against the data with the
+[raymond](https://github.com/aymerick/raymond) engine. This gives you full
+control over markup and layout.
+
+A raw template is four strings on `ReportConfig`:
+
+| Field           | JSON key        | Purpose                                   |
+| ---------------- | ---------------- | ------------------------------------------ |
+| `RawHTML`         | `rawHTML`         | The document body — Handlebars + HTML     |
+| `RawCSS`           | `rawCSS`           | Extra CSS, appended after the built-in CSS |
+| `RawHeaderHTML`    | `rawHeaderHTML`    | Optional repeating header (per printed page) |
+| `RawFooterHTML`    | `rawFooterHTML`    | Optional repeating footer (per printed page) |
+
+At render time (`Goweasy.renderRaw`):
+
+1. Each of header/body/footer is parsed and executed independently as a
+   raymond template, with the built-in helper set (plus anything registered
+   via `RegisterHelpers`) bound to it.
+2. The three fragments are concatenated: header wrapped in
+   `<div class="header">`, then the body, then footer wrapped in
+   `<div class="footer">`.
+3. CSS is assembled as `renderer.BuildFullCSS(layout) + RawCSS` — the shared
+   pipeline (`@page` rules, base styles, document font, header/footer
+   positioning, pagination) that provides the foundation, so `RawCSS` only
+   needs to add report-specific styling on top.
+4. `renderer.WrapHTMLDocument(body, css)` wraps everything into one
+   `<!DOCTYPE html>` document string.
+
+That document string **is** the artifact everything downstream consumes —
+returned as-is for preview, or piped through WeasyPrint for PDF.
+
+## Data flow
+
+This follows one user session end to end — connecting a data source,
+authoring a raw template, then previewing and exporting it — across the
+three actors involved: you (in the browser), the embedded designer frontend,
+and the Go backend (plus the data source and WeasyPrint it calls out to).
+
+1. **Connect a data source.** In the browser you select a data source such as
+   `orders`, which calls `POST /api/data-sources/{type}/test-fetch`. Go fetches
+   sample rows from the data source, `InferSchema` builds a `SchemaNode` tree,
+   and the returned `sampleData` and `schemaTree` bring the Available Fields
+   panel and Handlebars autocomplete to life.
+2. **Author the template.** In the browser's CodeMirror editor, typing a
+   Handlebars tag in `RawHTML` suggests fields, block snippets and helpers from
+   `schemaTree`. Picking a helper such as `uppercase` inserts its snippet and
+   reopens the picker on its argument, so you can pick a field to fill it.
+3. **Preview.** Opening the Preview tab calls `POST /api/render/preview` with
+   the config and data source. Go fetches the rows from the data source and
+   `renderRaw` executes header, body and footer, builds the CSS and wraps the
+   document; the browser renders the returned HTML string in a sandboxed iframe.
+4. **Generate PDF.** Clicking Download PDF calls `POST /api/render/pdf` with the
+   config and data source, and Go fetches the rows and renders the same HTML
+   document string as in step 3. Go inlines the allowed images, stylesheets and
+   fonts as `data:` URIs and runs the PDF engine (WeasyPrint), and the browser
+   saves the `application/pdf` response as a `.pdf` file named after the report
+   (`report.pdf` when it has no name).
+
+Key points:
+
+- **Schema discovery and rendering both start from the same `DataSource`** —
+  there's no separate "field declaration" step. `InferSchema` walks the
+  `Fetch` result and derives types (`string`/`number`/`boolean`/`object`/`array`)
+  automatically. Array-shaped `Fetch` results are wrapped in a synthetic
+  `rows` node (`rows.[0].id`, `rows.[0].customer.name`, ...) matching how
+  templates actually see the data (`{{#each rows}}`); object-shaped results
+  produce a flat schema rooted at the template's top level, with no `rows`
+  wrapping.
+- **The designer calls `Fetch` without your parameters.** The data source test
+  sends `{limit: 5}`; the Preview sends the template's `staticParams`. A data
+  source that needs a parameter (for example `invoiceId`) should return sample
+  data when the parameter is empty, so the designer has something to show.
+- **Preview and PDF are the same render up to the last step.** Both call
+  `Goweasy.render()`, which normalizes the data and dispatches to
+  `renderRaw`. Preview returns the HTML string directly; PDF hands that same
+  string to the `PDFGenerator`.
+- **The frontend never renders Handlebars itself.** `RawHTML` is opaque
+  Go-side; the designer's "Preview" tab is just a sandboxed `<iframe
+  srcDoc={html}>` of whatever the server rendered — no `dangerouslySetInnerHTML`,
+  no client-side template engine.
+
+## Data shape
+
+`DataSource.Fetch` returns `(interface{}, error)` — the shape of the value
+you return determines how the template sees the data:
+
+- Return `[]map[string]interface{}` for row-like data (orders, employees,
+  invoice lines, ...). It's exposed to the template as `rows`, so iterate
+  with `{{#each rows}}`.
+- Return `map[string]interface{}` for a single conceptual object (a company
+  profile, an invoice header, settings, ...). It's exposed at the template
+  root directly — no wrapping, no `{{#each}}` needed, fields are accessed by
+  name straight away (e.g. `{{companyName}}`).
+- Any other shape (`nil`, a scalar, a slice of non-maps, ...) is rejected
+  with a descriptive error naming the offending Go type — implement one of
+  the two shapes above.
+- Inside `{{#each rows}}`, use `{{this}}` for the current item's raw value,
+  `{{@index}}` / `{{@first}}` / `{{@last}}` for loop position, and any field
+  name for that row's fields.
+
+```handlebars
+<table>
+  <tbody>
+    {{#each rows}}
+      <tr>
+        <td>{{id}}</td>
+        <td>{{customer.name}}</td>
+        <td>{{formatNumber amount decimals=2}}</td>
+      </tr>
+    {{/each}}
+  </tbody>
+</table>
+```
+
+## Built-in helpers
+
+raymond helpers have fixed arity, so multi-value math composes through
+subexpressions (`{{concat (concat firstName " ") lastName}}`), and aggregate
+helpers take the array positionally and the target field via a hash arg
+(`{{sum items field="amount"}}`).
+
+| Category   | Helpers                                              |
+| ---------- | ----------------------------------------------------- |
+| String     | `uppercase`, `lowercase`, `trim`, `concat`, `substr`, `split` |
+| Number     | `add`, `subtract`, `multiply`, `divide`, `round`, `formatNumber value decimals=2 locale="id"` |
+| Date       | `formatDate value "DD/MM/YYYY"`, `parseDate`         |
+| Aggregate  | `sum items field="amount"`, `avg`, `min`, `max`, `count` |
+| Comparison | `eq`, `gt`, `gte`, `lt`, `lte` — usable inline or in `{{#if (eq a b)}}` |
+
+Register your own on top of (or overriding) these with
+`Goweasy.RegisterHelpers(map[string]interface{}{...})` — they're available in
+raw templates the same way.
+
+## Designer editor support
+
+`RawHTML`/`RawCSS` are edited in a CodeMirror-based editor with
+Handlebars-aware autocomplete built on the schema tree from `test-fetch`:
+
+- Typing `{{` offers schema fields (with nested object/array drill-down),
+  block snippets, helpers, **and** any assets you've registered — picking an
+  asset inserts a ready-to-render `<img src="{{asset "id"}}">` in one step
+  (or the bare `{{asset "id"}}` expression if you're already inside an HTML
+  attribute value).
+- Selecting `each`/`if`/`unless`/`with` expands into a full block with a tab
+  stop for its argument and body.
+- Selecting a helper (e.g. `uppercase`) expands into a full mustache with a
+  tab stop per argument (`{{uppercase str}}`), and immediately reopens the
+  completion dropdown on that first argument so you can pick a schema field
+  instead of typing the path by hand.
+- Since fields and assets share the same bare-`{{` dropdown, a field and an
+  asset with the same name (e.g. a `logo` field and a `logo` asset) both
+  show up — CodeMirror groups them under separate **Fields** / **Assets** /
+  **Helpers** / **Blocks** / **Keywords** section headers
+  (`CompletionSection`, ranked in that order) so the two never look like a
+  single ambiguous entry.
+
+## Header/footer margin
+
+By default, `RawHeaderHTML`/`RawFooterHTML` content aligns with the page's
+content edges — the same left/right position as `RawHTML`'s body content, no
+extra configuration needed. This comes from how the header/footer are laid
+out: WeasyPrint renders them into the page's `@top-left`/`@bottom-left` margin
+boxes, which are themselves already inset by the page margin, so their
+containing width naturally matches the body content's width.
+
+Set `LayoutConfig.HeaderMargin` / `LayoutConfig.FooterMargin` (CSS
+margin-shorthand strings, e.g. `"0 0"` or `"10mm 20mm"`) to override this.
+**These values are absolute distances from the physical page edge**, not
+extra spacing added on top of the default alignment:
+
+| `HeaderMargin`/`FooterMargin` | Effect |
+| ------------------------------ | ------------------------------------------- |
+| unset (empty string)           | Aligns with the body content edge (default) |
+| `"0 0"`                        | Flush against the page edge — no margin at all, e.g. for an edge-to-edge banner |
+| equal to the page margin (e.g. `"20mm"` when `Page.Margin` is `"20mm"`) | Reproduces the default alignment |
+| greater than the page margin   | Pushes further in than the default           |
+
+```go
+config := &goweasy.ReportConfig{
+	RawHeaderHTML: `<div class="banner">{{title}}</div>`,
+	Layout: goweasy.LayoutConfig{
+		Page:         &goweasy.PageSettings{Size: "A4", Margin: "20mm"},
+		HeaderMargin: "0 0", // banner bleeds edge-to-edge, ignoring the page margin
+	},
+}
+```
+
+Top/bottom values in the shorthand are plain padding within the header/
+footer's margin-box strip (no page-edge inset to cancel out there), so they
+behave as you'd expect from ordinary CSS padding.
+
+**Vertical space is capped by the page margin — there's no separate
+"header/footer height" setting.** WeasyPrint renders header/footer content
+into the page's `@top-left`/`@bottom-left` margin box, and that box's height
+is *always* exactly `Page.Margin`'s top/bottom value — there's no way to
+grow it to fit taller content. If your header/footer content (a multi-line
+header, a large logo, a bigger font) needs more vertical room than the
+configured margin provides, **increase `Page.Margin`'s top/bottom value** —
+that's the only way to give it more space. Header content is anchored to
+the top of that box and footer content to the bottom (`vertical-align`), so if content does end up taller
+than the margin allows, the overflow is one-directional and visible — it
+collides with the body content rather than silently disappearing off the
+physical page.
+
+## Page break controls
+
+Raw mode has no dedicated page-break config — it's plain Handlebars plus CSS
+utility classes already shipped in the shared pagination CSS:
+
+| Class              | CSS                              | Use for                          |
+| ------------------ | --------------------------------- | --------------------------------- |
+| `.page-break-before` | `page-break-before: always;`    | Force a break before an element   |
+| `.page-break`         | `page-break-after: always;`     | Force a break after an element    |
+| `.avoid-break`        | `page-break-inside: avoid;`     | Keep an element from splitting    |
+
+**Force a page break before a section-equivalent wrapper:**
+
+```handlebars
+<div class="page-break-before">
+  <h2>{{sectionTitle}}</h2>
+  ...
+</div>
+```
+
+**Force a page break between repeated items (skip before the first item):**
+
+```handlebars
+{{#each rows}}
+  {{#unless @first}}<div class="page-break-before"></div>{{/unless}}
+  <div class="item">{{name}}</div>
+{{/each}}
+```
+
+**Keep the first repeated item from splitting across a page boundary:**
+
+```handlebars
+{{#each rows}}
+  <div class="item {{#if @first}}avoid-break{{/if}}">{{name}}</div>
+{{/each}}
+```
+
+See the "Continuation Notice Demo" template
+(`example/showcase/seeds_basics.go`) for these classes applied to a real multi-page
+invoice-lines render.
+
+## Built-in styles
+
+goweasy adds its own CSS to every rendered document (see
+[ADR 0020](https://github.com/kodingadventure/goweasy/blob/main/docs/adr/0020-built-in-styles-opt-out.md)). It styles these
+elements and classes: `table`, `th`, `td`, `.row`, `.column`, `.section`,
+`.section-label`, `.field` (with `.field-label`, `.field-value` and
+`.field.stacked`), `hr`, `p` and `span`. A table therefore gets borders and
+bold, centred headers without any CSS from you.
+
+`.header` and `.footer` are the running elements of the page header and
+footer: goweasy places them in the page margin boxes. Do not use them as
+ordinary class names in the body.
+
+To style everything yourself, set `layout.disableBuiltInStyles` to `true`
+(`LayoutConfig.DisableBuiltInStyles` in Go), or turn off the "Built-in styles"
+switch in the designer's page settings. That drops the groups listed above.
+These stay: the `@page` rules, base and document font CSS, registered font
+faces, the `.header`, `.footer` and `.continuation-notice-*` running elements,
+the `.page-number` element, and the `.page-break`, `.page-break-before` and
+`.avoid-break` helpers.
+
+<!-- {% endraw %} -->
