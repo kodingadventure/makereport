@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -485,5 +486,56 @@ func TestErrorCodes_NonPublicIsInternalError(t *testing.T) {
 	status, body := codedBody(t, resp)
 	if status != 500 || body["error"] != "internal error" || body["code"] != "internal-error" {
 		t.Errorf("got %d %v", status, body)
+	}
+}
+
+// The render routes answer an unknown slug or data source with the same codes
+// as the template routes.
+func TestErrorCodes_RenderRoutesUnknownSlugAndDataSource(t *testing.T) {
+	gw, app, _ := newErrorPolicyApp(t)
+	// Stored directly: the API refuses to save an unregistered data source.
+	err := gw.storage.Create(context.Background(), &Template{
+		ID: "1", Name: "T", Slug: "orphan", DataSource: DataSourceConfig{Type: "gone"},
+	})
+	if err != nil {
+		t.Fatalf("seed template: %v", err)
+	}
+
+	inline := map[string]interface{}{
+		"config":     map[string]interface{}{"rawHTML": "x"},
+		"dataSource": map[string]interface{}{"type": "gone"},
+	}
+	empty := map[string]interface{}{}
+	cases := []struct {
+		path          string
+		body          map[string]interface{}
+		status        int
+		errText, code string
+		params        map[string]interface{}
+	}{
+		{"/api/render/preview", inline, 400,
+			"data source not found: gone", "data-source-not-found", map[string]interface{}{"type": "gone"}},
+		{"/api/render/pdf", inline, 400,
+			"data source not found: gone", "data-source-not-found", map[string]interface{}{"type": "gone"}},
+		{"/api/render/preview-by-slug/orphan", empty, 400,
+			"data source not found: gone", "data-source-not-found", map[string]interface{}{"type": "gone"}},
+		{"/api/render/pdf-by-slug/orphan", empty, 400,
+			"data source not found: gone", "data-source-not-found", map[string]interface{}{"type": "gone"}},
+		{"/api/render/preview-by-slug/missing", empty, 404,
+			"template not found for slug: missing", "template-not-found", nil},
+		{"/api/render/pdf-by-slug/missing", empty, 404,
+			"template not found for slug: missing", "template-not-found", nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.path, func(t *testing.T) {
+			status, body := contractRequest(t, app, http.MethodPost, tc.path, tc.body)
+			if status != tc.status || body["error"] != tc.errText {
+				t.Errorf("got %d %v, want %d %q", status, body, tc.status, tc.errText)
+			}
+			wantCode(t, body, tc.code)
+			if got, _ := body["params"].(map[string]interface{}); !reflect.DeepEqual(got, tc.params) {
+				t.Errorf("params = %v, want %v", got, tc.params)
+			}
+		})
 	}
 }

@@ -387,7 +387,8 @@ func (gw *Goweasy) resolveRenderData(ctx context.Context, req *RenderRequest) (i
 	}
 	source := gw.dataSourceRegistry.Get(req.DataSource.Type)
 	if source == nil {
-		return nil, PublicError(fmt.Errorf("data source not found: %s", req.DataSource.Type))
+		return nil, PublicError(withCode("data-source-not-found",
+			fmt.Errorf("data source not found: %s", req.DataSource.Type), "type", req.DataSource.Type))
 	}
 	raw, err := source.Fetch(ctx, req.DataSource.StaticParams)
 	if err != nil {
@@ -481,7 +482,7 @@ func (gw *Goweasy) resolveBySlug(r *http.Request) (*RenderRequest, *Template, er
 	template, err := gw.storage.GetBySlug(r.Context(), slug)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
-			return nil, nil, PublicError(fmt.Errorf("%w: %s", errSlugNotFound, slug))
+			return nil, nil, PublicError(withCode("template-not-found", fmt.Errorf("%w: %s", errSlugNotFound, slug)))
 		}
 		return nil, nil, err
 	}

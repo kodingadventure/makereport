@@ -44,7 +44,7 @@ Extra CSS for the report goes in the same tab.
 
 ### Header & Footer
 
-The `Header & Footer` tab holds one template for the top of every page and one for the bottom. They are Handlebars too. The page number and the page count are available as `{{page}}` and `{{totalPages}}`. Each has an optional margin override.
+The `Header & Footer` tab holds one template for the top of every page and one for the bottom. They are Handlebars too. The page number and the page count are available as `{{#page}}` and `{{#totalPages}}`: the `#` is required and there is no closing tag. Each has an optional margin override.
 
 ![The Header and Footer tab with a header template, a footer template that prints the page number, and a margin override note for each.](./assets/editor-header-footer.png)
 
