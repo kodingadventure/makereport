@@ -79,16 +79,13 @@ moon run release -- --dry-run   # preview, creates nothing
 
 You need the [GitHub CLI](https://cli.github.com) signed in, and a clean `main`
 that matches `origin/main`. If `ci` is still running on that commit, the task
-offers to wait for it. It then shows a version menu, takes the release notes,
+offers to wait for it. It then shows a version menu and the release notes,
 previews the result and asks for confirmation before it creates the annotated
 tag, pushes it and publishes the GitHub Release. A real release needs an
 interactive terminal.
 
-Two options skip steps, for example
-`moon run release -- --dry-run --version v0.3.0 --notes-file notes.md`:
-
-- `--version vX.Y.Z[-pre]` skips the version menu.
-- `--notes-file <path>` uses that file for the notes, without asking.
+`--version vX.Y.Z[-pre]` skips the version menu, for example
+`moon run release -- --dry-run --version v0.3.0`.
 
 A published tag can never be reused, because the Go checksum database remembers
 its content. To try a change in a consumer before releasing it, run
@@ -97,18 +94,17 @@ candidate (`@latest` prefers stable releases over it).
 
 ### Release notes
 
-GitHub generates a list from the pull request titles, and the hand-written notes
-go above it. The first release has hand-written notes only.
+The notes are written by hand in [`CHANGELOG.md`](CHANGELOG.md). When a change
+is worth telling users about, add it under `## Unreleased` in the same pull
+request, with `### Breaking changes` and `### Migration` sections when something
+breaks.
 
-`RELEASE_NOTES.md` holds the notes for the next release. Update it in the pull
-request that changes something users need to know, with `## Breaking changes`
-and `## Migration` sections when something breaks. The first such change after a
-stable release replaces the whole file: a file that has not changed since the
-latest stable release is ignored.
-
-The task shows the file and asks `Use these notes?`. If you answer `n`, or the
-file is missing, empty or ignored, you type the notes in the terminal, one line
-per question. Without a terminal (a dry run), the file is used as it is.
+Before a release, a pull request moves those entries under a new `## vX.Y.Z`
+heading and leaves `## Unreleased` empty above it. The release task publishes
+that section above the list of pull requests that GitHub generates (the first
+release has the section only), and refuses to run without it. A candidate such
+as `vX.Y.Z-rc.1` uses the section of `vX.Y.Z`; add what changes after a
+candidate to that section until the stable version is out.
 
 ## Before you open a pull request
 

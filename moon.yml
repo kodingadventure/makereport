@@ -74,7 +74,7 @@ tasks:
     deps:
       - "frontend:install"
 
-  # Interactive: pick the version, confirm, then tag vX.Y.Z and create the GitHub Release. Pass --dry-run (and --version/--notes-file) after -- to preview.
+  # Interactive: pick the version, confirm, then tag vX.Y.Z and create the GitHub Release. Pass --dry-run (and --version) after -- to preview.
   release:
     command: "bash scripts/release.sh"
     options:
