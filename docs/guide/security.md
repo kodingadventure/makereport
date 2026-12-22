@@ -1,8 +1,9 @@
 # Security
+<!-- {% raw %} -->
 
 This page answers one question: what should you do before other people can open the designer?
 
-goweasy does not log anyone in. Without protection, anyone who can reach its routes can read, change and delete templates, upload images, run your data sources and see their rows, and start PDF renders. Work through these steps in order.
+**goweasy does not authenticate requests.** Without protection, anyone who can reach its routes can read, change and delete templates, upload and delete assets, run every registered data source and see the rows it returns, and start PDF renders. Work through these steps in order.
 
 ## 1. Put your login in front of it
 
@@ -27,23 +28,53 @@ gw.SetBasePath("/designer")
 fiberadapter.RegisterRoutes(app, gw)
 ```
 
-Give designer access only to people you trust with the data your data sources return. A template can show any field of those rows.
+To send a token from the browser, see [Forwarding your app's auth to the widget](./embedding.md#forwarding-your-apps-auth-to-the-widget).
+
+## Templates and data
+
+**Treat a template as code from its author.** Give template access only to people you trust with the data your data sources return. A template can show any field of those rows, and the render endpoints accept an inline template, so anyone who can call them can do the same.
+
+**Limit what data sources return.** `test-fetch` and the render endpoints pass caller-supplied params to `Fetch`. Check them in your `DataSource`, and don't rely on the designer UI to restrict them.
 
 ## Outside URLs are blocked
 
-By default a template may load only `data:` URIs and goweasy's own images and fonts. Any other URL is blocked, in the preview and in the PDF. The preview tells you which ones:
+By default a template may only load `data:` URIs and goweasy's own assets and fonts. Any other URL is blocked in both the PDF and the preview. The preview shows a warning listing the blocked URLs:
 
 ![The Preview tab with two yellow warnings, one for a misspelled field and one for a blocked image URL, above a rendered invoice with a broken logo.](./assets/preview-warnings.png)
 
-To allow a host, list it at startup:
+Keep it that way unless you need them.
+
+### Remote images and fonts
+
+To allow remote hosts, call `SetAllowedHosts` before rendering:
 
 ```go
+gw := goweasy.New()
 if err := gw.SetAllowedHosts("cdn.example.com", "*.amazonaws.com"); err != nil {
 	log.Fatalf("invalid allowed hosts: %v", err)
 }
 ```
 
-An entry is `host`, `host:port` or `*.domain`. A `*.domain` entry matches subdomains, not the domain itself. Redirects are not followed, so list the host of the final URL. Allow only hosts you control or trust, and never one that has an open redirect. The full rules are in [Remote images and fonts](../../README.md#remote-images-and-fonts).
+This lets a template reference images from data, for example `<img src="{{item.photoUrl}}">`, when the host of `photoUrl` is on the list.
+
+Entry forms:
+
+- `host`, such as `cdn.example.com`
+- `host:port`, such as `cdn.example.com:8443`
+- `*.domain`, which matches subdomains of `domain` (not `domain` itself)
+
+An empty list (or no call) blocks all remote hosts. A malformed entry makes `SetAllowedHosts` return an error.
+
+Notes:
+
+- Google Fonts needs two hosts: `fonts.googleapis.com` and `fonts.gstatic.com`.
+- Redirects are not followed. Register the host of the final URL.
+- Security: allow only hosts you control or trust. Do not allow a host that has an open redirect, or one where users can supply the URL.
+- A custom `PDFGenerator` that does not implement `PolicyAwarePDFGenerator` must apply its own fetch filtering.
+- In a PDF, goweasy itself fetches each allowed URL and embeds it as a `data:` URI; WeasyPrint is not allowed to fetch anything. Defaults: 10 seconds and 10 MiB per source, 50 MiB per render, and `@import` chains up to 5 levels deep. A source over a limit is skipped and the PDF is still produced. Change the limits with `gw.SetPDFFetchLimits(goweasy.PDFFetchLimits{...})`; a zero field keeps its default.
+- Only fonts whose family the template uses are embedded in the PDF.
+- `srcset` is not loaded in a PDF (WeasyPrint uses `src`).
+- See [ADR 0018](https://github.com/kodingadventure/goweasy/blob/main/docs/adr/0018-fetch-policy-enforced-in-go.md).
 
 ## Official documents
 
@@ -53,18 +84,28 @@ Anyone who can call the by-slug routes can send their own data. For an invoice o
 gw.SetAllowSlugClientData(false)
 ```
 
-Callers that send data then get `403`, and an empty request renders from the report's stored data source. See [REST API](../../README.md#rest-api).
+Callers that send data then get `403`, and an empty request renders from the report's stored data source. See [REST API](./rest-api.md).
 
 ## Limit PDF renders
 
 Each PDF render starts a WeasyPrint process. goweasy sets no rate limit and no timeout of its own, so add both to your middleware for `/api/render/*`.
 
+## RenderHTML output
+
+Serve `RenderHTML` output with care. The preview endpoint adds a CSP and the designer shows it in a sandboxed iframe. `RenderHTML` adds neither, so scripts in a template would run on your origin if you serve its output directly.
+
 ## Error messages
 
-Errors from your own code are hidden from API callers, who only see `internal error`. The details are logged. To show a message to the designer, wrap it with `goweasy.PublicError`, and only for messages that are safe to show. See [Errors](../../README.md#errors).
+Errors from your own code are hidden from API callers, who only see `internal error`. The details are logged. To show a message to the designer, wrap it with `goweasy.PublicError`, and only for messages that are safe to show. See [Errors](./rest-api.md#errors).
 
-## The full list
+## Keep WeasyPrint updated
 
-The complete checklist is in [Security](../../README.md#security). To report a vulnerability, follow [Security policy](../../SECURITY.md).
+The built-in PDF generator requires WeasyPrint 70.0 or newer (see [Requirements](https://github.com/kodingadventure/goweasy/blob/main/README.md#requirements)). Versions before 70.0 are missing a security fix to the URL fetcher that the fetch policy relies on.
+
+## Report a vulnerability
+
+To report a vulnerability, follow [Security policy](https://github.com/kodingadventure/goweasy/blob/main/SECURITY.md).
 
 Next: [FAQ](./faq.md)
+
+<!-- {% endraw %} -->
