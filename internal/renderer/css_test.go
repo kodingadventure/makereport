@@ -62,6 +62,17 @@ func TestBuildFullCSS_DisableBuiltInStyles(t *testing.T) {
 	}
 }
 
+// Without the free pixel, Fagus clips the right border of full-width tables.
+func TestBuildFullCSS_KeepsRightBorderInsidePrintArea(t *testing.T) {
+	for _, disabled := range []bool{false, true} {
+		css := BuildFullCSS(LayoutConfig{DisableBuiltInStyles: disabled}, nil)
+		want := "@media print {\n  body {\n    padding-right: 1px;"
+		if !strings.Contains(css, want) {
+			t.Errorf("BuildFullCSS (DisableBuiltInStyles=%v) should contain %q", disabled, want)
+		}
+	}
+}
+
 func TestBuildFullCSS_RespectsFontSettings(t *testing.T) {
 	css := BuildFullCSS(LayoutConfig{
 		Font: &DocumentFontSettings{

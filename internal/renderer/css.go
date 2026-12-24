@@ -156,6 +156,12 @@ func pageCSS(layout LayoutConfig) string {
 `, pageWidth, pageHeight, marginTop, marginRight, marginBottom, marginLeft, pageMargin)
 }
 
+// baseCSS returns the document reset.
+//
+// In print, body keeps 1px free on the right. The content area is rarely a
+// whole number of pixels wide (A4 with 15mm margins: 680.3px). Fagus, like
+// Chrome, snaps the right border of a full-width table to the next whole pixel
+// and clips it at the content edge, which leaves a hairline.
 func baseCSS() string {
 	return `
 /* Base document styles */
@@ -166,6 +172,12 @@ func baseCSS() string {
 body {
   margin: 0;
   padding: 0;
+}
+
+@media print {
+  body {
+    padding-right: 1px;
+  }
 }
 
 /* Report container */
