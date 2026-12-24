@@ -45,8 +45,8 @@ type LayoutConfig struct {
 	// .column (with their align, justify and gap modifiers), table, th and td
 	// styles, and the misc rules (hr, p, span, .empty-state).
 	// These stay: the @page rules, base and document font CSS, registered
-	// font faces, the .header, .footer and .continuation-notice-* running
-	// elements, the .page-number element, and the .page-break,
+	// font faces, the .header and .footer running elements (with the
+	// continuation notice), the .page-number element, and the .page-break,
 	// .page-break-before and .avoid-break helpers.
 	DisableBuiltInStyles bool `json:"disableBuiltInStyles,omitempty"`
 }

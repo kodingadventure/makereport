@@ -272,12 +272,12 @@ func (gw *Goweasy) renderRaw(
 
 	passHelpers := mergeHelpers(gw.helpers, handlebars.AssetHelpers(gw.assetResolver(ctx, forPDF, urls)))
 
-	headerHTML, err := gw.renderRawHeaderFooter(config.RawHeaderHTML, tplCtx, "header", passHelpers)
+	headerHTML, headerCSS, err := gw.renderRawHeaderFooter(config.RawHeaderHTML, tplCtx, "header", passHelpers, forPDF)
 	if err != nil {
 		return "", newTemplateError(fmt.Errorf("goweasy: render raw header: %w", err))
 	}
 
-	footerHTML, err := gw.renderRawHeaderFooter(config.RawFooterHTML, tplCtx, "footer", passHelpers)
+	footerHTML, footerCSS, err := gw.renderRawHeaderFooter(config.RawFooterHTML, tplCtx, "footer", passHelpers, forPDF)
 	if err != nil {
 		return "", newTemplateError(fmt.Errorf("goweasy: render raw footer: %w", err))
 	}
@@ -300,7 +300,7 @@ func (gw *Goweasy) renderRaw(
 	sb.WriteString(body)
 
 	faces := gw.resolveFontFaces(ctx, forPDF, urls)
-	css := renderer.BuildFullCSS(config.Layout.toRenderer(), faces) + config.RawCSS
+	css := renderer.BuildFullCSS(config.Layout.toRenderer(), faces) + headerCSS + footerCSS + config.RawCSS
 	return renderer.WrapHTMLDocument(sb.String(), css), nil
 }
 
@@ -398,47 +398,43 @@ func (gw *Goweasy) resolveFontFaces(ctx context.Context, forPDF bool, urls *urlC
 
 // renderRawHeaderFooter renders a raw header/footer template into its
 // wrapping div plus, when the template uses the {{#continuationNotice}}
-// helper, a second sibling div carrying just the notice content.
+// helper, a second sibling div for the notice. It also returns the CSS that
+// div needs.
 //
-// The two divs are independent CSS running elements (.header/.footer vs.
-// .continuation-notice-header/-footer — see headerFooterCSS in
-// internal/renderer/css.go), combined in the @page margin box's content
-// list and then trimmed by @page :first to exclude the notice element.
-// This is deliberately NOT a page-1/page-2+ dual-render of the whole
-// header sharing one running-element name: WeasyPrint resolves multiple
-// same-named running elements by page position, not by which one was
-// written later in the source, so that approach cannot reliably hide the
-// notice specifically on page 1 (verified empirically — it showed the
-// notice on every page, including the first).
+// A preview shows one long page, so its second div holds just the notice. In
+// a PDF the notice belongs on every page but the first, and a page margin box
+// can refer to one running element only. There the second div repeats the
+// header/footer together with the notice, and renderer.ContinuationCSS puts it
+// on page 2 onward.
 //
-// Templates without the helper leave the capture empty and render exactly
-// as they did before the helper existed (single div, unchanged output).
+// Templates without the helper leave the capture empty and render a single
+// div.
 func (gw *Goweasy) renderRawHeaderFooter(
-	tplStr string, ctx interface{}, class string, baseHelpers map[string]interface{},
-) (string, error) {
+	tplStr string, ctx interface{}, class string, baseHelpers map[string]interface{}, forPDF bool,
+) (html, css string, err error) {
 	if strings.TrimSpace(tplStr) == "" {
-		return "", nil
+		return "", "", nil
 	}
 
 	var notice strings.Builder
 	helpers := captureContinuationNoticeHelpers(baseHelpers, &notice)
 	mainContent, err := gw.renderRawTemplateWithHelpers(tplStr, ctx, helpers)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 
-	var sb strings.Builder
-	sb.WriteString(fmt.Sprintf(`<div class="%s">`, class))
-	sb.WriteString(mainContent)
-	sb.WriteString(`</div>`)
-
-	if notice.Len() > 0 {
-		sb.WriteString(fmt.Sprintf(`<div class="continuation-notice-%s">`, class))
-		sb.WriteString(notice.String())
-		sb.WriteString(`</div>`)
+	html = fmt.Sprintf(`<div class="%s">%s</div>`, class, mainContent)
+	if notice.Len() == 0 {
+		return html, "", nil
 	}
 
-	return sb.String(), nil
+	noticeDiv := fmt.Sprintf(`<div class="continuation-notice-%s">%s</div>`, class, notice.String())
+	if !forPDF {
+		return html + noticeDiv, "", nil
+	}
+	next := fmt.Sprintf(`<div class="%s %s">%s%s</div>`,
+		class, renderer.ContinuationClass(class), mainContent, noticeDiv)
+	return html + next, renderer.ContinuationCSS(class), nil
 }
 
 // mergeHelpers returns a copy of base with extra's entries overlaid,
