@@ -102,8 +102,8 @@ func (gw *Goweasy) SetPDFGenerator(g PDFGenerator) {
 }
 
 // SetPDFEngine sets the path of the engine the built-in generator runs: a
-// Python interpreter that has WeasyPrint, or the weasyprint command. An empty
-// path selects the default (GOWEASY_PDF_ENGINE, then python3).
+// Python interpreter that has WeasyPrint, the weasyprint command, or the fagus
+// program. An empty path selects the default (GOWEASY_PDF_ENGINE, then python3).
 //
 // It is safe to call while renders run; a render already started keeps the old
 // path. It does not check the path: use CheckPDFEngine for that. It affects

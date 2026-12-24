@@ -1,4 +1,4 @@
-// Package pdf provides the built-in WeasyPrint PDF generator.
+// Package pdf provides the built-in PDF generator.
 package pdf
 
 import (
@@ -10,10 +10,10 @@ import (
 	"sync"
 )
 
-// WeasyPrintGenerator generates PDFs by running a WeasyPrint engine: either a
-// Python interpreter (`<path> -m weasyprint`) or the weasyprint command. Go
-// inlines the URLs the Fetch Policy allows as data: URIs and WeasyPrint runs
-// with only the data protocol allowed.
+// WeasyPrintGenerator generates PDFs by running an engine: a Python
+// interpreter (`<path> -m weasyprint`), the weasyprint command or the fagus
+// program. Go inlines the URLs the Fetch Policy allows as data: URIs and the
+// engine loads nothing but those.
 type WeasyPrintGenerator struct {
 	mu     sync.RWMutex
 	path   string                // empty = DefaultEnginePath
@@ -108,6 +108,24 @@ func (w *WeasyPrintGenerator) GenerateWithPolicy(
 		return nil, err
 	}
 
+	var pdfData []byte
+	if info.Kind == KindFagus {
+		pdfData, err = renderFagus(ctx, path, doc)
+	} else {
+		pdfData, err = renderWeasyPrint(ctx, info, doc)
+	}
+	if err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return nil, ctxErr
+		}
+		w.forget(path) // probe again on the next render
+		return nil, &EngineError{Code: CodeFailed, Path: path, Err: err}
+	}
+	return pdfData, nil
+}
+
+// renderWeasyPrint runs WeasyPrint on one document.
+func renderWeasyPrint(ctx context.Context, info EngineInfo, doc []byte) ([]byte, error) {
 	out, err := os.CreateTemp(os.TempDir(), "goweasy-*.pdf")
 	if err != nil {
 		return nil, fmt.Errorf("failed to create temp PDF: %w", err)
@@ -121,17 +139,11 @@ func (w *WeasyPrintGenerator) GenerateWithPolicy(
 		args = append([]string{"-m", "weasyprint"}, args...)
 	}
 	var stderr bytes.Buffer
-	cmd := exec.CommandContext(ctx, path, args...)
+	cmd := exec.CommandContext(ctx, info.Path, args...)
 	cmd.Stdin = bytes.NewReader(doc)
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			return nil, ctxErr
-		}
-		w.forget(path) // probe again on the next render
-		return nil, &EngineError{
-			Code: CodeFailed, Path: path, Err: fmt.Errorf("%w: %s", err, stderr.String()),
-		}
+		return nil, fmt.Errorf("%w: %s", err, stderr.String())
 	}
 
 	pdfData, err := os.ReadFile(outPath)

@@ -28,7 +28,9 @@ func extractPDFPageTexts(t *testing.T, pdfBytes []byte) []string {
 	for i := 1; i <= r.NumPage(); i++ {
 		text, err := r.Page(i).GetPlainText(nil)
 		require.NoError(t, err)
-		pages[i-1] = text
+		// A run break inside a line, such as the one around a page counter in
+		// a Fagus PDF, reads as a newline.
+		pages[i-1] = strings.ReplaceAll(text, "\n", "")
 	}
 	return pages
 }

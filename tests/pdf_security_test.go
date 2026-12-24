@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -157,6 +158,9 @@ func TestPDFSecurity_RedirectToDisallowedHostNotFollowed(t *testing.T) {
 	assert.Equal(t, int32(0), hitsB.Load(), "redirect target must not be fetched")
 }
 
+// imageObject matches an image in a PDF; engines differ in the space.
+var imageObject = regexp.MustCompile(`/Subtype ?/Image`)
+
 func newStorageWithImage(t *testing.T, gw *goweasy.Goweasy, dir string) string {
 	t.Helper()
 	storage, err := goweasy.NewLocalAssetStorage(dir)
@@ -174,7 +178,7 @@ func TestPDFSecurity_OwnAssetRendersInPDF(t *testing.T) {
 
 	pdfBytes := renderPDFRaw(t, gw, `<img src="{{asset "`+id+`"}}">`, "")
 
-	assert.True(t, bytes.Contains(pdfBytes, []byte("/Subtype /Image")), "PDF must contain the asset image")
+	assert.Regexp(t, imageObject, string(pdfBytes), "PDF must contain the asset image")
 }
 
 func TestPDFSecurity_OwnAssetWithRelativeBaseDir(t *testing.T) {
@@ -185,5 +189,5 @@ func TestPDFSecurity_OwnAssetWithRelativeBaseDir(t *testing.T) {
 
 	pdfBytes := renderPDFRaw(t, gw, `<img src="{{asset "`+id+`"}}">`, "")
 
-	assert.True(t, bytes.Contains(pdfBytes, []byte("/Subtype /Image")), "PDF must contain the asset image")
+	assert.Regexp(t, imageObject, string(pdfBytes), "PDF must contain the asset image")
 }

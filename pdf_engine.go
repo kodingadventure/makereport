@@ -18,6 +18,8 @@ const (
 	// PDFEngineKindWeasyPrint is the weasyprint command itself, run as
 	// `<path> ...`.
 	PDFEngineKindWeasyPrint = pdf.KindWeasyPrint
+	// PDFEngineKindFagus is the fagus program, run as `<path> worker ...`.
+	PDFEngineKindFagus = pdf.KindFagus
 )
 
 // PDFEngineCode names why a PDF engine cannot render. The list of codes may
@@ -28,8 +30,8 @@ type PDFEngineCode = pdf.EngineCode
 const (
 	// PDFEngineNotFound means the path cannot be run.
 	PDFEngineNotFound = pdf.CodeNotFound
-	// PDFEngineUnrecognized means the path ran but is neither Python nor
-	// WeasyPrint.
+	// PDFEngineUnrecognized means the path ran but is not Python, WeasyPrint
+	// or Fagus.
 	PDFEngineUnrecognized = pdf.CodeUnrecognized
 	// PDFEnginePythonTooOld means the interpreter is older than the supported
 	// minimum (pdf.MinPythonVersion).
@@ -40,6 +42,9 @@ const (
 	// PDFEngineWeasyPrintTooOld means WeasyPrint is older than the supported
 	// minimum (pdf.MinWeasyPrintVersion).
 	PDFEngineWeasyPrintTooOld = pdf.CodeWeasyPrintTooOld
+	// PDFEngineFagusTooOld means Fagus is older than the supported minimum
+	// (pdf.MinFagusVersion).
+	PDFEngineFagusTooOld = pdf.CodeFagusTooOld
 	// PDFEngineFailed means the engine was ready but failed while rendering.
 	PDFEngineFailed = pdf.CodeFailed
 )
