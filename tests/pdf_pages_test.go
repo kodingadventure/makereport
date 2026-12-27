@@ -2,9 +2,11 @@ package tests
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 
@@ -289,6 +291,53 @@ func TestRawModeTallHeaderStaysOnPage(t *testing.T) {
 	const a4HeightPt = 841.89
 	require.LessOrEqual(t, topLineY, a4HeightPt,
 		"header content taller than the page margin must stay on-page (top-anchored), not bleed above the physical page edge")
+}
+
+// TestRawModeTallFooterStaysOnPage guards a footer taller than the bottom
+// margin: it must grow upward into the body, on the first page and on the pages
+// that repeat it with a continuation notice, instead of losing its last lines
+// below the page edge. A footer that fits must stay at the page edge.
+func TestRawModeTallFooterStaysOnPage(t *testing.T) {
+	skipWithoutPDFEngine(t)
+
+	// lineY renders footer on two pages and returns the height of each line
+	// that contains "FTR" above the bottom edge, per page, top to bottom.
+	lineY := func(t *testing.T, footer string) [][]float64 {
+		t.Helper()
+		pdfBytes, err := goweasy.New().RenderPDF(context.Background(), &goweasy.ReportConfig{
+			RawFooterHTML: `<div style="font-size:20pt; line-height:1.4;">` + footer +
+				`{{#continuationNotice}}<span></span>{{/continuationNotice}}</div>`,
+			RawHTML: `<p>one</p><div class="page-break"></div><p>two</p>`,
+			Layout: goweasy.LayoutConfig{
+				Page: &goweasy.PageSettings{Size: "A4", Margin: "20mm"},
+			},
+		}, nil)
+		require.NoError(t, err)
+		r, err := pdf.NewReader(bytes.NewReader(pdfBytes), int64(len(pdfBytes)))
+		require.NoError(t, err)
+		require.Equal(t, 2, r.NumPage())
+
+		pages := make([][]float64, r.NumPage())
+		for i := range pages {
+			for _, l := range pdfLines(r.Page(i + 1).Content()) {
+				if strings.Contains(l.S, "FTR") {
+					pages[i] = append(pages[i], l.Y)
+				}
+			}
+			slices.SortFunc(pages[i], func(a, b float64) int { return cmp.Compare(b, a) })
+		}
+		return pages
+	}
+
+	short := lineY(t, "FTR1")
+	tall := lineY(t, "FTR1<br>FTR2<br>FTR3<br>FTR4<br>FTR5")
+	for i := range tall {
+		require.Len(t, short[i], 1, "page %d", i+1)
+		require.Len(t, tall[i], 5, "page %d", i+1)
+		require.Positive(t, tall[i][4], "page %d: the last line must stay above the page edge", i+1)
+		require.InDelta(t, short[i][0], tall[i][4], 1,
+			"page %d: the last line must sit where a one-line footer sits", i+1)
+	}
 }
 
 // pageTokenConfig is a 3-page raw report with a page token in both the header

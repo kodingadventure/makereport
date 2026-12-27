@@ -103,9 +103,8 @@ func splitMarginShorthand(value string) (top, right, bottom, left string) {
 // report headers and footers conventionally do.
 //
 // The alignment only applies to content that fits. Fagus lays taller content
-// out from the top of the box downward: a header runs into the body, and a
-// footer runs off the bottom of the page, where its lines are lost (measured
-// with five 20pt lines against a 20mm margin).
+// out from the top of the box downward. A header then runs into the body; a
+// footer would run off the page, so headerFooterCSS moves it up.
 func pageCSS(layout LayoutConfig) string {
 	layout.Unwrap()
 	pageWidth, pageHeight := pageSizePixels("A4")
@@ -216,6 +215,12 @@ func headerMarginCSS(override string) string {
 }
 
 // headerFooterCSS positions .header/.footer as running elements.
+//
+// The transform moves a footer taller than the bottom margin up by the excess,
+// into the body, so that its last lines are not lost below the page edge (see
+// pageCSS). 100% is the footer's own height, so a footer that fits stays put.
+// Browsers do not support running elements: in the preview the footer is an
+// ordinary block that must not move.
 func headerFooterCSS(layout LayoutConfig) string {
 	return fmt.Sprintf(`
 /* Header and footer positioning */
@@ -227,6 +232,12 @@ func headerFooterCSS(layout LayoutConfig) string {
 .footer {
   position: running(page-footer);
   %s
+}
+
+@supports (position: running(page-footer)) {
+  .footer {
+    transform: translateY(min(0px, calc(var(--page-margin-bottom) - 100%%)));
+  }
 }
 `, headerMarginCSS(layout.HeaderMargin), headerMarginCSS(layout.FooterMargin))
 }
