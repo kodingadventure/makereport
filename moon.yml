@@ -41,6 +41,14 @@ tasks:
     options:
       cache: false
 
+  # CI runs on Linux only: this type-checks the Windows-only files and tests.
+  vet-windows:
+    command: 'go vet ./internal/pdf'
+    env:
+      GOOS: "windows"
+    options:
+      cache: false
+
   format:
     command: 'gofmt -w .'
     options:

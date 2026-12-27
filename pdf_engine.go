@@ -19,8 +19,12 @@ type PDFEngineCode = pdf.EngineCode
 
 // The reasons a PDF engine can be unusable.
 const (
-	// PDFEngineNotFound means the path cannot be run.
+	// PDFEngineNotFound means there is nothing to run at the path, or running
+	// it failed for a reason other than a permission.
 	PDFEngineNotFound = pdf.CodeNotFound
+	// PDFEngineNotExecutable means the path exists but the system refuses to
+	// run it.
+	PDFEngineNotExecutable = pdf.CodeNotExecutable
 	// PDFEngineUnrecognized means the path ran but is not Fagus.
 	PDFEngineUnrecognized = pdf.CodeUnrecognized
 	// PDFEngineTooOld means the engine is older than the supported minimum,

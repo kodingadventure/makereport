@@ -34,7 +34,7 @@ see [Mounting under a non-root path](./mounting.md#mounting-under-a-non-root-pat
 Rendering never requires a stored template — `config` and `data` (or a
 `dataSource` reference) are provided inline in the request body, so you can
 render ad hoc without going through the CRUD endpoints at all. Programmatic
-callers (no HTTP) use `Goweasy.RenderHTML` / `Goweasy.RenderPDF` directly.
+callers (no HTTP) use `Engine.RenderHTML` / `Engine.RenderPDF` directly.
 
 The by-slug endpoints render a stored template. Anyone who can call them can
 supply their own `data` or `staticParams` in the body. When the output is an
@@ -142,7 +142,7 @@ English message; `code` is a stable identifier the designer translates (see
 [Translating the designer](./embedding.md#translating-the-designer));
 `params` holds the values that go into the text and is left out when empty. The message depends on where the error came from:
 
-- Errors goweasy raises itself are sent as-is: invalid input (`Invalid request
+- Errors makereport raises itself are sent as-is: invalid input (`Invalid request
   body`, which the by-slug routes spell `invalid request body`; `slug is
   required`; an unknown data source or slug), and template
   errors from Handlebars parsing or rendering, so the designer can show a typo
@@ -154,9 +154,9 @@ English message; `code` is a stable identifier the designer translates (see
   `DataSource`, the PDF generator, file I/O) can carry file paths or database
   details, so the caller only gets `internal error` (5xx) or the HTTP status
   text such as `Bad Request` (4xx). The original error is logged with
-  `log/slog`; route it with `gw.SetLogger(slog.New(...))`.
+  `log/slog`; route it with `engine.SetLogger(slog.New(...))`.
 
-Codes goweasy raises itself (the list only grows; a code is never renamed):
+Codes makereport raises itself (the list only grows; a code is never renamed):
 
 | Code | Status | Params |
 | --- | --- | --- |
@@ -184,6 +184,7 @@ Codes goweasy raises itself (the list only grows; a code is never renamed):
 | `font-rescan-unsupported` | 501 | |
 | `image-rescan-unsupported` | 501 | |
 | `pdf-engine-not-found` | 503 | |
+| `pdf-engine-not-executable` | 503 | |
 | `pdf-engine-unrecognized` | 503 | |
 | `pdf-engine-too-old` | 503 | `version`, `minimum` |
 | `pdf-engine-failed` | 503 | |
@@ -194,19 +195,19 @@ The two `data-source-*-failed` codes come from `test-fetch` only. When `Fetch`
 fails in a render route, the answer is `400`: a `PublicError` sends its message
 with no code, and any other error gives `request-failed` with `Bad Request`.
 
-Outside `test-fetch`, an error you wrap with `goweasy.PublicError` carries no
+Outside `test-fetch`, an error you wrap with `makereport.PublicError` carries no
 `code`, so the designer shows its message as-is. `test-fetch` still sends its
 own code, with your message in `detail`. `request-failed` is also shown as the server's own `error`
 text (for example `Bad Request`).
 
 To let a message from your own code reach the designer, wrap it with
-`goweasy.PublicError`:
+`makereport.PublicError`:
 
 ```go
 func (s *CRM) Fetch(ctx context.Context, params map[string]interface{}) (interface{}, error) {
     row, err := s.find(ctx, params["customer"])
     if errors.Is(err, errNotFound) {
-        return nil, goweasy.PublicError(fmt.Errorf("customer %v not found", params["customer"]))
+        return nil, makereport.PublicError(fmt.Errorf("customer %v not found", params["customer"]))
     }
     return row, err // anything else stays hidden and is logged
 }

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -271,6 +272,9 @@ func TestErrorJSON_PDFEngineError(t *testing.T) {
 		{"not found",
 			&PDFEngineError{Code: PDFEngineNotFound, Path: "/secret/path", Err: errors.New("exec: /secret/path: no such file")},
 			"pdf-engine-not-found", nil},
+		{"not executable",
+			&PDFEngineError{Code: PDFEngineNotExecutable, Path: "/secret/path", Err: fs.ErrPermission},
+			"pdf-engine-not-executable", nil},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

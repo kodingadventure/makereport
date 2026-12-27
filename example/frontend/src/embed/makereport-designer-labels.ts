@@ -217,6 +217,8 @@ export const makeReportLabelsEn = {
   "error.template-error": "{detail}",
   "error.pdf-engine-not-found":
     "PDF engine not found: install Fagus 1.5 or newer, or set the engine path",
+  "error.pdf-engine-not-executable":
+    "The server may not run the PDF engine: check the file permissions and that its folder allows programs",
   "error.pdf-engine-unrecognized": "The PDF engine path is not Fagus",
   "error.pdf-engine-too-old": "Fagus {version} is too old; {minimum} or newer is required",
   "error.pdf-engine-failed": "The PDF engine failed to render this document",

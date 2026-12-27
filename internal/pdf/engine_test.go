@@ -130,7 +130,7 @@ func TestProbe_NotExecutable(t *testing.T) {
 	info := Probe(context.Background(), path)
 
 	require.NotNil(t, info.Problem)
-	assert.Equal(t, CodeNotFound, info.Problem.Code)
+	assert.Equal(t, CodeNotExecutable, info.Problem.Code)
 }
 
 func TestProbe_CancelledContext(t *testing.T) {

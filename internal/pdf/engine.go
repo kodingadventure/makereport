@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"regexp"
@@ -22,8 +23,11 @@ const KindFagus EngineKind = "fagus"
 type EngineCode string
 
 const (
-	// CodeNotFound means the path cannot be run.
+	// CodeNotFound means there is nothing to run at the path, or running it
+	// failed for a reason other than a permission.
 	CodeNotFound EngineCode = "not-found"
+	// CodeNotExecutable means the path exists but the system refuses to run it.
+	CodeNotExecutable EngineCode = "not-executable"
 	// CodeUnrecognized means the path ran but is not Fagus.
 	CodeUnrecognized EngineCode = "unrecognized"
 	// CodeTooOld means the engine is older than MinFagusVersion.
@@ -107,6 +111,9 @@ func Probe(ctx context.Context, path string) EngineInfo {
 	}
 
 	out, err := runVersion(ctx, path)
+	if errors.Is(err, fs.ErrPermission) {
+		return fail(CodeNotExecutable, "", err)
+	}
 	if err != nil {
 		return fail(CodeNotFound, "", err)
 	}
@@ -132,7 +139,9 @@ type versionOutput struct {
 // an error only when the process could not be run at all or ctx ended; a
 // non-zero exit is reported in the output.
 func runVersion(ctx context.Context, path string) (versionOutput, error) {
-	out, err := exec.CommandContext(ctx, path, "--version").CombinedOutput()
+	cmd := exec.CommandContext(ctx, path, "--version")
+	hideConsole(cmd)
+	out, err := cmd.CombinedOutput()
 	res := versionOutput{text: strings.TrimSpace(string(out))}
 	if err == nil {
 		return res, nil
