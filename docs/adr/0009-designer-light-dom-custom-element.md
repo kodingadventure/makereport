@@ -1,10 +1,10 @@
 # The designer ships as a Light DOM Custom Element
 
-Hosts need the designer inside their own pages, keeping their navigation around it. We decided the designer ships as one `<goweasy-designer>` Custom Element, compiled to a single self-contained `widget.js` served from `{basePath}/widget.js`. The full-page `{basePath}` mount is a thin HTML shell around the same element, so there is one implementation of the designer UI.
+Hosts need the designer inside their own pages, keeping their navigation around it. We decided the designer ships as one `<makereport-designer>` Custom Element, compiled to a single self-contained `widget.js` served from `{basePath}/widget.js`. The full-page `{basePath}` mount is a thin HTML shell around the same element, so there is one implementation of the designer UI.
 
-The element renders into the Light DOM, with its CSS scoped by a `[data-goweasy-designer]` attribute selector rather than a Shadow Root. Mantine's `Modal`, `Popover` (and with it `Select`, `Combobox` and `Menu`), `Tooltip` and `Affix` render through `Portal`, which by default appends to `document.body`, outside any Shadow Root. A single `Portal` default in the widget's `MantineProvider` redirects every portal to a container the widget appends to `document.body` and marks with the same attribute, so no component that uses these primitives needs to know about it.
+The element renders into the Light DOM, with its CSS scoped by a `[data-makereport-designer]` attribute selector rather than a Shadow Root. Mantine's `Modal`, `Popover` (and with it `Select`, `Combobox` and `Menu`), `Tooltip` and `Affix` render through `Portal`, which by default appends to `document.body`, outside any Shadow Root. A single `Portal` default in the widget's `MantineProvider` redirects every portal to a container the widget appends to `document.body` and marks with the same attribute, so no component that uses these primitives needs to know about it.
 
-The React wrapper `<GoWeasyDesigner/>` is reference code in `frontend/embed/` that consumers copy into their own project, not an npm package. It has no imports from `frontend/src/`, so the copied files compile on their own. The Custom Element is the framework-agnostic part; the wrapper is a thin adapter on top of it. The consumer loads `widget.js` with one static `<script>` tag.
+The React wrapper `<MakeReportDesigner/>` is reference code in `frontend/embed/` that consumers copy into their own project, not an npm package. It has no imports from `frontend/src/`, so the copied files compile on their own. The Custom Element is the framework-agnostic part; the wrapper is a thin adapter on top of it. The consumer loads `widget.js` with one static `<script>` tag.
 
 ## Considered Options
 
@@ -15,4 +15,4 @@ The React wrapper `<GoWeasyDesigner/>` is reference code in `frontend/embed/` th
 
 ## Consequences
 
-Host page CSS can still reach into the designer, because Light DOM gives no isolation in that direction; the attribute scope only stops the designer's CSS from reaching the host. Only one `widget.js` defines the element on a page: the first to define `goweasy-designer` wins for every element. Backends can still differ per element, because each element owns its API client, its `base-path` attribute and its auth provider.
+Host page CSS can still reach into the designer, because Light DOM gives no isolation in that direction; the attribute scope only stops the designer's CSS from reaching the host. Only one `widget.js` defines the element on a page: the first to define `makereport-designer` wins for every element. Backends can still differ per element, because each element owns its API client, its `base-path` attribute and its auth provider.

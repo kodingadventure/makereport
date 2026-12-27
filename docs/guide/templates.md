@@ -3,7 +3,7 @@
 
 This page answers one question: how do you turn the rows of a data source into a report page?
 
-A template is HTML with [Handlebars](https://handlebarsjs.com/) tags in it. goweasy runs it against the data your data source returns and gets back an HTML page, which it shows in the preview or hands to Fagus for a PDF.
+A template is HTML with [Handlebars](https://handlebarsjs.com/) tags in it. makereport runs it against the data your data source returns and gets back an HTML page, which it shows in the preview or hands to Fagus for a PDF.
 
 ## What the template sees
 
@@ -33,7 +33,7 @@ The shape of what your data source returns decides how you reach it.
 </table>
 ```
 
-goweasy adds built-in styles, so this table has borders and bold, centred header cells without any CSS from you. To style tables yourself, turn off the `Built-in styles` switch in the designer's page settings. The same switch is `layout.disableBuiltInStyles` in the saved template. Do not use `.header` or `.footer` as ordinary class names: goweasy uses them for the page header and footer, and `.row` is styled by the built-in styles. See [Built-in styles](./templates-reference.md#built-in-styles).
+makereport adds built-in styles, so this table has borders and bold, centred header cells without any CSS from you. To style tables yourself, turn off the `Built-in styles` switch in the designer's page settings. The same switch is `layout.disableBuiltInStyles` in the saved template. Do not use `.header` or `.footer` as ordinary class names: makereport uses them for the page header and footer, and `.row` is styled by the built-in styles. See [Built-in styles](./templates-reference.md#built-in-styles).
 
 Inside `{{#each rows}}` a bare name is a field of the current row. Nested fields use a dot, such as `{{customer.name}}`.
 
@@ -114,7 +114,7 @@ curl -X POST -o report.pdf \
   http://localhost:3000/designer/api/render/pdf-by-slug/monthly-orders
 ```
 
-The request body is optional JSON; an empty body or `{}` renders the report from its saved data source. By default a caller may also send its own data in the request body. The by-slug routes and the option that turns this off are described in [REST API](./rest-api.md) and [Security](./security.md#official-documents). Programs that render without HTTP can call `RenderHTML` and `RenderPDF` on the `Goweasy` value; see [Programmatic usage](./go-api.md#programmatic-usage).
+The request body is optional JSON; an empty body or `{}` renders the report from its saved data source. By default a caller may also send its own data in the request body. The by-slug routes and the option that turns this off are described in [REST API](./rest-api.md) and [Security](./security.md#official-documents). Programs that render without HTTP can call `RenderHTML` and `RenderPDF` on the `Engine` value; see [Programmatic usage](./go-api.md#programmatic-usage).
 
 Next: [Fonts & images](./fonts-and-images.md)
 

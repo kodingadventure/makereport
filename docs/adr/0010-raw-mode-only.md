@@ -1,6 +1,6 @@
 # Raw mode is the only template mode
 
-goweasy started as a port of a tree-based "structured" report builder, where a template was a tree of section, field and table nodes rendered by Go code, and later grew an independent "raw" editor for Handlebars HTML and CSS. The structured pipeline was never fully wired to a live UI and stood in the way of extending the raw editor. We decided raw mode is the only mode: a template is Handlebars HTML and CSS plus a typed layout (`ReportConfig`, `LayoutConfig`), and every render goes through one pipeline.
+makereport started as a port of a tree-based "structured" report builder, where a template was a tree of section, field and table nodes rendered by Go code, and later grew an independent "raw" editor for Handlebars HTML and CSS. The structured pipeline was never fully wired to a live UI and stood in the way of extending the raw editor. We decided raw mode is the only mode: a template is Handlebars HTML and CSS plus a typed layout (`ReportConfig`, `LayoutConfig`), and every render goes through one pipeline.
 
 The mode concept is gone rather than defaulted: the `Mode` field, the node types and their frontend mirrors were deleted, not hardcoded to "raw". The data model stays explicitly typed; only the mode switch and the tree of nodes went away.
 

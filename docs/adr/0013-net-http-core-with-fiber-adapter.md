@@ -1,6 +1,6 @@
 # net/http core with a Fiber adapter
 
-The goweasy core is built on `net/http`. `gw.Handler()` returns an `http.Handler`, and the Fiber support moved to a sub-package, `github.com/kodingadventure/goweasy/fiberadapter`, in the same Go module. `gw.RegisterRoutes(app)` is gone from the root package; Fiber users call `fiberadapter.RegisterRoutes(app, gw)`.
+The makereport core is built on `net/http`. `engine.Handler()` returns an `http.Handler`, and the Fiber support moved to a sub-package, `github.com/kodingadventure/makereport/fiberadapter`, in the same Go module. `engine.RegisterRoutes(app)` is gone from the root package; Fiber users call `fiberadapter.RegisterRoutes(app, engine)`.
 
 The root package used Fiber types in 111 places, so every consumer of the library carried Fiber, even those who serve with `net/http`, chi, Gin or Echo. Fiber-only support limited adoption, and a public API is hard to change after the first release. The change had to land before v0.2.0.
 

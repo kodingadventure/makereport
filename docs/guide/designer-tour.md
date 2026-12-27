@@ -3,7 +3,7 @@
 
 This page answers one question: what is each screen of the designer for?
 
-The screenshots come from the example app that ships in the goweasy repository. Your data sources and templates will differ.
+The screenshots come from the example app that ships in the makereport repository. Your data sources and templates will differ.
 
 ## Report list
 
@@ -22,7 +22,7 @@ The new report form asks for four things.
 - **Slug** is an optional, stable identifier. Your own code can call a report by its slug, so it keeps working if you rename the report. See [Templates & Handlebars](./templates.md#print-a-saved-report-from-code). It fills in from the name until you edit it yourself. A slug that is not empty must be unique.
 - **Data Source** is one of the sources you registered with `RegisterDataSource`. It is optional; without one the template has no data.
 
-When you pick a data source, the form lists its fields with their types. goweasy reads them from a sample fetch, so you do not declare fields anywhere.
+When you pick a data source, the form lists its fields with their types. makereport reads them from a sample fetch, so you do not declare fields anywhere.
 
 ![The new report form with the name Monthly orders, the slug monthly-orders and the orders data source selected, with its fields listed below.](./assets/create-report-wizard.png)
 
@@ -69,7 +69,7 @@ The `Preview` tab renders the template with live data each time you open it. `Re
 The preview can show up to two warnings above the page.
 
 - **Some fields resolved to nothing** lists field paths that have no matching data, which is usually a typo. In the screenshot below, `{{this.cusotmer}}` is one. A single bare name such as `{{cusotmer}}` is not checked, because it could also be a helper.
-- **Some images, fonts or stylesheets were blocked** lists URLs that goweasy refused to load because their host is not allowed. See [Security](./security.md#outside-urls-are-blocked).
+- **Some images, fonts or stylesheets were blocked** lists URLs that makereport refused to load because their host is not allowed. See [Security](./security.md#outside-urls-are-blocked).
 
 ![The Preview tab with two yellow warnings, one for a misspelled field and one for a blocked image URL, above a rendered invoice with a broken logo.](./assets/preview-warnings.png)
 

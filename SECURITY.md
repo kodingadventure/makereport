@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-goweasy is pre-1.0. Security fixes land in the latest release only.
+makereport is pre-1.0. Security fixes land in the latest release only.
 
 ## Reporting a vulnerability
 
@@ -16,14 +16,14 @@ response time.
 
 ## Scope
 
-In scope: ways to get past goweasy's own protections, such as reading server
+In scope: ways to get past makereport's own protections, such as reading server
 files or reaching a host outside the
 [URL fetch policy](docs/adr/0006-url-fetch-policy.md), or an API error leaking
 details that [should stay hidden](docs/adr/0007-public-error-messages.md).
 
-Out of scope: unauthenticated access to the routes. goweasy does not
+Out of scope: unauthenticated access to the routes. makereport does not
 authenticate requests; the host application must. See
 [Security](docs/guide/security.md) in the guide.
 
 Vulnerabilities in Fagus or another dependency belong with that project,
-unless goweasy uses it in a way that makes the problem worse.
+unless makereport uses it in a way that makes the problem worse.

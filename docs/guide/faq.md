@@ -4,17 +4,17 @@ This page answers one question: what do you do when something does not work?
 
 ## Download PDF fails, or Fagus is not found
 
-goweasy makes PDFs with the Fagus program: `fagus` on `PATH` unless the `GOWEASY_PDF_ENGINE` environment variable or `SetPDFEngine` names another. The designer shows why it cannot run: not found, not Fagus, too old, or failed while rendering. Install Fagus 1.5 or newer and point goweasy at it. See [PDF engine setup](./pdf-engine.md) and [Requirements](https://github.com/kodingadventure/goweasy/blob/main/README.md#requirements). The preview does not need Fagus, so it keeps working.
+makereport makes PDFs with the Fagus program: `fagus` on `PATH` unless the `MAKEREPORT_PDF_ENGINE` environment variable or `SetPDFEngine` names another. The designer shows why it cannot run: not found, not Fagus, too old, or failed while rendering. Install Fagus 1.5 or newer and point makereport at it. See [PDF engine setup](./pdf-engine.md) and [Requirements](https://github.com/kodingadventure/makereport/blob/main/README.md#requirements). The preview does not need Fagus, so it keeps working.
 
 ## Content or a table border is cut off at the right edge of the PDF
 
 The PDF cuts off whatever reaches outside the page's printable area. The usual cause is an element with `width: 100%` and a left margin, which is then wider than the page by that margin. Reduce the width by the same amount, for example `margin-left: 12pt; width: calc(100% - 12pt);`.
 
-goweasy also keeps 1px free on the right of `body` in print, so that the right border of a full-width table is not thinned. If your CSS sets `padding` on `body`, it replaces that pixel.
+makereport also keeps 1px free on the right of `body` in print, so that the right border of a full-width table is not thinned. If your CSS sets `padding` on `body`, it replaces that pixel.
 
 ## My report is gone after a restart
 
-The default storage keeps reports in memory. Give goweasy your own storage with `SetStorage`. See [Programmatic usage](./go-api.md#programmatic-usage) and [Extension points](./go-api.md#extension-points).
+The default storage keeps reports in memory. Give makereport your own storage with `SetStorage`. See [Programmatic usage](./go-api.md#programmatic-usage) and [Extension points](./go-api.md#extension-points).
 
 ## An image is blocked, or missing from the PDF
 
@@ -30,7 +30,7 @@ Either. The root package uses only `net/http`. Fiber v3 is supported through `fi
 
 ## Can I put the designer inside my React app?
 
-Yes. goweasy serves the designer as a custom element, and the guide shows a small React wrapper. See [Embedding the designer as a React component](./embedding.md).
+Yes. makereport serves the designer as a custom element, and the guide shows a small React wrapper. See [Embedding the designer as a React component](./embedding.md).
 
 ## How does the browser send my auth token?
 
@@ -42,12 +42,12 @@ The limit is 4 MiB. Raise it with `SetMaxBodySize` (bytes) before `Handler()`. W
 
 ## My tables have borders I did not add
 
-goweasy adds built-in styles to every document, including borders and bold headers on tables. Turn them off with the `Built-in styles` switch in the designer's page settings. See [Built-in styles](./templates-reference.md#built-in-styles) and [Templates & Handlebars](./templates.md#a-table).
+makereport adds built-in styles to every document, including borders and bold headers on tables. Turn them off with the `Built-in styles` switch in the designer's page settings. See [Built-in styles](./templates-reference.md#built-in-styles) and [Templates & Handlebars](./templates.md#a-table).
 
 ## The designer preview needs a parameter such as invoiceId
 
 The designer calls your data source's `Fetch` without your parameters. The data source test sends `{limit: 5}` and the Preview sends the template's `staticParams`. Make `Fetch` return sample data when the parameter is empty. See [Data flow](./templates-reference.md#data-flow).
 
-## Can I put goweasy in front of another handler?
+## Can I put makereport in front of another handler?
 
 Yes. `Handler()` matches the full request path, so a small middleware can send the base path to it and everything else to the next handler. See [As middleware in front of another handler](./mounting.md#as-middleware-in-front-of-another-handler).

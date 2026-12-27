@@ -1,8 +1,8 @@
 # PDF engine setup
 
-This page answers one question: how do you install what goweasy needs to make a PDF, and how do you tell goweasy where it is?
+This page answers one question: how do you install what makereport needs to make a PDF, and how do you tell makereport where it is?
 
-goweasy does not draw PDFs itself. It hands the finished HTML to [Fagus](https://github.com/nforst/fagus), a single program that turns HTML and CSS into PDF. That program is called the PDF engine. goweasy needs Fagus 1.5 or newer, and you install it yourself. The preview does not need it.
+makereport does not draw PDFs itself. It hands the finished HTML to [Fagus](https://github.com/nforst/fagus), a single program that turns HTML and CSS into PDF. That program is called the PDF engine. makereport needs Fagus 1.5 or newer, and you install it yourself. The preview does not need it.
 
 ## Install
 
@@ -18,7 +18,7 @@ Download the program for your system from the [Fagus releases page](https://gith
 | Linux arm64, musl (Alpine)  | `fagus-aarch64-unknown-linux-musl`  |
 | Windows x64                 | `fagus-x86_64-pc-windows-msvc.exe`  |
 
-goweasy's own tests do not cover Windows or musl. If Fagus fails for you there, check it from the command line first with `fagus --version`.
+makereport's own tests do not cover Windows or musl. If Fagus fails for you there, check it from the command line first with `fagus --version`.
 
 ### macOS
 
@@ -70,29 +70,29 @@ The two hashes must match; upper and lower case do not matter. Then move `fagus.
 
 Fagus is under the MIT license or the Apache License 2.0. An application that carries the program must include [`LICENSE-MIT`](https://github.com/nforst/fagus/blob/v1.5.1/LICENSE-MIT), [`LICENSE-APACHE`](https://github.com/nforst/fagus/blob/v1.5.1/LICENSE-APACHE) and the `THIRD-PARTY-NOTICES` file of the release.
 
-## Tell goweasy where it is
+## Tell makereport where it is
 
-By default goweasy runs `fagus` from `PATH`. To use another path, set the `GOWEASY_PDF_ENGINE` environment variable, or call `SetPDFEngine` (safe at any time, also while renders run):
+By default makereport runs `fagus` from `PATH`. To use another path, set the `MAKEREPORT_PDF_ENGINE` environment variable, or call `SetPDFEngine` (safe at any time, also while renders run):
 
 ```go
-gw := goweasy.New()
-gw.SetPDFEngine("/opt/fagus/fagus")
+engine := makereport.New()
+engine.SetPDFEngine("/opt/fagus/fagus")
 ```
 
-Fagus also uses the fonts installed on the machine, so text in a font you did not register with goweasy can look different from one server to another. See [Fonts & images](./fonts-and-images.md) to register your own.
+Fagus also uses the fonts installed on the machine, so text in a font you did not register with makereport can look different from one server to another. See [Fonts & images](./fonts-and-images.md) to register your own.
 
 ## Check it
 
 `CheckPDFEngine` runs the path and says what it found. An empty path checks the default.
 
 ```go
-info, err := goweasy.CheckPDFEngine(ctx, "/opt/fagus/fagus")
+info, err := makereport.CheckPDFEngine(ctx, "/opt/fagus/fagus")
 if err != nil {
-	log.Fatal(err) // a *goweasy.PDFEngineError; its Code says why
+	log.Fatal(err) // a *makereport.PDFEngineError; its Code says why
 }
 log.Printf("%s %s", info.Kind, info.Version)
 ```
 
 `FindPDFEngines` looks on `PATH` and in common install locations and lists every engine it finds, ready ones first. On Windows it looks on `PATH` only: elsewhere, give `SetPDFEngine` the path yourself.
 
-If a render fails because of the engine, the API answers `503` with a code such as `pdf-engine-not-found`, and the designer shows a message for it. See [Errors](./rest-api.md#errors) for the codes, [PDF engine](./go-api.md#pdf-engine) for the Go API and [FAQ](./faq.md#download-pdf-fails-or-fagus-is-not-found).
+If a render fails because of the PDF engine, the API answers `503` with a code such as `pdf-engine-not-found`, and the designer shows a message for it. See [Errors](./rest-api.md#errors) for the codes, [PDF engine](./go-api.md#pdf-engine) for the Go API and [FAQ](./faq.md#download-pdf-fails-or-fagus-is-not-found).
