@@ -77,7 +77,7 @@ export const goweasyLabelsEn = {
   "editor.headerMarginLabel": "Header Margin",
   "editor.footerMarginLabel": "Footer Margin",
   "editor.marginHint":
-    "Page margin is {pageMargin}. Values below are absolute distances from the page edge — 0 is flush against it, {pageMargin} reproduces this default.",
+    "Page margin is {pageMargin}. Left and right are distances from the page edge; the page margin's own values line up with the body. Top and bottom are space inside the page margin; 0 is flush against the page edge.",
   "editor.headerOverflowWarning":
     "Header padding leaves little room for content and may overlap the page body. Consider increasing the page's top margin.",
   "editor.footerOverflowWarning":

@@ -188,15 +188,22 @@ containing width naturally matches the body content's width.
 
 Set `LayoutConfig.HeaderMargin` / `LayoutConfig.FooterMargin` (CSS
 margin-shorthand strings, e.g. `"0 0"` or `"10mm 20mm"`) to override this.
-**These values are absolute distances from the physical page edge**, not
-extra spacing added on top of the default alignment:
+**Left and right are absolute distances from the physical page edge**, not
+extra spacing added on top of the default alignment. **Top and bottom are space
+inside the page margin**, whose height is fixed: `0` is flush against the top
+edge (header) or bottom edge (footer) of the paper.
 
 | `HeaderMargin`/`FooterMargin` | Effect |
 | ------------------------------ | ------------------------------------------- |
 | unset (empty string)           | Aligns with the body content edge (default) |
+| `"0 15mm"` when `Page.Margin` is `"20mm 15mm"` | Same position as the default |
 | `"0 0"`                        | Flush against the page edge — no margin at all, e.g. for an edge-to-edge banner |
-| equal to the page margin (e.g. `"20mm"` when `Page.Margin` is `"20mm"`) | Reproduces the default alignment |
-| greater than the page margin   | Pushes further in than the default           |
+| `"8mm 15mm 0 15mm"` (header)   | 8mm below the top edge of the paper, aligned with the body |
+| left/right greater than the page margin | Pushes further in than the default |
+
+The default position is flush against the top and bottom edges of the paper,
+and many printers cannot print the outermost few millimetres. Add top padding
+to a header, or bottom padding to a footer, to keep it clear of that area.
 
 ```go
 config := &goweasy.ReportConfig{
@@ -208,9 +215,8 @@ config := &goweasy.ReportConfig{
 }
 ```
 
-Top/bottom values in the shorthand are plain padding within the header/
-footer's margin-box strip (no page-edge inset to cancel out there), so they
-behave as you'd expect from ordinary CSS padding.
+Top/bottom values are plain padding within the header/footer's margin-box
+strip, so they take room away from the content in that strip.
 
 **Vertical space is capped by the page margin — there's no separate
 "header/footer height" setting.** WeasyPrint renders header/footer content

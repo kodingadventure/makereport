@@ -48,6 +48,7 @@ th { background-color: #1a1a2e; color: white; padding: 7pt 8pt;
   letter-spacing: 0.5pt; }
 th.num, td.num { text-align: right; }
 td { padding: 6pt 8pt; border-bottom: 1px solid #ddd;
+  border-left-width: 1.5pt; border-right-width: 1.5pt;
   font-size: 10pt; }
 tr:nth-child(even) { background-color: #f8f9fa; }
 .item-detail { font-size: 9pt; color: #666; margin-top: 2pt; }
