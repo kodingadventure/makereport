@@ -11,7 +11,7 @@ import { useEditorPage } from "../hooks/use-editor-page";
 import { useInsertTarget } from "../hooks/use-insert-target";
 import { useSchemaMap } from "../hooks/use-schema-map";
 import { useLabels } from "../i18n/labels";
-import type { Template } from "../types";
+import type { ReportConfig, Template } from "../types";
 import { buildTabs, withLayoutPatch } from "./raw-editor-tabs";
 import { useDiscardGuard } from "./use-discard-guard";
 
@@ -29,6 +29,27 @@ interface RawEditorProps {
 
 // The tabs that show the asset list, as cards or as {{asset}} suggestions.
 const ASSET_TABS = ["code", "header-footer", "assets"];
+
+function LayoutSettings({
+  config,
+  onChange,
+}: {
+  config: ReportConfig;
+  onChange: (config: ReportConfig) => void;
+}) {
+  return (
+    <Stack gap="sm">
+      <PageSettings
+        page={config.layout.page ?? {}}
+        onChange={(page) => onChange(withLayoutPatch(config, { page }))}
+      />
+      <BuiltInStylesSwitch
+        disabled={config.layout.disableBuiltInStyles}
+        onChange={(v) => onChange(withLayoutPatch(config, { disableBuiltInStyles: v }))}
+      />
+    </Stack>
+  );
+}
 
 export default function RawEditor({
   templateId,
@@ -65,7 +86,9 @@ export default function RawEditor({
     blockedUrls,
     rendering,
     renderError,
+    clearRenderError,
     dirty,
+    hasSaved,
     savedName,
     handleSave,
     handlePreview,
@@ -86,12 +109,17 @@ export default function RawEditor({
         loading={loading}
         error={error}
         renderError={renderError}
-        onCloseError={() => setError(null)}
+        onCloseError={() => {
+          setError(null);
+          clearRenderError();
+        }}
         header={
           <DesignerHeader
             title={t("editor.rawTitle", { name })}
             saving={saving}
             rendering={rendering}
+            dirty={dirty}
+            hasSaved={hasSaved}
             onBack={handleBack}
             backButton={backButton}
             downloadPdfButton={downloadPdfButton}
@@ -117,18 +145,7 @@ export default function RawEditor({
           />
         }
         fieldsPanel={<SchemaFieldList schemaMap={schemaMap} />}
-        pageSettings={
-          <Stack gap="sm">
-            <PageSettings
-              page={config.layout.page ?? {}}
-              onChange={(page) => setConfig(withLayoutPatch(config, { page }))}
-            />
-            <BuiltInStylesSwitch
-              disabled={config.layout.disableBuiltInStyles}
-              onChange={(v) => setConfig(withLayoutPatch(config, { disableBuiltInStyles: v }))}
-            />
-          </Stack>
-        }
+        pageSettings={<LayoutSettings config={config} onChange={setConfig} />}
         tabs={buildTabs({
           t,
           config,

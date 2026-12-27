@@ -7,6 +7,8 @@ export const labelsId: MakeReportLabels = {
   "header.back": "Kembali",
   "header.downloadPdf": "Unduh PDF",
   "header.saveReport": "Simpan Laporan",
+  "header.unsaved": "Belum disimpan",
+  "header.saved": "Tersimpan",
   "list.confirmDelete": "Yakin ingin menghapus laporan ini?",
   "list.loading": "Memuat laporan...",
   "list.errorTitle": "Gagal Memuat Laporan",

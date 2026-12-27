@@ -232,6 +232,8 @@ export const useRender = () => {
     [api, t],
   );
 
+  const clearError = useCallback(() => setError(null), []);
+
   const downloadPDF = useCallback(
     async (
       config: ReportConfig,
@@ -254,5 +256,14 @@ export const useRender = () => {
     [api, hostEvents, t],
   );
 
-  return { previewHtml, unresolvedFields, blockedUrls, loading, error, preview, downloadPDF };
+  return {
+    previewHtml,
+    unresolvedFields,
+    blockedUrls,
+    loading,
+    error,
+    clearError,
+    preview,
+    downloadPDF,
+  };
 };

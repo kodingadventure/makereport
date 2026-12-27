@@ -18,6 +18,8 @@ export const makeReportLabelsEn = {
   "header.back": "Back",
   "header.downloadPdf": "Download PDF",
   "header.saveReport": "Save Report",
+  "header.unsaved": "Unsaved changes",
+  "header.saved": "Saved",
   "list.confirmDelete": "Are you sure you want to delete this report?",
   "list.loading": "Loading reports...",
   "list.errorTitle": "Error Loading Reports",

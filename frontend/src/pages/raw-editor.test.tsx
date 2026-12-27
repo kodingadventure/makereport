@@ -26,7 +26,7 @@ const TEMPLATE: Template = {
   updatedAt: "",
 };
 
-function renderEditor() {
+function renderEditor(overrides: Partial<MakeReportAPI> = {}) {
   const onBack = vi.fn();
   const updateTemplate = vi
     .fn()
@@ -40,6 +40,7 @@ function renderEditor() {
     listDataSources: vi.fn().mockResolvedValue([]),
     listAssets: vi.fn().mockResolvedValue({ data: [], skip: 0, limit: 100 }),
     listFonts: vi.fn().mockResolvedValue([]),
+    ...overrides,
   } as unknown as MakeReportAPI;
   render(
     <MantineProvider>
@@ -112,5 +113,43 @@ describe("RawEditor built-in styles switch", () => {
       config: { layout: { disableBuiltInStyles?: boolean } };
     };
     expect(saved.config.layout.disableBuiltInStyles).toBe(true);
+  });
+});
+
+describe("RawEditor save state", () => {
+  it("goes from blank to unsaved to saved, and back to saved after a revert", async () => {
+    const { updateTemplate } = renderEditor();
+    const nameInput = await loaded();
+    const status = screen.getByRole("status");
+    expect(status).toBeEmptyDOMElement();
+
+    fireEvent.change(nameInput, { target: { value: "Invoice 2" } });
+    expect(status).toHaveTextContent("Unsaved changes");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save Report" }));
+    await waitFor(() => expect(status).toHaveTextContent("Saved"));
+    expect(updateTemplate).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(nameInput, { target: { value: "Invoice 3" } });
+    expect(status).toHaveTextContent("Unsaved changes");
+    fireEvent.change(nameInput, { target: { value: "Invoice 2" } });
+    expect(status).toHaveTextContent("Saved");
+  });
+});
+
+describe("RawEditor error alert", () => {
+  it.each([
+    ["Preview", () => screen.getByRole("tab", { name: "Preview" })],
+    ["PDF", () => screen.getByRole("button", { name: "Download PDF" })],
+  ])("closes a %s error", async (_name, trigger) => {
+    const fail = vi.fn().mockRejectedValue(new Error("boom"));
+    renderEditor({ renderPreview: fail, renderPDF: fail });
+    await loaded();
+
+    fireEvent.click(trigger());
+    const alert = await screen.findByRole("alert");
+    fireEvent.click(alert.querySelector("button")!);
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

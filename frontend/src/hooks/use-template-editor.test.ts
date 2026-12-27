@@ -1,7 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { mergeTemplateConfig } from "./use-template-editor";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { ApiContext } from "../api/api-context";
+import type { MakeReportAPI } from "../api/client";
+import { mergeTemplateConfig, useTemplateEditor } from "./use-template-editor";
 import { emptyConfig } from "../types";
-import type { LayoutConfig, Template } from "../types";
+import type { DataSourceConfig, LayoutConfig, Template } from "../types";
 
 function templateWithLayout(layout: LayoutConfig): Template {
   return {
@@ -38,5 +42,63 @@ describe("mergeTemplateConfig", () => {
       page: { size: "A4", orientation: "portrait", margin: "20mm 15mm" },
       disableBuiltInStyles: true,
     });
+  });
+});
+
+async function renderTemplateEditor(dataSource: DataSourceConfig) {
+  const template = { ...templateWithLayout({}), dataSource };
+  const updateTemplate = vi.fn().mockResolvedValue(template);
+  const renderPreview = vi.fn().mockResolvedValue({ html: "" });
+  const api = {
+    getTemplate: vi.fn().mockResolvedValue(template),
+    updateTemplate,
+    renderPreview,
+  } as unknown as MakeReportAPI;
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(ApiContext.Provider, { value: api }, children);
+  const { result } = renderHook(() => useTemplateEditor({ templateId: "t1", defaultTab: "code" }), {
+    wrapper,
+  });
+  await waitFor(() => expect(result.current.loading).toBe(false));
+
+  const save = () => act(() => result.current.handleSave());
+  const select = (type: string | null) => act(() => result.current.setDataSourceType(type));
+  const savedSource = () => updateTemplate.mock.lastCall?.[1].dataSource;
+  return { result, renderPreview, save, select, savedSource };
+}
+
+const STORED: DataSourceConfig = { type: "a", staticParams: { id: 7 } };
+
+describe("useTemplateEditor data source params", () => {
+  it("sends the stored params back when saving an unchanged template", async () => {
+    const { save, savedSource } = await renderTemplateEditor(STORED);
+    await save();
+    expect(savedSource()).toEqual(STORED);
+  });
+
+  it("starts another source with no params and remembers what it saved", async () => {
+    const { select, save, savedSource } = await renderTemplateEditor(STORED);
+    select("b");
+    await save();
+    expect(savedSource()).toEqual({ type: "b", staticParams: {} });
+
+    select("a");
+    await save();
+    expect(savedSource()).toEqual({ type: "a", staticParams: {} });
+  });
+
+  it("brings the params back on A to B to A before a save", async () => {
+    const { result, select, save, savedSource } = await renderTemplateEditor(STORED);
+    select("b");
+    select("a");
+    expect(result.current.dirty).toBe(false);
+    await save();
+    expect(savedSource()).toEqual(STORED);
+  });
+
+  it("previews with the stored params", async () => {
+    const { result, renderPreview } = await renderTemplateEditor(STORED);
+    await act(() => result.current.handlePreview());
+    expect(renderPreview.mock.lastCall?.[0].dataSource).toEqual(STORED);
   });
 });

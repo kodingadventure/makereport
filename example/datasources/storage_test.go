@@ -3,7 +3,9 @@ package datasources_test
 import (
 	"context"
 	"errors"
+	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/kodingadventure/makereport"
@@ -142,6 +144,99 @@ func TestSQLiteStorage_DuplicateSlugWrapsErrSlugInUse(t *testing.T) {
 	for _, name := range []string{"D", "E"} {
 		if err := store.Create(ctx, makereport.NewTemplate(name, "")); err != nil {
 			t.Errorf("create %s with empty slug: %v", name, err)
+		}
+	}
+}
+
+func TestSQLiteStorage_RoundTripsStaticParams(t *testing.T) {
+	ctx := context.Background()
+	store := newSQLiteStorage(t)
+
+	tpl := makereport.NewTemplate("Invoice", "invoice-detail")
+	tpl.Slug = "invoice"
+	tpl.DataSource.StaticParams = map[string]interface{}{"invoiceId": "7"}
+	if err := store.Create(ctx, tpl); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	assertStaticParams(t, store, tpl, map[string]interface{}{"invoiceId": "7"})
+
+	tpl.DataSource.StaticParams = map[string]interface{}{"invoiceId": "8", "draft": true}
+	if err := store.Update(ctx, tpl); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	assertStaticParams(t, store, tpl, map[string]interface{}{"invoiceId": "8", "draft": true})
+
+	tpl.DataSource.StaticParams = nil
+	if err := store.Update(ctx, tpl); err != nil {
+		t.Fatalf("update to nil: %v", err)
+	}
+	assertStaticParams(t, store, tpl, map[string]interface{}{})
+}
+
+// A database created before static_params existed must still load.
+func TestSQLiteStorage_ReadsTemplateFromBeforeStaticParams(t *testing.T) {
+	ctx := context.Background()
+	database := dbtest.Open(t)
+	migrations := filepath.Join("..", "db", "migrations")
+
+	older := t.TempDir()
+	for _, name := range []string{
+		"001_init.sql", "002_report_templates.sql", "003_report_templates_slug.sql",
+	} {
+		content, err := os.ReadFile(filepath.Join(migrations, name))
+		if err != nil {
+			t.Fatalf("read %s: %v", name, err)
+		}
+		if err := os.WriteFile(filepath.Join(older, name), content, 0o600); err != nil {
+			t.Fatalf("write %s: %v", name, err)
+		}
+	}
+	if err := db.RunMigrations(database, older); err != nil {
+		t.Fatalf("RunMigrations (older): %v", err)
+	}
+	if _, err := database.ExecContext(ctx,
+		`INSERT INTO report_templates (id, name, data_source) VALUES ('old', 'Old', 'invoice-detail')`,
+	); err != nil {
+		t.Fatalf("insert: %v", err)
+	}
+	if err := db.RunMigrations(database, migrations); err != nil {
+		t.Fatalf("RunMigrations: %v", err)
+	}
+
+	got, err := datasources.NewSQLiteStorage(database).Get(ctx, "old")
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	if got.DataSource.Type != "invoice-detail" || len(got.DataSource.StaticParams) != 0 {
+		t.Errorf("unexpected data source: %+v", got.DataSource)
+	}
+}
+
+// assertStaticParams checks every read path returns want for tpl.
+func assertStaticParams(
+	t *testing.T,
+	store *datasources.SQLiteStorage,
+	tpl *makereport.Template,
+	want map[string]interface{},
+) {
+	t.Helper()
+	ctx := context.Background()
+
+	byID, err := store.Get(ctx, tpl.ID)
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	bySlug, err := store.GetBySlug(ctx, tpl.Slug)
+	if err != nil {
+		t.Fatalf("GetBySlug: %v", err)
+	}
+	listed, err := store.List(ctx, 0, 10)
+	if err != nil || len(listed) != 1 {
+		t.Fatalf("list: %v (%d templates)", err, len(listed))
+	}
+	for i, got := range []*makereport.Template{byID, bySlug, listed[0]} {
+		if !reflect.DeepEqual(got.DataSource.StaticParams, want) {
+			t.Errorf("read path %d: static params = %v, want %v", i, got.DataSource.StaticParams, want)
 		}
 	}
 }
