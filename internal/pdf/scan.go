@@ -38,7 +38,30 @@ var (
 	hrefAttrRe   = regexp.MustCompile(`(?i)\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))`)
 	cssURLRe     = regexp.MustCompile(`(?i)url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)`)
 	cssImportRe  = regexp.MustCompile(`(?i)@import\s+(?:"([^"]*)"|'([^']*)')`)
+
+	// srcsetTagRe matches the elements that take a srcset. A value may hold
+	// ">" when quoted, and quotes when not.
+	srcsetTagRe = regexp.MustCompile(
+		`(?i)<(?:img|source)\b(?:=\s*(?:"[^"]*"|'[^']*'|[^\s>"'][^\s>]*)?|"[^"]*"|'[^']*'|[^>"'=])*>`)
+	// tagAttrRe matches one attribute of a tag with its value, so that no match
+	// starts inside a value.
+	tagAttrRe = regexp.MustCompile(`[^\s"'<>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?`)
 )
+
+// disableSrcset renames the srcset attribute of <img> and <source> to
+// data-srcset, so that the engine uses src. Fagus picks a srcset candidate over
+// src and shows no image when it is a URL, which it may not load.
+func disableSrcset(doc string) string {
+	return srcsetTagRe.ReplaceAllStringFunc(doc, func(tag string) string {
+		return tagAttrRe.ReplaceAllStringFunc(tag, func(attr string) string {
+			name, _, _ := strings.Cut(attr, "=")
+			if strings.EqualFold(strings.TrimSpace(name), "srcset") {
+				return "data-" + attr
+			}
+			return attr
+		})
+	})
+}
 
 // groupRange returns the byte range of the first non-empty capture group of a
 // submatch index slice, or ok=false when every group is empty.

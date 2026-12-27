@@ -83,8 +83,9 @@ type inliner struct {
 // InlineResources replaces every address p allows with a data: URI, so that a
 // renderer that fetches nothing itself still shows images, stylesheets and
 // fonts. Addresses that are blocked, relative, unknown to the scanner or that
-// fail to load are left as they are. It returns an error only when ctx is
-// cancelled.
+// fail to load are left as they are. The srcset attributes of the document are
+// renamed to data-srcset, so that images come from src. It returns an error only
+// when ctx is cancelled.
 func InlineResources(ctx context.Context, doc []byte, p FetchPolicy, o InlineOptions) ([]byte, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -101,7 +102,7 @@ func InlineResources(ctx context.Context, doc []byte, p FetchPolicy, o InlineOpt
 	}
 	text := string(doc)
 	in.gather(text, nil, true, 0, map[string]bool{})
-	out := in.rewrite(text, nil, true, 0)
+	out := disableSrcset(in.rewrite(text, nil, true, 0))
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}

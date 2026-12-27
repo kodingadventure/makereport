@@ -43,7 +43,7 @@ func Example() {
 		Status   string  `json:"status"`
 	}
 
-	// In-memory storage and WeasyPrint PDF are the defaults.
+	// In-memory storage and Fagus PDF are the defaults.
 	gw := goweasy.New()
 	gw.RegisterDataSource("orders", datasource.New(
 		func(ctx context.Context, params map[string]interface{}) ([]order, error) {
@@ -232,8 +232,8 @@ func (s *fileStorage) List(ctx context.Context, skip, limit int) ([]*goweasy.Tem
 func ExampleGoweasy_SetPDFEngine() {
 	gw := goweasy.New()
 
-	// A Python interpreter that has WeasyPrint, or the weasyprint command.
-	const path = "/opt/report-venv/bin/python"
+	// The fagus program.
+	const path = "/opt/fagus/fagus"
 	_, err := goweasy.CheckPDFEngine(context.Background(), path)
 	if err != nil {
 		log.Printf("PDF engine unusable: %v", err)
@@ -244,25 +244,23 @@ func ExampleGoweasy_SetPDFEngine() {
 
 // Check a path before saving it, and turn the reason into a message.
 func ExampleCheckPDFEngine() {
-	info, err := goweasy.CheckPDFEngine(context.Background(), "/opt/report-venv/bin/python")
+	info, err := goweasy.CheckPDFEngine(context.Background(), "/opt/fagus/fagus")
 
 	var engineErr *goweasy.PDFEngineError
 	if errors.As(err, &engineErr) {
 		switch engineErr.Code {
 		case goweasy.PDFEngineNotFound:
 			fmt.Println("No program at that path.")
-		case goweasy.PDFEnginePythonTooOld:
-			fmt.Printf("Python %s is too old.\n", engineErr.Version)
-		case goweasy.PDFEngineWeasyPrintMissing:
-			fmt.Println("Install WeasyPrint in that Python.")
-		case goweasy.PDFEngineWeasyPrintTooOld:
-			fmt.Printf("WeasyPrint %s is too old.\n", engineErr.Version)
+		case goweasy.PDFEngineUnrecognized:
+			fmt.Println("That program is not Fagus.")
+		case goweasy.PDFEngineTooOld:
+			fmt.Printf("Fagus %s is too old.\n", engineErr.Version)
 		default:
 			fmt.Println("That path cannot render PDFs.")
 		}
 		return
 	}
-	fmt.Println("Ready:", info.Kind, info.WeasyPrintVersion)
+	fmt.Println("Ready:", info.Kind, info.Version)
 }
 
 // Offer the engines found on this machine, and save the first ready one.

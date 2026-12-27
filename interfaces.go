@@ -69,7 +69,7 @@ type PDFGenerator interface {
 type FetchPolicy = pdf.FetchPolicy
 
 // PolicyAwarePDFGenerator is implemented by generators that enforce a
-// FetchPolicy. The built-in WeasyPrint generator does; a custom
+// FetchPolicy. The built-in generator does; a custom
 // PDFGenerator that doesn't is responsible for its own URL fetching.
 type PolicyAwarePDFGenerator interface {
 	GenerateWithPolicy(ctx context.Context, html []byte, p FetchPolicy) ([]byte, error)

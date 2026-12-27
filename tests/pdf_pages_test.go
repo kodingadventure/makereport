@@ -15,7 +15,7 @@ import (
 )
 
 // extractPDFPageTexts renders a generated PDF's plain text per page. Assembled
-// HTML string checks can't see what WeasyPrint's CSS running-element/paged-
+// HTML string checks can't see what the engine's CSS running-element/paged-
 // media machinery actually put on each page — a header/footer/continuation
 // notice can look right in the HTML and still land on the wrong page (or no
 // page) once paginated. This is the ground truth for that class of bug.
@@ -37,15 +37,15 @@ func extractPDFPageTexts(t *testing.T, pdfBytes []byte) []string {
 
 // TestRawModePDFContinuationNoticeAndFooterAcrossPages renders a real,
 // multi-page PDF (not just assembled HTML) and inspects each page's actual
-// text. It guards two bugs that only showed up in real WeasyPrint output:
+// text. It guards two bugs that only showed up in a real PDF:
 // the {{#continuationNotice}} marker appearing on every page including the
-// first (the running-element ordering trick didn't work — WeasyPrint
-// resolves same-named running elements by page position, not source
-// order), and the footer disappearing from every page except the last
-// (raw mode wrote the footer's running-element div after the multi-page
-// body, so its value wasn't established until the document's final page).
+// first (the running-element ordering trick didn't work — same-named running
+// elements are resolved by page position, not source order), and the footer
+// disappearing from every page except the last (raw mode wrote the footer's
+// running-element div after the multi-page body, so its value wasn't
+// established until the document's final page).
 func TestRawModePDFContinuationNoticeAndFooterAcrossPages(t *testing.T) {
-	skipWithoutWeasyPrint(t)
+	skipWithoutPDFEngine(t)
 
 	gw := goweasy.New()
 
@@ -98,7 +98,7 @@ func TestRawModePDFContinuationNoticeAndFooterAcrossPages(t *testing.T) {
 // notice next to a header without one, and template CSS on .footer: from page
 // 2 onward the footer comes from a second element, which must look the same.
 func TestRawModePDFContinuationNoticeInFooterKeepsFooterStyles(t *testing.T) {
-	skipWithoutWeasyPrint(t)
+	skipWithoutPDFEngine(t)
 
 	config := pageTokenConfig()
 	config.RawFooterHTML = `<div>NUM[{{#page}}]</div>{{#continuationNotice}}CONTINUED{{/continuationNotice}}`
@@ -132,7 +132,7 @@ func TestRawModePDFContinuationNoticeInFooterKeepsFooterStyles(t *testing.T) {
 // margin box's own inset) makes the header/footer sit twice as far from the
 // page edge as the body content.
 func TestRawModeHeaderFooterAlignsWithBodyMargin(t *testing.T) {
-	skipWithoutWeasyPrint(t)
+	skipWithoutPDFEngine(t)
 
 	gw := goweasy.New()
 
@@ -207,7 +207,7 @@ func pdfLines(content pdf.Content) []pdfLine {
 // therefore land flush against the true page edge (x=0), not at the page
 // margin — plain CSS padding could never do this since it can't go negative.
 func TestRawModeHeaderMarginOverrideIsAbsoluteFromPageEdge(t *testing.T) {
-	skipWithoutWeasyPrint(t)
+	skipWithoutPDFEngine(t)
 
 	gw := goweasy.New()
 
@@ -248,18 +248,13 @@ func TestRawModeHeaderMarginOverrideIsAbsoluteFromPageEdge(t *testing.T) {
 
 // TestRawModeTallHeaderStaysOnPage guards a vertical-space regression: the
 // header/footer's available height is exactly the page's top/bottom margin,
-// and WeasyPrint's default is to vertically *center* content in that space.
-// A header taller than the configured margin then overflows in both
-// directions — part renders above the physical page (invisible, since it
-// lands at a Y beyond the page height in PDF space) and part collides with
-// the body content below it. Anchoring the header to the top of its margin
-// box (vertical-align: top) makes the overflow one-directional — everything
-// stays on-page, only colliding downward with the body — so at minimum nothing
-// silently disappears. Verified empirically: before this fix, a 5-line 20pt
-// header against a 20mm top margin put its first line at y=862.6pt, past
-// A4's 841.89pt height; after the fix, y=820.96pt, on-page.
+// and the CSS default is to vertically *center* content in that space. A
+// centered header taller than the configured margin would render partly above
+// the physical page (invisible, since it lands at a Y beyond the page height
+// in PDF space). It may only run downward, into the body, so at minimum
+// nothing silently disappears.
 func TestRawModeTallHeaderStaysOnPage(t *testing.T) {
-	skipWithoutWeasyPrint(t)
+	skipWithoutPDFEngine(t)
 
 	gw := goweasy.New()
 
@@ -327,7 +322,7 @@ func TestRawModePageTokensDoNotShareIDs(t *testing.T) {
 }
 
 func TestRawModePDFPageTokensInHeaderAndFooter(t *testing.T) {
-	skipWithoutWeasyPrint(t)
+	skipWithoutPDFEngine(t)
 
 	pdfBytes, err := goweasy.New().RenderPDF(context.Background(), pageTokenConfig(), nil)
 	require.NoError(t, err)

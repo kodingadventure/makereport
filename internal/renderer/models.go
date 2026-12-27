@@ -57,7 +57,7 @@ func NewPageSettings(size, orientation, margin string) *PageSettings {
 	}
 }
 
-// In WeasyPrint, the default resolution for converting CSS pixels to physical units is 96 DPI (dots per inch).
+// The PDF engine converts CSS pixels to physical units at 96 DPI (dots per inch).
 // This follows the standard CSS specification where:
 //
 //	1 inch	= 96 pixels

@@ -24,24 +24,24 @@ func fakePDFEngine(t *testing.T, body string) string {
 }
 
 func TestCheckPDFEngine_Ready(t *testing.T) {
-	path := fakePDFEngine(t, `echo "WeasyPrint version 70.0"`)
+	path := fakePDFEngine(t, `echo "fagus 1.5.1"`)
 	info, err := CheckPDFEngine(context.Background(), path)
 	if err != nil {
 		t.Fatalf("want nil error, got %v", err)
 	}
-	if !info.Ready() || info.Kind != PDFEngineKindWeasyPrint || info.WeasyPrintVersion != "70.0" {
+	if !info.Ready() || info.Kind != PDFEngineKindFagus || info.Version != "1.5.1" {
 		t.Errorf("unexpected info: %+v", info)
 	}
 }
 
 func TestCheckPDFEngine_NotReady(t *testing.T) {
-	path := fakePDFEngine(t, `echo "WeasyPrint version 65.0"`)
+	path := fakePDFEngine(t, `echo "fagus 1.4.1"`)
 	info, err := CheckPDFEngine(context.Background(), path)
 	var ee *PDFEngineError
 	if !errors.As(err, &ee) {
 		t.Fatalf("want *PDFEngineError, got %T %v", err, err)
 	}
-	if ee.Code != PDFEngineWeasyPrintTooOld || ee.Version != "65.0" {
+	if ee.Code != PDFEngineTooOld || ee.Version != "1.4.1" {
 		t.Errorf("unexpected error: %+v", ee)
 	}
 	if info.Problem != ee {
@@ -66,7 +66,7 @@ func (bytesPDFGenerator) Generate(context.Context, []byte) ([]byte, error) {
 
 func TestSetPDFEngine_RacesWithRenderPDF(t *testing.T) {
 	gw := New()
-	path := fakePDFEngine(t, `echo "WeasyPrint version 70.0"`)
+	path := fakePDFEngine(t, `echo "fagus 1.5.1"`)
 	cfg := &ReportConfig{RawHTML: "<p>x</p>"}
 
 	var wg sync.WaitGroup

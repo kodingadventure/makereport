@@ -24,7 +24,7 @@ func firstTextX(t *testing.T, pdfBytes []byte) float64 {
 // HTML presentation attributes (here align, which also covers width/height on
 // <img>) must take effect in the PDF instead of being ignored.
 func TestPDFPresentationalHintsApplied(t *testing.T) {
-	skipWithoutWeasyPrint(t)
+	skipWithoutPDFEngine(t)
 	gw := goweasy.New()
 
 	left := firstTextX(t, renderPDFRaw(t, gw, `<p>Hello</p>`, ""))

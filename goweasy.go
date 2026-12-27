@@ -1,6 +1,6 @@
 // Package goweasy is an embeddable report designer and rendering library.
 // It provides raw Handlebars template rendering, pluggable data sources/storage,
-// and a WeasyPrint PDF pipeline — all behind a single http.Handler with
+// and a Fagus PDF pipeline — all behind a single http.Handler with
 // an embedded React designer UI.
 package goweasy
 
@@ -27,7 +27,7 @@ import (
 type Goweasy struct {
 	storage            Storage
 	dataSourceRegistry *DataSourceRegistry
-	builtinPDF         *pdf.WeasyPrintGenerator
+	builtinPDF         *pdf.Generator
 	pdfMu              sync.RWMutex // guards pdfGenerator
 	pdfGenerator       PDFGenerator
 	helpers            map[string]interface{}
@@ -46,10 +46,10 @@ type Goweasy struct {
 // SetMaxBodySize changes it.
 const defaultMaxBodySize = 4 << 20
 
-// New creates a Goweasy with defaults: in-memory storage, WeasyPrint PDF
+// New creates a Goweasy with defaults: in-memory storage, Fagus PDF
 // generation, and the built-in Handlebars helper set.
 func New() *Goweasy {
-	builtin := pdf.NewWeasyPrintGenerator()
+	builtin := pdf.NewGenerator()
 	return &Goweasy{
 		storage:            NewMemoryStorage(),
 		dataSourceRegistry: NewDataSourceRegistry(),
@@ -89,7 +89,7 @@ func (gw *Goweasy) SetStorage(s Storage) {
 }
 
 // SetPDFGenerator sets a custom PDF generator. A nil g restores the built-in
-// WeasyPrint generator. It is safe to call while renders run: a render already
+// generator. It is safe to call while renders run: a render already
 // started keeps the generator it began with.
 func (gw *Goweasy) SetPDFGenerator(g PDFGenerator) {
 	gw.pdfMu.Lock()
@@ -101,9 +101,9 @@ func (gw *Goweasy) SetPDFGenerator(g PDFGenerator) {
 	gw.pdfGenerator = g
 }
 
-// SetPDFEngine sets the path of the engine the built-in generator runs: a
-// Python interpreter that has WeasyPrint, the weasyprint command, or the fagus
-// program. An empty path selects the default (GOWEASY_PDF_ENGINE, then python3).
+// SetPDFEngine sets the path of the engine the built-in generator runs: the
+// fagus program. An empty path selects the default (GOWEASY_PDF_ENGINE, then
+// fagus on PATH).
 //
 // It is safe to call while renders run; a render already started keeps the old
 // path. It does not check the path: use CheckPDFEngine for that. It affects

@@ -10,17 +10,8 @@ import (
 // grow, so a host should handle unknown values.
 type PDFEngineKind = pdf.EngineKind
 
-// The kinds of PDF engine goweasy recognizes.
-const (
-	// PDFEngineKindPython is a Python interpreter, run as
-	// `<path> -m weasyprint ...`.
-	PDFEngineKindPython = pdf.KindPython
-	// PDFEngineKindWeasyPrint is the weasyprint command itself, run as
-	// `<path> ...`.
-	PDFEngineKindWeasyPrint = pdf.KindWeasyPrint
-	// PDFEngineKindFagus is the fagus program, run as `<path> worker ...`.
-	PDFEngineKindFagus = pdf.KindFagus
-)
+// PDFEngineKindFagus is the fagus program, run as `<path> worker ...`.
+const PDFEngineKindFagus = pdf.KindFagus
 
 // PDFEngineCode names why a PDF engine cannot render. The list of codes may
 // grow, so a host should prepare a fallback message for unknown values.
@@ -30,21 +21,11 @@ type PDFEngineCode = pdf.EngineCode
 const (
 	// PDFEngineNotFound means the path cannot be run.
 	PDFEngineNotFound = pdf.CodeNotFound
-	// PDFEngineUnrecognized means the path ran but is not Python, WeasyPrint
-	// or Fagus.
+	// PDFEngineUnrecognized means the path ran but is not Fagus.
 	PDFEngineUnrecognized = pdf.CodeUnrecognized
-	// PDFEnginePythonTooOld means the interpreter is older than the supported
-	// minimum (pdf.MinPythonVersion).
-	PDFEnginePythonTooOld = pdf.CodePythonTooOld
-	// PDFEngineWeasyPrintMissing means the interpreter has no WeasyPrint
-	// module.
-	PDFEngineWeasyPrintMissing = pdf.CodeWeasyPrintMissing
-	// PDFEngineWeasyPrintTooOld means WeasyPrint is older than the supported
-	// minimum (pdf.MinWeasyPrintVersion).
-	PDFEngineWeasyPrintTooOld = pdf.CodeWeasyPrintTooOld
-	// PDFEngineFagusTooOld means Fagus is older than the supported minimum
-	// (pdf.MinFagusVersion).
-	PDFEngineFagusTooOld = pdf.CodeFagusTooOld
+	// PDFEngineTooOld means the engine is older than the supported minimum,
+	// Fagus 1.5.
+	PDFEngineTooOld = pdf.CodeTooOld
 	// PDFEngineFailed means the engine was ready but failed while rendering.
 	PDFEngineFailed = pdf.CodeFailed
 )
@@ -65,7 +46,7 @@ type PDFFetchLimits = pdf.FetchLimits
 
 // CheckPDFEngine probes the PDF engine at path, which a host may not have
 // saved yet. An empty path means the built-in engine: the GOWEASY_PDF_ENGINE
-// environment variable, then python3. The error is non-nil exactly when
+// environment variable, then fagus on PATH. The error is non-nil exactly when
 // info.Problem is non-nil, and is always a *PDFEngineError.
 func CheckPDFEngine(ctx context.Context, path string) (PDFEngineInfo, error) {
 	info := pdf.Probe(ctx, path)
@@ -77,7 +58,7 @@ func CheckPDFEngine(ctx context.Context, path string) (PDFEngineInfo, error) {
 
 // FindPDFEngines looks for PDF engines on PATH and in common install
 // locations, probing each one. It lists every engine that exists, ready ones
-// first and then by highest WeasyPrint version, so a host can offer the list
+// first and then by highest version, so a host can offer the list
 // or pick the first ready entry. Engines that exist but cannot render keep
 // their Problem. Probing runs the candidates, so it can take a few seconds.
 func FindPDFEngines(ctx context.Context) []PDFEngineInfo {

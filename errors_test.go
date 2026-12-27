@@ -265,12 +265,9 @@ func TestErrorJSON_PDFEngineError(t *testing.T) {
 		code   string
 		params map[string]string
 	}{
-		{"weasyprint too old",
-			&PDFEngineError{Code: PDFEngineWeasyPrintTooOld, Path: "/secret/path", Version: "65.0"},
-			"pdf-engine-weasyprint-too-old", map[string]string{"version": "65.0", "minimum": "70.0"}},
-		{"python too old",
-			&PDFEngineError{Code: PDFEnginePythonTooOld, Path: "/secret/path", Version: "3.8.1"},
-			"pdf-engine-python-too-old", map[string]string{"version": "3.8.1", "minimum": "3.10"}},
+		{"too old",
+			&PDFEngineError{Code: PDFEngineTooOld, Path: "/secret/path", Version: "1.4.1"},
+			"pdf-engine-too-old", map[string]string{"version": "1.4.1", "minimum": "1.5"}},
 		{"not found",
 			&PDFEngineError{Code: PDFEngineNotFound, Path: "/secret/path", Err: errors.New("exec: /secret/path: no such file")},
 			"pdf-engine-not-found", nil},

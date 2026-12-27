@@ -132,11 +132,8 @@ func engineErrorBody(ee *PDFEngineError) map[string]interface{} {
 	if ee.Version != "" {
 		params["version"] = ee.Version
 	}
-	switch ee.Code {
-	case PDFEnginePythonTooOld:
-		params["minimum"] = pdf.MinPythonVersion
-	case PDFEngineWeasyPrintTooOld:
-		params["minimum"] = pdf.MinWeasyPrintVersion
+	if ee.Code == PDFEngineTooOld {
+		params["minimum"] = pdf.MinFagusVersion
 	}
 	code := string(ee.Code)
 	return errorBody("PDF engine unavailable: "+code, "pdf-engine-"+code, params)
