@@ -12,14 +12,14 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
-	"github.com/kodingadventure/goweasy"
-	"github.com/kodingadventure/goweasy/example/showcase"
-	"github.com/kodingadventure/goweasy/fiberadapter"
+	"github.com/kodingadventure/makereport"
+	"github.com/kodingadventure/makereport/example/showcase"
+	"github.com/kodingadventure/makereport/fiberadapter"
 )
 
 const showcaseTemplateCount = 7
 
-func listAll(t *testing.T, store goweasy.Storage) []*goweasy.Template {
+func listAll(t *testing.T, store makereport.Storage) []*makereport.Template {
 	t.Helper()
 	all, err := store.List(context.Background(), 0, 0)
 	if err != nil {
@@ -29,7 +29,7 @@ func listAll(t *testing.T, store goweasy.Storage) []*goweasy.Template {
 }
 
 func TestSeed_IsIdempotent(t *testing.T) {
-	store := goweasy.NewMemoryStorage()
+	store := makereport.NewMemoryStorage()
 
 	showcase.Seed(store)
 	if got := len(listAll(t, store)); got != showcaseTemplateCount {
@@ -43,8 +43,8 @@ func TestSeed_IsIdempotent(t *testing.T) {
 }
 
 func TestSeed_SkipsTemplateAlreadyInStore(t *testing.T) {
-	store := goweasy.NewMemoryStorage()
-	existing := goweasy.NewTemplate("Font Showcase", "users")
+	store := makereport.NewMemoryStorage()
+	existing := makereport.NewTemplate("Font Showcase", "users")
 	existing.Description = "pre-existing"
 	if err := store.Create(context.Background(), existing); err != nil {
 		t.Fatalf("Create: %v", err)
@@ -71,8 +71,8 @@ func TestSeed_SkipsTemplateAlreadyInStore(t *testing.T) {
 }
 
 func TestSeed_TopsUpStoreWithOtherTemplates(t *testing.T) {
-	store := goweasy.NewMemoryStorage()
-	if err := store.Create(context.Background(), goweasy.NewTemplate("Invoice", "invoice-detail")); err != nil {
+	store := makereport.NewMemoryStorage()
+	if err := store.Create(context.Background(), makereport.NewTemplate("Invoice", "invoice-detail")); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 
@@ -87,35 +87,35 @@ func TestSeed_TopsUpStoreWithOtherTemplates(t *testing.T) {
 // Fonts are not scanned: embedding them makes each preview slow, and the
 // assertions only look at text. The logo image is scanned because a template
 // uses it.
-func newShowcaseApp(t *testing.T) (*fiber.App, goweasy.Storage) {
+func newShowcaseApp(t *testing.T) (*fiber.App, makereport.Storage) {
 	t.Helper()
-	gw := goweasy.New()
-	showcase.Register(gw)
+	engine := makereport.New()
+	showcase.Register(engine)
 
-	store := goweasy.NewMemoryStorage()
-	gw.SetStorage(store)
+	store := makereport.NewMemoryStorage()
+	engine.SetStorage(store)
 	showcase.Seed(store)
 
-	assets, err := goweasy.NewLocalAssetStorage(t.TempDir())
+	assets, err := makereport.NewLocalAssetStorage(t.TempDir())
 	if err != nil {
 		t.Fatalf("NewLocalAssetStorage: %v", err)
 	}
-	gw.SetAssetStorage(assets)
+	engine.SetAssetStorage(assets)
 	assets.SetImageDirectory(filepath.Join("..", "images"))
 	if err := assets.RescanImages(context.Background()); err != nil {
 		t.Fatalf("RescanImages: %v", err)
 	}
 
 	app := fiber.New()
-	fiberadapter.RegisterRoutes(app, gw)
+	fiberadapter.RegisterRoutes(app, engine)
 	return app, store
 }
 
-func previewTemplate(t *testing.T, app *fiber.App, tpl *goweasy.Template) goweasy.PreviewResponse {
+func previewTemplate(t *testing.T, app *fiber.App, tpl *makereport.Template) makereport.PreviewResponse {
 	t.Helper()
-	body, _ := json.Marshal(goweasy.RenderRequest{
+	body, _ := json.Marshal(makereport.RenderRequest{
 		Config:     tpl.Config,
-		DataSource: &goweasy.DataSourceConfig{Type: tpl.DataSource.Type},
+		DataSource: &makereport.DataSourceConfig{Type: tpl.DataSource.Type},
 	})
 	req := httptest.NewRequest("POST", "/api/render/preview", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
@@ -123,7 +123,7 @@ func previewTemplate(t *testing.T, app *fiber.App, tpl *goweasy.Template) goweas
 	if err != nil {
 		t.Fatalf("preview: %v", err)
 	}
-	var preview goweasy.PreviewResponse
+	var preview makereport.PreviewResponse
 	if err := json.NewDecoder(resp.Body).Decode(&preview); err != nil {
 		t.Fatalf("decode: %v", err)
 	}

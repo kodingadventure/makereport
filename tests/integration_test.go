@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/kodingadventure/goweasy"
-	"github.com/kodingadventure/goweasy/fiberadapter"
+	"github.com/kodingadventure/makereport"
+	"github.com/kodingadventure/makereport/fiberadapter"
 )
 
 // mockDataSource is an in-memory DataSource for tests.
@@ -63,19 +63,19 @@ func (m *mockBadDataSource) TestConnection(_ context.Context) error {
 }
 
 func pdfEngineAvailable() bool {
-	info, err := goweasy.CheckPDFEngine(context.Background(), "")
+	info, err := makereport.CheckPDFEngine(context.Background(), "")
 	return err == nil && info.Ready()
 }
 
-func TestGoweasyConfiguration(t *testing.T) {
-	gw := goweasy.New()
+func TestEngineConfiguration(t *testing.T) {
+	engine := makereport.New()
 
-	storage := goweasy.NewMemoryStorage()
-	gw.SetStorage(storage)
-	gw.RegisterDataSource("orders", newTestDataSource())
-	gw.SetPDFGenerator(nil) // nil restores the built-in generator
+	storage := makereport.NewMemoryStorage()
+	engine.SetStorage(storage)
+	engine.RegisterDataSource("orders", newTestDataSource())
+	engine.SetPDFGenerator(nil) // nil restores the built-in generator
 
-	tpl := goweasy.NewTemplate("Orders", "orders")
+	tpl := makereport.NewTemplate("Orders", "orders")
 	require.NoError(t, storage.Create(context.Background(), tpl))
 
 	got, err := storage.Get(context.Background(), tpl.ID)
@@ -92,25 +92,25 @@ func TestGoweasyConfiguration(t *testing.T) {
 }
 
 func TestValidateExpression(t *testing.T) {
-	gw := goweasy.New()
+	engine := makereport.New()
 
-	assert.NoError(t, gw.ValidateExpression(context.Background(), `{{uppercase name}}`))
-	assert.NoError(t, gw.ValidateExpression(context.Background(), `{{concat (concat a " ") b}}`))
-	assert.Error(t, gw.ValidateExpression(context.Background(), `{{#each rows}}unclosed`))
-	assert.Error(t, gw.ValidateExpression(context.Background(), ``))
+	assert.NoError(t, engine.ValidateExpression(context.Background(), `{{uppercase name}}`))
+	assert.NoError(t, engine.ValidateExpression(context.Background(), `{{concat (concat a " ") b}}`))
+	assert.Error(t, engine.ValidateExpression(context.Background(), `{{#each rows}}unclosed`))
+	assert.Error(t, engine.ValidateExpression(context.Background(), ``))
 }
 
-func newTestApp(t *testing.T) (*fiber.App, *goweasy.Goweasy) {
+func newTestApp(t *testing.T) (*fiber.App, *makereport.Engine) {
 	t.Helper()
-	gw := goweasy.New()
-	gw.RegisterDataSource("orders", newTestDataSource())
-	gw.RegisterDataSource("company", &mockObjectDataSource{
+	engine := makereport.New()
+	engine.RegisterDataSource("orders", newTestDataSource())
+	engine.RegisterDataSource("company", &mockObjectDataSource{
 		obj: map[string]interface{}{"name": "Acme Inc", "city": "Springfield"},
 	})
-	gw.RegisterDataSource("bad", &mockBadDataSource{})
+	engine.RegisterDataSource("bad", &mockBadDataSource{})
 	app := fiber.New()
-	fiberadapter.RegisterRoutes(app, gw)
-	return app, gw
+	fiberadapter.RegisterRoutes(app, engine)
+	return app, engine
 }
 
 func TestAPITemplateCRUD(t *testing.T) {
@@ -126,7 +126,7 @@ func TestAPITemplateCRUD(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 201, resp.StatusCode)
 
-	var created goweasy.Template
+	var created makereport.Template
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&created))
 	assert.NotEmpty(t, created.ID)
 	assert.Equal(t, "My Report", created.Name)
@@ -151,7 +151,7 @@ func TestAPITemplateCRUD(t *testing.T) {
 	resp, err = app.Test(req)
 	require.NoError(t, err)
 	require.Equal(t, 200, resp.StatusCode)
-	var updated goweasy.Template
+	var updated makereport.Template
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&updated))
 	assert.Equal(t, "Renamed", updated.Name)
 
@@ -184,7 +184,7 @@ func TestAPIDataSources(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 200, resp.StatusCode)
 
-	var testResp goweasy.TestDataSourceResponse
+	var testResp makereport.TestDataSourceResponse
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&testResp))
 	assert.True(t, testResp.Success)
 	assert.Len(t, testResp.SampleData, 2)
@@ -208,7 +208,7 @@ func TestAPIDataSourcesObjectShape(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 200, resp.StatusCode)
 
-	var testResp goweasy.TestDataSourceResponse
+	var testResp makereport.TestDataSourceResponse
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&testResp))
 	assert.True(t, testResp.Success)
 	sampleData, ok := testResp.SampleData.(map[string]interface{})
@@ -249,7 +249,7 @@ func TestAPIRenderPreviewInlineData(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 200, resp.StatusCode)
 
-	var preview goweasy.PreviewResponse
+	var preview makereport.PreviewResponse
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&preview))
 	assert.Contains(t, preview.HTML, "Hello World")
 	assert.Empty(t, preview.UnresolvedFields)
@@ -274,7 +274,7 @@ func TestAPIRenderPreviewFlagsUnresolvedField(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 200, resp.StatusCode)
 
-	var preview goweasy.PreviewResponse
+	var preview makereport.PreviewResponse
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&preview))
 	assert.Equal(t, []string{"company.email"}, preview.UnresolvedFields)
 }
@@ -296,7 +296,7 @@ func TestAPIRenderPreviewFromDataSource(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 200, resp.StatusCode)
 
-	var preview goweasy.PreviewResponse
+	var preview makereport.PreviewResponse
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&preview))
 	assert.Contains(t, preview.HTML, "[ORD-1][ORD-2]")
 }
@@ -318,7 +318,7 @@ func TestAPIRenderPreviewFromObjectDataSource(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 200, resp.StatusCode)
 
-	var preview goweasy.PreviewResponse
+	var preview makereport.PreviewResponse
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&preview))
 	assert.Contains(t, preview.HTML, "Acme Inc - Springfield")
 }
@@ -331,7 +331,7 @@ func TestAPIValidateExpression(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := app.Test(req)
 	require.NoError(t, err)
-	var ok goweasy.ValidateExpressionResponse
+	var ok makereport.ValidateExpressionResponse
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&ok))
 	assert.True(t, ok.Valid)
 
@@ -340,7 +340,7 @@ func TestAPIValidateExpression(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	resp, err = app.Test(req)
 	require.NoError(t, err)
-	var bad goweasy.ValidateExpressionResponse
+	var bad makereport.ValidateExpressionResponse
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&bad))
 	assert.False(t, bad.Valid)
 	assert.NotEmpty(t, bad.Error)

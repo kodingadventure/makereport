@@ -4,20 +4,20 @@ import (
 	"context"
 	"log"
 
-	"github.com/kodingadventure/goweasy"
+	"github.com/kodingadventure/makereport"
 )
 
 // SeedTemplates inserts the example report templates into the given storage.
 // It is idempotent: seeding is skipped when the storage already contains
 // at least one template.
-func SeedTemplates(store goweasy.Storage) {
+func SeedTemplates(store makereport.Storage) {
 	existing, _ := store.List(context.Background(), 0, 1)
 	if len(existing) > 0 {
 		log.Println("seed templates: skipped, already seeded")
 		return
 	}
 
-	templates := []*goweasy.Template{
+	templates := []*makereport.Template{
 		seedInvoiceFaktur(),
 		seedInvoiceList(),
 		seedCompanyProfile(),
@@ -31,8 +31,8 @@ func SeedTemplates(store goweasy.Storage) {
 	}
 }
 
-func seedInvoiceFaktur() *goweasy.Template {
-	tpl := goweasy.NewTemplate("Invoice", "invoice-detail")
+func seedInvoiceFaktur() *makereport.Template {
+	tpl := makereport.NewTemplate("Invoice", "invoice-detail")
 	tpl.Description = "Single invoice with lines, company info, and payments."
 	tpl.Slug = "invoice-default"
 	tpl.Config.RawHTML = invoiceFakturHTML()
@@ -40,24 +40,24 @@ func seedInvoiceFaktur() *goweasy.Template {
 	return tpl
 }
 
-func seedInvoiceList() *goweasy.Template {
-	tpl := goweasy.NewTemplate("Invoice List", "invoices-list")
+func seedInvoiceList() *makereport.Template {
+	tpl := makereport.NewTemplate("Invoice List", "invoices-list")
 	tpl.Description = "Summary of all invoices with company names."
 	tpl.Config.RawHTML = invoiceListHTML()
 	tpl.Config.RawCSS = invoiceListCSS()
 	return tpl
 }
 
-func seedCompanyProfile() *goweasy.Template {
-	tpl := goweasy.NewTemplate("Company Profile", "companies-list")
+func seedCompanyProfile() *makereport.Template {
+	tpl := makereport.NewTemplate("Company Profile", "companies-list")
 	tpl.Description = "Company profiles — a list of all companies."
 	tpl.Config.RawHTML = companyProfileHTML()
 	tpl.Config.RawCSS = companyProfileCSS()
 	return tpl
 }
 
-func seedPaymentReceipt() *goweasy.Template {
-	tpl := goweasy.NewTemplate("Payment Receipt", "payments-list")
+func seedPaymentReceipt() *makereport.Template {
+	tpl := makereport.NewTemplate("Payment Receipt", "payments-list")
 	tpl.Description = "Payment receipts — a list of all payments."
 	tpl.Config.RawHTML = paymentReceiptHTML()
 	tpl.Config.RawCSS = paymentReceiptCSS()

@@ -16,7 +16,7 @@ test("invoice: print dialog previews and downloads PDF", async ({ page }) => {
   await expect(page.getByText("Failed to render preview")).toHaveCount(0);
 
   if (!pdfEngineAvailable()) {
-    expect(process.env.GOWEASY_REQUIRE_PDF_ENGINE, "PDF engine is required but missing").not.toBe("1");
+    expect(process.env.MAKEREPORT_REQUIRE_PDF_ENGINE, "PDF engine is required but missing").not.toBe("1");
     test.info().annotations.push({ type: "skip-step", description: "PDF engine not available; PDF step skipped" });
     return;
   }

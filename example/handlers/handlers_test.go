@@ -9,10 +9,10 @@ import (
 	"testing"
 
 	"github.com/gofiber/fiber/v3"
-	"github.com/kodingadventure/goweasy/example/db"
-	"github.com/kodingadventure/goweasy/example/db/dbtest"
-	"github.com/kodingadventure/goweasy/example/handlers"
-	"github.com/kodingadventure/goweasy/example/seeds"
+	"github.com/kodingadventure/makereport/example/db"
+	"github.com/kodingadventure/makereport/example/db/dbtest"
+	"github.com/kodingadventure/makereport/example/handlers"
+	"github.com/kodingadventure/makereport/example/seeds"
 )
 
 func setupApp(t *testing.T) *fiber.App {

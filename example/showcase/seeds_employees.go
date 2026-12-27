@@ -1,9 +1,9 @@
 package showcase
 
-import "github.com/kodingadventure/goweasy"
+import "github.com/kodingadventure/makereport"
 
-func seedEmployeeProfileDemo() *goweasy.Template {
-	tpl := goweasy.NewTemplate("Employee Profiles", "employees")
+func seedEmployeeProfileDemo() *makereport.Template {
+	tpl := makereport.NewTemplate("Employee Profiles", "employees")
 	tpl.Description = "Array of objects with nested data — cards with address, skills, and work experience."
 
 	tpl.Config.RawCSS = employeeProfileCSS()

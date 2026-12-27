@@ -4,12 +4,12 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/kodingadventure/goweasy"
-	"github.com/kodingadventure/goweasy/datasource"
-	"github.com/kodingadventure/goweasy/example/handlers"
+	"github.com/kodingadventure/makereport"
+	"github.com/kodingadventure/makereport/datasource"
+	"github.com/kodingadventure/makereport/example/handlers"
 )
 
-func InvoicesList(store *handlers.Store) goweasy.DataSource {
+func InvoicesList(store *handlers.Store) makereport.DataSource {
 	return datasource.New(func(ctx context.Context, _ map[string]interface{}) ([]handlers.Invoice, error) {
 		invoices, _, err := store.ListInvoices(ctx, handlers.ListParams{})
 		return invoices, err
@@ -21,7 +21,7 @@ type invoiceDetail struct {
 	Company handlers.CompanyDetail `json:"company"`
 }
 
-func InvoiceDetail(store *handlers.Store) goweasy.DataSource {
+func InvoiceDetail(store *handlers.Store) makereport.DataSource {
 	return datasource.New(func(ctx context.Context, params map[string]interface{}) (invoiceDetail, error) {
 		id, ok := params["id"]
 		var inv handlers.Invoice

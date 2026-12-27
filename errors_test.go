@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"bytes"
@@ -46,13 +46,13 @@ func (s stubDataSource) Fetch(context.Context, map[string]interface{}) (interfac
 
 func (s stubDataSource) TestConnection(context.Context) error { return s.connErr }
 
-func newErrorPolicyApp(t *testing.T) (*Goweasy, *testApp, *bytes.Buffer) {
+func newErrorPolicyApp(t *testing.T) (*Engine, *testApp, *bytes.Buffer) {
 	t.Helper()
-	gw := New()
+	engine := New()
 	var logs bytes.Buffer
-	gw.SetLogger(slog.New(slog.NewTextHandler(&logs, nil)))
-	app := newTestApp(gw)
-	return gw, app, &logs
+	engine.SetLogger(slog.New(slog.NewTextHandler(&logs, nil)))
+	app := newTestApp(engine)
+	return engine, app, &logs
 }
 
 func postJSON(t *testing.T, app *testApp, path string, body interface{}) (int, string) {
@@ -103,8 +103,8 @@ func TestPublicError(t *testing.T) {
 }
 
 func TestErrorPolicy_StorageErrorIsGenericAndLogged(t *testing.T) {
-	gw, app, logs := newErrorPolicyApp(t)
-	gw.SetStorage(failingStorage{NewMemoryStorage()})
+	engine, app, logs := newErrorPolicyApp(t)
+	engine.SetStorage(failingStorage{NewMemoryStorage()})
 
 	status, msg := postJSON(t, app, "/api/templates", map[string]interface{}{"name": "T"})
 	if status != http.StatusInternalServerError || msg != "internal error" {
@@ -123,11 +123,11 @@ func TestErrorPolicy_StorageErrorIsGenericAndLogged(t *testing.T) {
 }
 
 func TestErrorPolicy_DataSourceErrors(t *testing.T) {
-	gw, app, logs := newErrorPolicyApp(t)
-	gw.RegisterDataSource("private", stubDataSource{fetchErr: errors.New(secretErrText)})
-	gw.RegisterDataSource("public", stubDataSource{fetchErr: PublicError(errors.New("customer 42 not found"))})
-	gw.RegisterDataSource("down", stubDataSource{connErr: errors.New(secretErrText)})
-	gw.RegisterDataSource("down-public", stubDataSource{connErr: PublicError(errors.New("vpn is off"))})
+	engine, app, logs := newErrorPolicyApp(t)
+	engine.RegisterDataSource("private", stubDataSource{fetchErr: errors.New(secretErrText)})
+	engine.RegisterDataSource("public", stubDataSource{fetchErr: PublicError(errors.New("customer 42 not found"))})
+	engine.RegisterDataSource("down", stubDataSource{connErr: errors.New(secretErrText)})
+	engine.RegisterDataSource("down-public", stubDataSource{connErr: PublicError(errors.New("vpn is off"))})
 
 	cases := []struct {
 		name, path string
@@ -173,7 +173,7 @@ func TestErrorPolicy_TemplateParseErrorIsShown(t *testing.T) {
 	if status != http.StatusBadRequest {
 		t.Errorf("status: want 400, got %d", status)
 	}
-	if !strings.HasPrefix(msg, "goweasy: render raw template: ") || msg == "internal error" {
+	if !strings.HasPrefix(msg, "makereport: render raw template: ") || msg == "internal error" {
 		t.Errorf("want raymond parse message, got %q", msg)
 	}
 }
@@ -198,7 +198,7 @@ func TestErrorPolicy_TemplateErrorIs400OnEveryRenderRoute(t *testing.T) {
 			if status != http.StatusBadRequest {
 				t.Errorf("want 400, got %d (%s)", status, msg)
 			}
-			if !strings.HasPrefix(msg, "goweasy: render raw template: ") {
+			if !strings.HasPrefix(msg, "makereport: render raw template: ") {
 				t.Errorf("want raymond message, got %q", msg)
 			}
 		})
@@ -274,8 +274,8 @@ func TestErrorJSON_PDFEngineError(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			gw, app, logs := newErrorPolicyApp(t)
-			gw.SetPDFGenerator(failingPDFGenerator{err: tc.err})
+			engine, app, logs := newErrorPolicyApp(t)
+			engine.SetPDFGenerator(failingPDFGenerator{err: tc.err})
 
 			status, raw := postPDF(t, app)
 			if status != http.StatusServiceUnavailable {
@@ -350,10 +350,10 @@ func TestSlugErrorStatus(t *testing.T) {
 }
 
 func TestSetLogger_NilRestoresDefault(t *testing.T) {
-	gw := New()
-	gw.SetLogger(slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)))
-	gw.SetLogger(nil)
-	if gw.logger != slog.Default() {
+	engine := New()
+	engine.SetLogger(slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)))
+	engine.SetLogger(nil)
+	if engine.logger != slog.Default() {
 		t.Error("SetLogger(nil) should restore slog.Default()")
 	}
 }
@@ -371,12 +371,12 @@ func codedBody(t *testing.T, resp *http.Response) (int, map[string]interface{}) 
 
 //nolint:funlen // one table of representative cases
 func TestErrorCodes(t *testing.T) {
-	gw, app, _ := newErrorPolicyApp(t)
-	gw.RegisterDataSource("private", stubDataSource{fetchErr: errors.New(secretErrText)})
-	gw.RegisterDataSource("public", stubDataSource{fetchErr: PublicError(errors.New("customer 42 not found"))})
-	gw.RegisterDataSource("plain", stubDataSource{})
+	engine, app, _ := newErrorPolicyApp(t)
+	engine.RegisterDataSource("private", stubDataSource{fetchErr: errors.New(secretErrText)})
+	engine.RegisterDataSource("public", stubDataSource{fetchErr: PublicError(errors.New("customer 42 not found"))})
+	engine.RegisterDataSource("plain", stubDataSource{})
 	assetStorage := newTestAssetStorage(t, t.TempDir())
-	gw.SetAssetStorage(assetStorage)
+	engine.SetAssetStorage(assetStorage)
 	assetApp := app
 
 	seed := map[string]interface{}{"name": "T", "slug": "invoice"}
@@ -459,8 +459,8 @@ func TestErrorCodes(t *testing.T) {
 }
 
 func TestErrorCodes_ConsumerPublicErrorHasNoCode(t *testing.T) {
-	gw, app, _ := newErrorPolicyApp(t)
-	gw.RegisterDataSource("public", stubDataSource{fetchErr: PublicError(errors.New("customer 42 not found"))})
+	engine, app, _ := newErrorPolicyApp(t)
+	engine.RegisterDataSource("public", stubDataSource{fetchErr: PublicError(errors.New("customer 42 not found"))})
 	req := httptest.NewRequest(http.MethodPost, "/api/render/preview", strings.NewReader(
 		`{"config":{"rawHTML":"x"},"dataSource":{"type":"public"}}`))
 	req.Header.Set("Content-Type", "application/json")
@@ -475,8 +475,8 @@ func TestErrorCodes_ConsumerPublicErrorHasNoCode(t *testing.T) {
 }
 
 func TestErrorCodes_NonPublicIsInternalError(t *testing.T) {
-	gw, app, _ := newErrorPolicyApp(t)
-	gw.SetStorage(failingStorage{NewMemoryStorage()})
+	engine, app, _ := newErrorPolicyApp(t)
+	engine.SetStorage(failingStorage{NewMemoryStorage()})
 	req := httptest.NewRequest(http.MethodPost, "/api/templates", strings.NewReader(`{"name":"T"}`))
 	req.Header.Set("Content-Type", "application/json")
 	resp, _ := app.Test(req)
@@ -489,9 +489,9 @@ func TestErrorCodes_NonPublicIsInternalError(t *testing.T) {
 // The render routes answer an unknown slug or data source with the same codes
 // as the template routes.
 func TestErrorCodes_RenderRoutesUnknownSlugAndDataSource(t *testing.T) {
-	gw, app, _ := newErrorPolicyApp(t)
+	engine, app, _ := newErrorPolicyApp(t)
 	// Stored directly: the API refuses to save an unregistered data source.
-	err := gw.storage.Create(context.Background(), &Template{
+	err := engine.storage.Create(context.Background(), &Template{
 		ID: "1", Name: "T", Slug: "orphan", DataSource: DataSourceConfig{Type: "gone"},
 	})
 	if err != nil {

@@ -7,7 +7,7 @@ import (
 	"github.com/ledongthuc/pdf"
 	"github.com/stretchr/testify/require"
 
-	"github.com/kodingadventure/goweasy"
+	"github.com/kodingadventure/makereport"
 )
 
 // firstTextX returns the x position of the first text run on page 1.
@@ -25,10 +25,10 @@ func firstTextX(t *testing.T, pdfBytes []byte) float64 {
 // <img>) must take effect in the PDF instead of being ignored.
 func TestPDFPresentationalHintsApplied(t *testing.T) {
 	skipWithoutPDFEngine(t)
-	gw := goweasy.New()
+	engine := makereport.New()
 
-	left := firstTextX(t, renderPDFRaw(t, gw, `<p>Hello</p>`, ""))
-	right := firstTextX(t, renderPDFRaw(t, gw, `<p align="right">Hello</p>`, ""))
+	left := firstTextX(t, renderPDFRaw(t, engine, `<p>Hello</p>`, ""))
+	right := firstTextX(t, renderPDFRaw(t, engine, `<p align="right">Hello</p>`, ""))
 
 	require.Greater(t, right, left+200, "align=\"right\" must move the text to the right")
 }

@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/kodingadventure/goweasy/example/db"
-	"github.com/kodingadventure/goweasy/example/db/dbtest"
-	"github.com/kodingadventure/goweasy/example/seeds"
+	"github.com/kodingadventure/makereport/example/db"
+	"github.com/kodingadventure/makereport/example/db/dbtest"
+	"github.com/kodingadventure/makereport/example/seeds"
 )
 
 func TestSeed_InsertsCompanies(t *testing.T) {

@@ -1,22 +1,22 @@
-package goweasy_test
+package makereport_test
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/kodingadventure/goweasy"
+	"github.com/kodingadventure/makereport"
 )
 
 func TestInferSchema_Nil(t *testing.T) {
-	nodes := goweasy.InferSchema(nil)
+	nodes := makereport.InferSchema(nil)
 	assert.Nil(t, nodes)
 }
 
 func TestInferSchema_EmptySlice(t *testing.T) {
-	nodes := goweasy.InferSchema([]interface{}{})
+	nodes := makereport.InferSchema([]interface{}{})
 	assert.Nil(t, nodes)
-	nodes = goweasy.InferSchema([]map[string]interface{}{})
+	nodes = makereport.InferSchema([]map[string]interface{}{})
 	assert.Nil(t, nodes)
 }
 
@@ -29,7 +29,7 @@ func TestInferSchema_Primitives(t *testing.T) {
 			"note":   nil,
 		},
 	}
-	nodes := goweasy.InferSchema(data)
+	nodes := makereport.InferSchema(data)
 
 	assert.Len(t, nodes, 1)
 	assert.Equal(t, "rows", nodes[0].Path)
@@ -54,7 +54,7 @@ func TestInferSchema_NestedObject(t *testing.T) {
 			},
 		},
 	}
-	nodes := goweasy.InferSchema(data)
+	nodes := makereport.InferSchema(data)
 
 	m := flattenNodes(nodes)
 
@@ -77,7 +77,7 @@ func TestInferSchema_Array(t *testing.T) {
 			},
 		},
 	}
-	nodes := goweasy.InferSchema(data)
+	nodes := makereport.InferSchema(data)
 	m := flattenNodes(nodes)
 
 	assert.Equal(t, "array", m["rows.[0].items"].Type)
@@ -92,7 +92,7 @@ func TestInferSchema_EmptyArray(t *testing.T) {
 			"items": []interface{}{},
 		},
 	}
-	nodes := goweasy.InferSchema(data)
+	nodes := makereport.InferSchema(data)
 	m := flattenNodes(nodes)
 
 	assert.Equal(t, "array", m["rows.[0].items"].Type)
@@ -104,7 +104,7 @@ func TestInferSchema_MultipleRows_UsesFirstOnly(t *testing.T) {
 		{"id": "1", "name": "Alice"},
 		{"id": "2", "name": "Bob", "extra": "should-be-ignored"},
 	}
-	nodes := goweasy.InferSchema(data)
+	nodes := makereport.InferSchema(data)
 	m := flattenNodes(nodes)
 
 	assert.Equal(t, "string", m["rows.[0].id"].Type)
@@ -118,7 +118,7 @@ func TestInferSchema_FromMapDirect(t *testing.T) {
 		"title": "Report",
 		"count": 10.0,
 	}
-	nodes := goweasy.InferSchema(data)
+	nodes := makereport.InferSchema(data)
 
 	assert.Len(t, nodes, 2)
 	m := indexNodes(nodes)
@@ -130,7 +130,7 @@ func TestInferSchema_FromTypedSlice(t *testing.T) {
 	data := []map[string]interface{}{
 		{"id": 1, "name": "John", "active": true},
 	}
-	nodes := goweasy.InferSchema(data)
+	nodes := makereport.InferSchema(data)
 	m := flattenNodes(nodes)
 
 	assert.Equal(t, "number", m["rows.[0].id"].Type)
@@ -150,7 +150,7 @@ func TestInferSchema_ChildCount(t *testing.T) {
 			},
 		},
 	}
-	nodes := goweasy.InferSchema(data)
+	nodes := makereport.InferSchema(data)
 	m := flattenNodes(nodes)
 
 	assert.Equal(t, 2, len(m["rows.[0].a"].Children), "object 'a' should have 2 children")
@@ -167,7 +167,7 @@ func TestInferSchema_DeepNesting(t *testing.T) {
 			},
 		},
 	}
-	nodes := goweasy.InferSchema(data)
+	nodes := makereport.InferSchema(data)
 	m := flattenNodes(nodes)
 
 	assert.Equal(t, "object", m["rows.[0].level1"].Type)
@@ -203,7 +203,7 @@ func TestInferSchema_ComplexNested(t *testing.T) {
 			"discount": 0.0,
 		},
 	}
-	nodes := goweasy.InferSchema(data)
+	nodes := makereport.InferSchema(data)
 	m := flattenNodes(nodes)
 
 	// Root array wrapper
@@ -248,7 +248,7 @@ func TestInferSchema_TwoLevelNestedArray(t *testing.T) {
 			},
 		},
 	}
-	nodes := goweasy.InferSchema(data)
+	nodes := makereport.InferSchema(data)
 	m := flattenNodes(nodes)
 
 	// The reviews array's children are the review's own fields directly,
@@ -261,7 +261,7 @@ func TestInferSchema_TwoLevelNestedArray(t *testing.T) {
 	_, hasWrapper := m["rows.[0].reviews.[0]"]
 	assert.False(t, hasWrapper, "no intermediate wrapper node should exist")
 
-	fields := goweasy.SchemaToFields(nodes)
+	fields := makereport.SchemaToFields(nodes)
 	names := make(map[string]string)
 	for _, f := range fields {
 		names[f.Name] = f.Type
@@ -276,12 +276,12 @@ func TestInferSchema_TwoLevelNestedArray(t *testing.T) {
 // SchemaToFields
 
 func TestSchemaToFields_Flat(t *testing.T) {
-	schema := []goweasy.SchemaNode{
+	schema := []makereport.SchemaNode{
 		{Path: "id", Type: "number"},
 		{Path: "name", Type: "string"},
 		{Path: "active", Type: "boolean"},
 	}
-	fields := goweasy.SchemaToFields(schema)
+	fields := makereport.SchemaToFields(schema)
 
 	assert.Len(t, fields, 3)
 	assert.Equal(t, "id", fields[0].Name)
@@ -293,14 +293,14 @@ func TestSchemaToFields_Flat(t *testing.T) {
 }
 
 func TestSchemaToFields_Nested(t *testing.T) {
-	schema := []goweasy.SchemaNode{
-		{Path: "customer", Type: "object", Children: []goweasy.SchemaNode{
+	schema := []makereport.SchemaNode{
+		{Path: "customer", Type: "object", Children: []makereport.SchemaNode{
 			{Path: "customer.name", Type: "string"},
 			{Path: "customer.age", Type: "number"},
 		}},
 		{Path: "status", Type: "string"},
 	}
-	fields := goweasy.SchemaToFields(schema)
+	fields := makereport.SchemaToFields(schema)
 
 	assert.Len(t, fields, 3)
 	m := make(map[string]string)
@@ -313,24 +313,24 @@ func TestSchemaToFields_Nested(t *testing.T) {
 }
 
 func TestSchemaToFields_Null(t *testing.T) {
-	schema := []goweasy.SchemaNode{
+	schema := []makereport.SchemaNode{
 		{Path: "note", Type: "null"},
 	}
-	fields := goweasy.SchemaToFields(schema)
+	fields := makereport.SchemaToFields(schema)
 
 	assert.Len(t, fields, 1)
 	assert.Equal(t, "string", fields[0].Type, "null should map to string")
 }
 
 func TestSchemaToFields_RowsWrapper(t *testing.T) {
-	schema := []goweasy.SchemaNode{
-		{Path: "rows", Type: "array", Children: []goweasy.SchemaNode{
+	schema := []makereport.SchemaNode{
+		{Path: "rows", Type: "array", Children: []makereport.SchemaNode{
 			{Path: "rows.[0].id", Type: "number"},
 			{Path: "rows.[0].name", Type: "string"},
 			{Path: "rows.[0].active", Type: "boolean"},
 		}},
 	}
-	fields := goweasy.SchemaToFields(schema)
+	fields := makereport.SchemaToFields(schema)
 
 	assert.Len(t, fields, 3)
 	// Prefix rows.[0]. should be stripped
@@ -344,19 +344,19 @@ func TestSchemaToFields_RowsWrapper(t *testing.T) {
 }
 
 func TestSchemaToFields_RowsWrapperNested(t *testing.T) {
-	schema := []goweasy.SchemaNode{
-		{Path: "rows", Type: "array", Children: []goweasy.SchemaNode{
-			{Path: "rows.[0].customer", Type: "object", Children: []goweasy.SchemaNode{
+	schema := []makereport.SchemaNode{
+		{Path: "rows", Type: "array", Children: []makereport.SchemaNode{
+			{Path: "rows.[0].customer", Type: "object", Children: []makereport.SchemaNode{
 				{Path: "rows.[0].customer.name", Type: "string"},
 				{Path: "rows.[0].customer.age", Type: "number"},
 			}},
-			{Path: "rows.[0].items", Type: "array", Children: []goweasy.SchemaNode{
+			{Path: "rows.[0].items", Type: "array", Children: []makereport.SchemaNode{
 				{Path: "rows.[0].items.[0].sku", Type: "string"},
 				{Path: "rows.[0].items.[0].price", Type: "number"},
 			}},
 		}},
 	}
-	fields := goweasy.SchemaToFields(schema)
+	fields := makereport.SchemaToFields(schema)
 
 	assert.Len(t, fields, 4)
 	m := make(map[string]string)
@@ -371,18 +371,18 @@ func TestSchemaToFields_RowsWrapperNested(t *testing.T) {
 
 // Helpers
 
-func indexNodes(nodes []goweasy.SchemaNode) map[string]goweasy.SchemaNode {
-	m := make(map[string]goweasy.SchemaNode)
+func indexNodes(nodes []makereport.SchemaNode) map[string]makereport.SchemaNode {
+	m := make(map[string]makereport.SchemaNode)
 	for _, n := range nodes {
 		m[n.Path] = n
 	}
 	return m
 }
 
-func flattenNodes(nodes []goweasy.SchemaNode) map[string]goweasy.SchemaNode {
-	m := make(map[string]goweasy.SchemaNode)
-	var walk func([]goweasy.SchemaNode)
-	walk = func(xs []goweasy.SchemaNode) {
+func flattenNodes(nodes []makereport.SchemaNode) map[string]makereport.SchemaNode {
+	m := make(map[string]makereport.SchemaNode)
+	var walk func([]makereport.SchemaNode)
+	walk = func(xs []makereport.SchemaNode) {
 		for _, n := range xs {
 			m[n.Path] = n
 			walk(n.Children)
@@ -422,7 +422,7 @@ func TestInferSchema_ChildrenSortedAlphabetically(t *testing.T) {
 	}
 
 	for i := 0; i < 20; i++ {
-		nodes := goweasy.InferSchema([]map[string]interface{}{row})
+		nodes := makereport.InferSchema([]map[string]interface{}{row})
 		if !assert.Len(t, nodes, 1) {
 			return
 		}
@@ -439,7 +439,7 @@ func TestInferSchema_ChildrenSortedAlphabetically(t *testing.T) {
 	}
 }
 
-func childPaths(n goweasy.SchemaNode) []string {
+func childPaths(n makereport.SchemaNode) []string {
 	paths := make([]string, 0, len(n.Children))
 	for _, c := range n.Children {
 		paths = append(paths, c.Path)

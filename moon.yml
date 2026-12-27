@@ -6,7 +6,7 @@ dependsOn:
   - "frontend"
 
 project:
-  name: "Goweasy"
+  name: "makereport"
   description: "Embeddable report designer and rendering Go library with an embedded React UI"
 
 tasks:

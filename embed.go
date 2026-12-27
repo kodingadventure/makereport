@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"embed"
@@ -19,10 +19,10 @@ var embeddedUI embed.FS
 // serveUI mounts widget.js (the only embedded frontend artifact) and a
 // thin Go-generated HTML shell that loads it and mounts
 // <goweasy-designer> full-bleed. Both responses are computed once here,
-// at Handler time — basePath is fixed for the Goweasy instance's
+// at Handler time — basePath is fixed for the Engine's
 // lifetime (set via SetBasePath before Handler is called), not a
 // per-request variable.
-func (gw *Goweasy) serveUI(mux *http.ServeMux) {
+func (e *Engine) serveUI(mux *http.ServeMux) {
 	uiFS, err := fs.Sub(embeddedUI, "frontend/build")
 	if err != nil {
 		return
@@ -32,20 +32,20 @@ func (gw *Goweasy) serveUI(mux *http.ServeMux) {
 		return
 	}
 
-	widgetJS := prefixBasePath(raw, gw.basePath)
-	shellHTML := []byte(buildShellHTML(gw.basePath))
+	widgetJS := prefixBasePath(raw, e.basePath)
+	shellHTML := []byte(buildShellHTML(e.basePath))
 
-	mux.HandleFunc("GET "+gw.basePath+"/widget.js", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET "+e.basePath+"/widget.js", func(w http.ResponseWriter, _ *http.Request) {
 		writeBytes(w, "application/javascript; charset=utf-8", widgetJS)
 	})
 
 	shell := func(w http.ResponseWriter, _ *http.Request) {
 		writeBytes(w, "text/html; charset=utf-8", shellHTML)
 	}
-	mux.HandleFunc("GET "+gw.basePath+"/", shell)
-	if gw.basePath != "" {
+	mux.HandleFunc("GET "+e.basePath+"/", shell)
+	if e.basePath != "" {
 		// Without this ServeMux answers {basePath} with a 301 to {basePath}/.
-		mux.HandleFunc("GET "+gw.basePath, shell)
+		mux.HandleFunc("GET "+e.basePath, shell)
 	}
 }
 

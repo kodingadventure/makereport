@@ -1,11 +1,11 @@
-package goweasy
+package makereport
 
 import (
 	"time"
 
 	"github.com/google/uuid"
 
-	"github.com/kodingadventure/goweasy/internal/renderer"
+	"github.com/kodingadventure/makereport/internal/renderer"
 )
 
 // ReportConfig is the central template object. Layout holds the page and
@@ -224,7 +224,7 @@ type RenderRequest struct {
 }
 
 // PreviewResponse returns rendered HTML. UnresolvedFields lists plain
-// Handlebars field paths (see Goweasy.FindUnresolvedFields) that resolved to
+// Handlebars field paths (see Engine.FindUnresolvedFields) that resolved to
 // nothing against the render data — a best-effort, non-blocking signal for
 // the designer preview, not an error.
 type PreviewResponse struct {

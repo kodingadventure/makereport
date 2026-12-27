@@ -19,7 +19,7 @@ import (
 
 	"github.com/aymerick/raymond"
 
-	"github.com/kodingadventure/goweasy/internal/renderer"
+	"github.com/kodingadventure/makereport/internal/renderer"
 )
 
 // Builtin returns the built-in helper set. The returned map is a fresh copy,
@@ -51,7 +51,7 @@ func Builtin() map[string]interface{} {
 // that raw-mode header/footer templates use to mark content that should be
 // suppressed on the document's first page and shown from page 2 onward. The
 // default (this) implementation is a pass-through wrapper for use outside a
-// header/footer render pass (e.g. a body template); goweasy.renderRaw
+// header/footer render pass (e.g. a body template); makereport.renderRaw
 // overrides it per render pass to implement the actual suppress/show split.
 func continuationNoticeHelpers() map[string]interface{} {
 	return map[string]interface{}{

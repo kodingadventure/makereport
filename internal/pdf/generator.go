@@ -16,7 +16,7 @@ type Generator struct {
 }
 
 // NewGenerator creates a generator that uses the default engine
-// (GOWEASY_PDF_ENGINE, else fagus). The environment is read at render time.
+// (MAKEREPORT_PDF_ENGINE, else fagus). The environment is read at render time.
 func NewGenerator() *Generator {
 	return &Generator{cache: map[string]EngineInfo{}}
 }

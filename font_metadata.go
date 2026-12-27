@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"bytes"
@@ -13,7 +13,7 @@ import (
 // ErrUnsupportedFontFormat is returned by ParseFontMetadata for formats whose
 // tables it can't read (currently WOFF2/Brotli, and TTC collections).
 // Callers should fall back to a filename-based guess for these.
-var ErrUnsupportedFontFormat = errors.New("goweasy: unsupported font format")
+var ErrUnsupportedFontFormat = errors.New("makereport: unsupported font format")
 
 // FontMetadata is a font file's identity as read from its own SFNT tables,
 // not guessed from its filename.
@@ -62,7 +62,7 @@ func ParseFontMetadata(data []byte) (*FontMetadata, error) {
 		meta.Family = parseFamilyName(name)
 	}
 	if meta.Family == "" {
-		return nil, errors.New("goweasy: font has no usable name-table family")
+		return nil, errors.New("makereport: font has no usable name-table family")
 	}
 
 	if fvar, ok := tables["fvar"]; ok {
@@ -77,7 +77,7 @@ func ParseFontMetadata(data []byte) (*FontMetadata, error) {
 // keyed by 4-byte tag, decompressing WOFF tables as needed.
 func sfntTables(data []byte) (map[string][]byte, error) {
 	if len(data) < 4 {
-		return nil, errors.New("goweasy: font file too small")
+		return nil, errors.New("makereport: font file too small")
 	}
 	switch string(data[:4]) {
 	case "wOFF":
@@ -89,7 +89,7 @@ func sfntTables(data []byte) (map[string][]byte, error) {
 	case "\x00\x01\x00\x00", "OTTO", "true", "typ1":
 		return sfntDirectoryTables(data, 0)
 	default:
-		return nil, fmt.Errorf("goweasy: unrecognized font format")
+		return nil, fmt.Errorf("makereport: unrecognized font format")
 	}
 }
 
@@ -98,7 +98,7 @@ func sfntTables(data []byte) (map[string][]byte, error) {
 // after decompression is handled separately in woffTables).
 func sfntDirectoryTables(data []byte, base int) (map[string][]byte, error) {
 	if len(data) < base+12 {
-		return nil, errors.New("goweasy: truncated sfnt header")
+		return nil, errors.New("makereport: truncated sfnt header")
 	}
 	numTables := int(binary.BigEndian.Uint16(data[base+4 : base+6]))
 	tables := make(map[string][]byte, numTables)
@@ -125,7 +125,7 @@ func sfntDirectoryTables(data []byte, base int) (map[string][]byte, error) {
 // WOFF2 isn't).
 func woffTables(data []byte) (map[string][]byte, error) {
 	if len(data) < 44 {
-		return nil, errors.New("goweasy: truncated WOFF header")
+		return nil, errors.New("makereport: truncated WOFF header")
 	}
 	numTables := int(binary.BigEndian.Uint16(data[12:14]))
 	tables := make(map[string][]byte, numTables)

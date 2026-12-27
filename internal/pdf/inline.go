@@ -269,7 +269,7 @@ func (in *inliner) fetchHTTP(rawURL string) ([]byte, string) {
 	return body, resp.Header.Get("Content-Type")
 }
 
-// fetchFile reads a file: URL goweasy itself emitted (the policy already
+// fetchFile reads a file: URL makereport itself emitted (the policy already
 // matched it exactly).
 func (in *inliner) fetchFile(u *url.URL) []byte {
 	if u.Host != "" && !strings.EqualFold(u.Host, "localhost") {

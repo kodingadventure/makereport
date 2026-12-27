@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"bytes"
@@ -13,14 +13,14 @@ import (
 	"testing"
 )
 
-func newAssetTestApp(t *testing.T) (*testApp, *Goweasy) {
+func newAssetTestApp(t *testing.T) (*testApp, *Engine) {
 	t.Helper()
-	gw := New()
+	engine := New()
 	storage := newTestAssetStorage(t, t.TempDir())
-	gw.SetAssetStorage(storage)
-	gw.SetFontStorage(storage)
-	app := newTestApp(gw)
-	return app, gw
+	engine.SetAssetStorage(storage)
+	engine.SetFontStorage(storage)
+	app := newTestApp(engine)
+	return app, engine
 }
 
 func uploadPNG(t *testing.T, app *testApp, id, filename string) *http.Response {
@@ -230,11 +230,11 @@ func TestAssetContentHandler_NotFound(t *testing.T) {
 }
 
 func TestListFontsHandler(t *testing.T) {
-	app, gw := newAssetTestApp(t)
+	app, engine := newAssetTestApp(t)
 	ctx := context.Background()
 
 	for _, family := range []string{"FontA", "FontB"} {
-		if err := gw.fontStorage.CreateFont(ctx, &Font{Family: family}); err != nil {
+		if err := engine.fontStorage.CreateFont(ctx, &Font{Family: family}); err != nil {
 			t.Fatalf("CreateFont %s: %v", family, err)
 		}
 	}
@@ -263,15 +263,15 @@ func TestListFontsHandler(t *testing.T) {
 }
 
 func TestRescanFontsHandler(t *testing.T) {
-	app, gw := newAssetTestApp(t)
+	app, engine := newAssetTestApp(t)
 
 	fontDir := t.TempDir()
 	writeFontFixture(t, fontDir, "Lato-Regular.ttf", "Lato-Regular.ttf")
 	writeFontFixture(t, fontDir, "Lato-Bold.ttf", "Lato-Bold.ttf")
 
-	storage, ok := gw.assetStorage.(*LocalAssetStorage)
+	storage, ok := engine.assetStorage.(*LocalAssetStorage)
 	if !ok {
-		t.Fatalf("expected *LocalAssetStorage, got %T", gw.assetStorage)
+		t.Fatalf("expected *LocalAssetStorage, got %T", engine.assetStorage)
 	}
 	storage.SetFontDirectory(fontDir)
 
@@ -315,8 +315,8 @@ func TestRescanFontsHandler_NoDirectoryConfiguredReturnsError(t *testing.T) {
 }
 
 func TestAssetHandlers_NilStorage(t *testing.T) {
-	gw := New()
-	app := newTestApp(gw)
+	engine := New()
+	app := newTestApp(engine)
 
 	tests := []struct {
 		method string
@@ -347,8 +347,8 @@ func TestAssetHandlers_NilStorage(t *testing.T) {
 }
 
 func TestFontHandlers_NilStorage(t *testing.T) {
-	gw := New()
-	app := newTestApp(gw)
+	engine := New()
+	app := newTestApp(engine)
 
 	tests := []struct {
 		method string

@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"context"
@@ -62,7 +62,7 @@ type LocalAssetStorage struct {
 // directory cannot be created (for example baseDir is an existing file).
 func NewLocalAssetStorage(baseDir string) (*LocalAssetStorage, error) {
 	if err := os.MkdirAll(baseDir, 0o755); err != nil {
-		return nil, fmt.Errorf("goweasy: create asset base dir: %w", err)
+		return nil, fmt.Errorf("makereport: create asset base dir: %w", err)
 	}
 	s := &LocalAssetStorage{
 		baseDir: baseDir,
@@ -210,7 +210,7 @@ func (s *LocalAssetStorage) reconstructAsset(id string) (*Asset, time.Time, bool
 }
 
 // SetPublicBaseURL sets the externally-reachable base URL used to build HTTP
-// preview references. Called by Goweasy.SetBaseURL when this storage is active.
+// preview references. Called by Engine.SetBaseURL when this storage is active.
 func (s *LocalAssetStorage) SetPublicBaseURL(url string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -237,13 +237,13 @@ func (s *LocalAssetStorage) Create(_ context.Context, id, name, mimeType string,
 
 	f, err := os.Create(path)
 	if err != nil {
-		return nil, fmt.Errorf("goweasy: create asset file: %w", err)
+		return nil, fmt.Errorf("makereport: create asset file: %w", err)
 	}
 	defer func() { _ = f.Close() }()
 
 	size, err := io.Copy(f, content)
 	if err != nil {
-		return nil, fmt.Errorf("goweasy: write asset file: %w", err)
+		return nil, fmt.Errorf("makereport: write asset file: %w", err)
 	}
 
 	asset := &Asset{
@@ -260,7 +260,7 @@ func (s *LocalAssetStorage) Create(_ context.Context, id, name, mimeType string,
 	}
 	if err := s.writeAssetMeta(meta); err != nil {
 		_ = os.Remove(path)
-		return nil, fmt.Errorf("goweasy: write asset metadata: %w", err)
+		return nil, fmt.Errorf("makereport: write asset metadata: %w", err)
 	}
 
 	s.mu.Lock()
@@ -306,7 +306,7 @@ func (s *LocalAssetStorage) Get(_ context.Context, id string) (*Asset, error) {
 // browses or references directly, and must not leak into the Assets panel or
 // the "{{" HTML autocomplete, both of which read from this method. They
 // remain individually resolvable via Get/ResolveURL, which resolveFontFaces
-// (goweasy.go) uses by ID, not List.
+// (makereport.go) uses by ID, not List.
 func (s *LocalAssetStorage) List(_ context.Context, skip, limit int) ([]*Asset, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -356,10 +356,10 @@ func (s *LocalAssetStorage) Delete(_ context.Context, id string) error {
 	// Path-based assets (filesystem-discovered) are not owned by us.
 	if asset.Path == "" {
 		if err := os.Remove(filepath.Join(s.baseDir, id)); err != nil && !os.IsNotExist(err) {
-			return fmt.Errorf("goweasy: delete asset file: %w", err)
+			return fmt.Errorf("makereport: delete asset file: %w", err)
 		}
 		if err := os.Remove(s.metaPath(id)); err != nil && !os.IsNotExist(err) {
-			return fmt.Errorf("goweasy: delete asset metadata: %w", err)
+			return fmt.Errorf("makereport: delete asset metadata: %w", err)
 		}
 	}
 	return nil
@@ -385,7 +385,7 @@ func (s *LocalAssetStorage) ReadContent(_ context.Context, id string) (io.ReadCl
 
 	f, err := os.Open(filePath)
 	if err != nil {
-		return nil, nil, fmt.Errorf("goweasy: open asset file: %w", err)
+		return nil, nil, fmt.Errorf("makereport: open asset file: %w", err)
 	}
 	return f, asset, nil
 }
@@ -420,7 +420,7 @@ func (s *LocalAssetStorage) ResolveURL(_ context.Context, id string, forPDF bool
 		// reference.
 		abs, err := filepath.Abs(filePath)
 		if err != nil {
-			return "", fmt.Errorf("goweasy: resolve asset path: %w", err)
+			return "", fmt.Errorf("makereport: resolve asset path: %w", err)
 		}
 		p := filepath.ToSlash(abs)
 		if !strings.HasPrefix(p, "/") {
@@ -439,7 +439,7 @@ func (s *LocalAssetStorage) ResolveURL(_ context.Context, id string, forPDF bool
 
 	data, err := os.ReadFile(filePath)
 	if err != nil {
-		return "", fmt.Errorf("goweasy: read asset file: %w", err)
+		return "", fmt.Errorf("makereport: read asset file: %w", err)
 	}
 	return "data:" + asset.MimeType + ";base64," + base64.StdEncoding.EncodeToString(data), nil
 }
@@ -514,12 +514,12 @@ func (s *LocalAssetStorage) RescanFonts(ctx context.Context) error {
 	s.mu.RUnlock()
 
 	if dir == "" {
-		return errors.New("goweasy: font directory not set, call SetFontDirectory first")
+		return errors.New("makereport: font directory not set, call SetFontDirectory first")
 	}
 
 	files, err := scanFontFiles(dir)
 	if err != nil {
-		return fmt.Errorf("goweasy: scan font directory: %w", err)
+		return fmt.Errorf("makereport: scan font directory: %w", err)
 	}
 
 	for _, id := range prevFontIDs {
@@ -652,12 +652,12 @@ func (s *LocalAssetStorage) RescanImages(ctx context.Context) error {
 	s.mu.RUnlock()
 
 	if dir == "" {
-		return errors.New("goweasy: image directory not set, call SetImageDirectory first")
+		return errors.New("makereport: image directory not set, call SetImageDirectory first")
 	}
 
 	files, err := scanImageFiles(dir)
 	if err != nil {
-		return fmt.Errorf("goweasy: scan image directory: %w", err)
+		return fmt.Errorf("makereport: scan image directory: %w", err)
 	}
 
 	// Clear previous scan's assets.

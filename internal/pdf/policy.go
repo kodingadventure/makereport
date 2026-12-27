@@ -10,7 +10,7 @@ import (
 // FetchPolicy decides which URLs a render may fetch.
 type FetchPolicy struct {
 	AllowedHosts []string `json:"allowedHosts"` // normalized: lowercase; "host", "host:port" or "*.domain"
-	AllowedURLs  []string `json:"allowedURLs"`  // exact URLs goweasy itself emitted in this render (assets, font faces)
+	AllowedURLs  []string `json:"allowedURLs"`  // exact URLs makereport itself emitted in this render (assets, font faces)
 }
 
 // NormalizeHosts lowercases and trims host entries and drops empty ones.

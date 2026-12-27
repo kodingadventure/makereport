@@ -4,18 +4,18 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/kodingadventure/goweasy"
-	"github.com/kodingadventure/goweasy/datasource"
-	"github.com/kodingadventure/goweasy/example/handlers"
+	"github.com/kodingadventure/makereport"
+	"github.com/kodingadventure/makereport/datasource"
+	"github.com/kodingadventure/makereport/example/handlers"
 )
 
-func CompaniesList(store *handlers.Store) goweasy.DataSource {
+func CompaniesList(store *handlers.Store) makereport.DataSource {
 	return datasource.New(func(ctx context.Context, _ map[string]interface{}) ([]handlers.Company, error) {
 		return store.ListCompanies(ctx)
 	})
 }
 
-func CompanyDetail(store *handlers.Store) goweasy.DataSource {
+func CompanyDetail(store *handlers.Store) makereport.DataSource {
 	return datasource.New(func(ctx context.Context, params map[string]interface{}) (handlers.CompanyDetail, error) {
 		id, ok := params["id"]
 		if !ok {

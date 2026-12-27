@@ -7,9 +7,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/kodingadventure/goweasy"
+	"github.com/kodingadventure/makereport"
 
-	"github.com/kodingadventure/goweasy/datasource"
+	"github.com/kodingadventure/makereport/datasource"
 )
 
 type testRow struct {
@@ -164,7 +164,7 @@ func TestNew_Fetch_NilPointerAndMapStayErrors(t *testing.T) {
 		return nil, nil
 	})
 
-	for _, ds := range []goweasy.DataSource{pointer, object} {
+	for _, ds := range []makereport.DataSource{pointer, object} {
 		result, err := ds.Fetch(context.Background(), nil)
 		assert.Nil(t, result)
 		assert.Error(t, err)

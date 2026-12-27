@@ -1,4 +1,4 @@
-package goweasy_test
+package makereport_test
 
 import (
 	"context"
@@ -16,24 +16,24 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
-	"github.com/kodingadventure/goweasy"
-	"github.com/kodingadventure/goweasy/datasource"
-	"github.com/kodingadventure/goweasy/fiberadapter"
+	"github.com/kodingadventure/makereport"
+	"github.com/kodingadventure/makereport/datasource"
+	"github.com/kodingadventure/makereport/fiberadapter"
 )
 
-// Serve goweasy from the standard library. Open http://localhost:3000/designer/.
+// Serve makereport from the standard library. Open http://localhost:3000/designer/.
 func Example_netHTTP() {
-	gw := goweasy.New()
-	gw.SetBasePath("/designer")
+	engine := makereport.New()
+	engine.SetBasePath("/designer")
 
 	mux := http.NewServeMux()
-	mux.Handle("/designer/", gw.Handler())
+	mux.Handle("/designer/", engine.Handler())
 
 	srv := &http.Server{Addr: ":3000", Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	log.Fatal(srv.ListenAndServe())
 }
 
-// Embed goweasy into a Fiber application with one data source. Open
+// Embed makereport into a Fiber application with one data source. Open
 // http://localhost:3000 for the designer UI.
 func Example() {
 	type order struct {
@@ -44,8 +44,8 @@ func Example() {
 	}
 
 	// In-memory storage and Fagus PDF are the defaults.
-	gw := goweasy.New()
-	gw.RegisterDataSource("orders", datasource.New(
+	engine := makereport.New()
+	engine.RegisterDataSource("orders", datasource.New(
 		func(ctx context.Context, params map[string]interface{}) ([]order, error) {
 			return []order{
 				{ID: "ORD-001", Customer: "Jane Smith", Amount: 1500.00, Status: "Completed"},
@@ -55,7 +55,7 @@ func Example() {
 	))
 
 	app := fiber.New()
-	fiberadapter.RegisterRoutes(app, gw)
+	fiberadapter.RegisterRoutes(app, engine)
 
 	log.Fatal(app.Listen(":3000"))
 }
@@ -68,11 +68,11 @@ func Example_customStorage() {
 		log.Fatal(err)
 	}
 
-	gw := goweasy.New()
-	gw.SetStorage(storage)
+	engine := makereport.New()
+	engine.SetStorage(storage)
 
 	app := fiber.New()
-	fiberadapter.RegisterRoutes(app, gw)
+	fiberadapter.RegisterRoutes(app, engine)
 
 	log.Fatal(app.Listen(":3000"))
 }
@@ -89,16 +89,16 @@ func Example_testConnection() {
 		}, nil
 	}
 
-	gw := goweasy.New()
-	gw.RegisterDataSource("products", datasource.New(fetch, datasource.WithTestConnection(check)))
+	engine := makereport.New()
+	engine.RegisterDataSource("products", datasource.New(fetch, datasource.WithTestConnection(check)))
 
 	app := fiber.New()
-	fiberadapter.RegisterRoutes(app, gw)
+	fiberadapter.RegisterRoutes(app, engine)
 
 	log.Fatal(app.Listen(":3000"))
 }
 
-// fileStorage implements goweasy.Storage on top of a directory of JSON files
+// fileStorage implements makereport.Storage on top of a directory of JSON files
 // (one file per template, named <id>.json).
 type fileStorage struct {
 	dir string
@@ -116,7 +116,7 @@ func (s *fileStorage) path(id string) string {
 	return filepath.Join(s.dir, id+".json")
 }
 
-func (s *fileStorage) write(template *goweasy.Template) error {
+func (s *fileStorage) write(template *makereport.Template) error {
 	data, err := json.MarshalIndent(template, "", "  ")
 	if err != nil {
 		return err
@@ -125,12 +125,12 @@ func (s *fileStorage) write(template *goweasy.Template) error {
 }
 
 // readAll loads every template in the directory, skipping unreadable files.
-func (s *fileStorage) readAll() ([]*goweasy.Template, error) {
+func (s *fileStorage) readAll() ([]*makereport.Template, error) {
 	entries, err := os.ReadDir(s.dir)
 	if err != nil {
 		return nil, err
 	}
-	templates := make([]*goweasy.Template, 0, len(entries))
+	templates := make([]*makereport.Template, 0, len(entries))
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".json") {
 			continue
@@ -139,7 +139,7 @@ func (s *fileStorage) readAll() ([]*goweasy.Template, error) {
 		if err != nil {
 			continue
 		}
-		template := &goweasy.Template{}
+		template := &makereport.Template{}
 		if err := json.Unmarshal(data, template); err != nil {
 			continue
 		}
@@ -148,7 +148,7 @@ func (s *fileStorage) readAll() ([]*goweasy.Template, error) {
 	return templates, nil
 }
 
-func (s *fileStorage) Create(ctx context.Context, template *goweasy.Template) error {
+func (s *fileStorage) Create(ctx context.Context, template *makereport.Template) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if _, err := os.Stat(s.path(template.ID)); err == nil {
@@ -157,21 +157,21 @@ func (s *fileStorage) Create(ctx context.Context, template *goweasy.Template) er
 	return s.write(template)
 }
 
-func (s *fileStorage) Get(ctx context.Context, id string) (*goweasy.Template, error) {
+func (s *fileStorage) Get(ctx context.Context, id string) (*makereport.Template, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	data, err := os.ReadFile(s.path(id))
 	if err != nil {
 		return nil, fmt.Errorf("template not found: %s", id)
 	}
-	template := &goweasy.Template{}
+	template := &makereport.Template{}
 	if err := json.Unmarshal(data, template); err != nil {
 		return nil, err
 	}
 	return template, nil
 }
 
-func (s *fileStorage) GetBySlug(ctx context.Context, slug string) (*goweasy.Template, error) {
+func (s *fileStorage) GetBySlug(ctx context.Context, slug string) (*makereport.Template, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	templates, err := s.readAll()
@@ -186,7 +186,7 @@ func (s *fileStorage) GetBySlug(ctx context.Context, slug string) (*goweasy.Temp
 	return nil, fmt.Errorf("template not found with slug: %s", slug)
 }
 
-func (s *fileStorage) Update(ctx context.Context, template *goweasy.Template) error {
+func (s *fileStorage) Update(ctx context.Context, template *makereport.Template) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if _, err := os.Stat(s.path(template.ID)); err != nil {
@@ -199,12 +199,12 @@ func (s *fileStorage) Delete(ctx context.Context, id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := os.Remove(s.path(id)); err != nil {
-		return fmt.Errorf("template %s: %w", id, goweasy.ErrNotFound)
+		return fmt.Errorf("template %s: %w", id, makereport.ErrNotFound)
 	}
 	return nil
 }
 
-func (s *fileStorage) List(ctx context.Context, skip, limit int) ([]*goweasy.Template, error) {
+func (s *fileStorage) List(ctx context.Context, skip, limit int) ([]*makereport.Template, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	templates, err := s.readAll()
@@ -218,7 +218,7 @@ func (s *fileStorage) List(ctx context.Context, skip, limit int) ([]*goweasy.Tem
 	})
 
 	if skip >= len(templates) {
-		return []*goweasy.Template{}, nil
+		return []*makereport.Template{}, nil
 	}
 	end := skip + limit
 	if limit <= 0 || end > len(templates) {
@@ -227,33 +227,33 @@ func (s *fileStorage) List(ctx context.Context, skip, limit int) ([]*goweasy.Tem
 	return templates[skip:end], nil
 }
 
-// Point goweasy at a specific PDF engine and tell the user what is wrong with
+// Point makereport at a specific PDF engine and tell the user what is wrong with
 // it. The set of codes may grow, so keep a default branch.
-func ExampleGoweasy_SetPDFEngine() {
-	gw := goweasy.New()
+func ExampleEngine_SetPDFEngine() {
+	engine := makereport.New()
 
 	// The fagus program.
 	const path = "/opt/fagus/fagus"
-	_, err := goweasy.CheckPDFEngine(context.Background(), path)
+	_, err := makereport.CheckPDFEngine(context.Background(), path)
 	if err != nil {
 		log.Printf("PDF engine unusable: %v", err)
 		return
 	}
-	gw.SetPDFEngine(path)
+	engine.SetPDFEngine(path)
 }
 
 // Check a path before saving it, and turn the reason into a message.
 func ExampleCheckPDFEngine() {
-	info, err := goweasy.CheckPDFEngine(context.Background(), "/opt/fagus/fagus")
+	info, err := makereport.CheckPDFEngine(context.Background(), "/opt/fagus/fagus")
 
-	var engineErr *goweasy.PDFEngineError
+	var engineErr *makereport.PDFEngineError
 	if errors.As(err, &engineErr) {
 		switch engineErr.Code {
-		case goweasy.PDFEngineNotFound:
+		case makereport.PDFEngineNotFound:
 			fmt.Println("No program at that path.")
-		case goweasy.PDFEngineUnrecognized:
+		case makereport.PDFEngineUnrecognized:
 			fmt.Println("That program is not Fagus.")
-		case goweasy.PDFEngineTooOld:
+		case makereport.PDFEngineTooOld:
 			fmt.Printf("Fagus %s is too old.\n", engineErr.Version)
 		default:
 			fmt.Println("That path cannot render PDFs.")
@@ -265,10 +265,10 @@ func ExampleCheckPDFEngine() {
 
 // Offer the engines found on this machine, and save the first ready one.
 func ExampleFindPDFEngines() {
-	gw := goweasy.New()
-	for _, info := range goweasy.FindPDFEngines(context.Background()) {
+	engine := makereport.New()
+	for _, info := range makereport.FindPDFEngines(context.Background()) {
 		if info.Ready() {
-			gw.SetPDFEngine(info.Path)
+			engine.SetPDFEngine(info.Path)
 			return
 		}
 	}

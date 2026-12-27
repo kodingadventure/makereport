@@ -1,11 +1,11 @@
-package goweasy
+package makereport
 
 import (
 	"context"
 	"fmt"
 	"sync"
 
-	"github.com/kodingadventure/goweasy/internal/pdf"
+	"github.com/kodingadventure/makereport/internal/pdf"
 )
 
 // Storage persists report templates. Implement it to plug in your database.

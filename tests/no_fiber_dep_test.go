@@ -7,10 +7,10 @@ import (
 )
 
 // TestRootPackageHasNoFiberDependency guards the net/http-only promise: the
-// goweasy root package must not pull in Fiber or fasthttp. Fiber support
+// makereport root package must not pull in Fiber or fasthttp. Fiber support
 // lives in the fiberadapter package.
 func TestRootPackageHasNoFiberDependency(t *testing.T) {
-	out, err := exec.Command("go", "list", "-deps", "github.com/kodingadventure/goweasy").CombinedOutput()
+	out, err := exec.Command("go", "list", "-deps", "github.com/kodingadventure/makereport").CombinedOutput()
 	if err != nil {
 		t.Fatalf("go list -deps: %v\n%s", err, out)
 	}

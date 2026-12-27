@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"bytes"

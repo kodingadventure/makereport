@@ -147,7 +147,7 @@ func TestProbe_CancelledContext(t *testing.T) {
 
 func TestProbe_EmptyPathUsesEnv(t *testing.T) {
 	path := fakeEngine(t, `echo "fagus 1.5.1"`)
-	t.Setenv("GOWEASY_PDF_ENGINE", path)
+	t.Setenv("MAKEREPORT_PDF_ENGINE", path)
 
 	assert.Equal(t, path, DefaultEnginePath())
 	info := Probe(context.Background(), "")
@@ -158,7 +158,7 @@ func TestProbe_EmptyPathUsesEnv(t *testing.T) {
 }
 
 func TestDefaultEnginePath_FallsBackToFagus(t *testing.T) {
-	t.Setenv("GOWEASY_PDF_ENGINE", "")
+	t.Setenv("MAKEREPORT_PDF_ENGINE", "")
 
 	assert.Equal(t, "fagus", DefaultEnginePath())
 }
@@ -198,14 +198,14 @@ touch "`+marker+`"`)
 
 func TestGenerate_DefaultPathReadFromEnvEachRender(t *testing.T) {
 	g := NewGenerator()
-	t.Setenv("GOWEASY_PDF_ENGINE", filepath.Join(t.TempDir(), "missing"))
+	t.Setenv("MAKEREPORT_PDF_ENGINE", filepath.Join(t.TempDir(), "missing"))
 	_, err := g.Generate(context.Background(), []byte("<p>x</p>"))
 	var ee *EngineError
 	require.ErrorAs(t, err, &ee)
 	assert.Equal(t, CodeNotFound, ee.Code)
 
 	path := fakeEngine(t, fakeFagusScript("1.5.1", "echo", filepath.Join(t.TempDir(), "pid")))
-	t.Setenv("GOWEASY_PDF_ENGINE", path)
+	t.Setenv("MAKEREPORT_PDF_ENGINE", path)
 	out, err := g.Generate(context.Background(), []byte("<p>x</p>"))
 
 	require.NoError(t, err)

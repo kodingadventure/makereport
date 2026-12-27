@@ -3,7 +3,7 @@ package db_test
 import (
 	"testing"
 
-	"github.com/kodingadventure/goweasy/example/db"
+	"github.com/kodingadventure/makereport/example/db"
 )
 
 func TestDataDir(t *testing.T) {

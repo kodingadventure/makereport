@@ -47,7 +47,7 @@ test("designer: edit, preview, blocked URL warning, PDF", async ({ page }) => {
 
   await test.step("download a real PDF despite the blocked URL", async () => {
     if (!pdfEngineAvailable()) {
-      expect(process.env.GOWEASY_REQUIRE_PDF_ENGINE, "PDF engine is required but missing").not.toBe("1");
+      expect(process.env.MAKEREPORT_REQUIRE_PDF_ENGINE, "PDF engine is required but missing").not.toBe("1");
       test.info().annotations.push({ type: "skip-step", description: "PDF engine not available; PDF step skipped" });
       return;
     }

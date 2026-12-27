@@ -26,7 +26,7 @@ const (
 	fagusStopTimeout = 5 * time.Second
 )
 
-// fagusHeader holds the fields goweasy reads from the frames of a worker.
+// fagusHeader holds the fields makereport reads from the frames of a worker.
 type fagusHeader struct {
 	Protocol int    `json:"protocol"`
 	Message  string `json:"message"`
@@ -82,7 +82,7 @@ func talkToFagus(stdin io.Writer, stdout io.Reader, doc []byte) ([]byte, error) 
 		return nil, fmt.Errorf("fagus did not start: %w", err)
 	}
 	if kind != fagusHello || header.Protocol != fagusProtocol {
-		return nil, fmt.Errorf("fagus speaks worker protocol %d, goweasy needs %d", header.Protocol, fagusProtocol)
+		return nil, fmt.Errorf("fagus speaks worker protocol %d, makereport needs %d", header.Protocol, fagusProtocol)
 	}
 
 	request := map[string]any{"id": fagusRequestID, "html": 0, "tagged": false, "blobs": []int{len(doc)}}

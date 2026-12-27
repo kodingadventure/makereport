@@ -58,7 +58,7 @@ tasks:
       runInCI: false
 
   sync-designer-types:
-    command: "go run github.com/kodingadventure/goweasy/cmd/goweasy-sync embed-types --out frontend/src/embed"
+    command: "go run github.com/kodingadventure/makereport/cmd/makereport-sync embed-types --out frontend/src/embed"
     options:
       cache: false
       runInCI: false

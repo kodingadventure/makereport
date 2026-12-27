@@ -1,9 +1,9 @@
-package goweasy
+package makereport
 
 import (
 	"context"
 
-	"github.com/kodingadventure/goweasy/internal/pdf"
+	"github.com/kodingadventure/makereport/internal/pdf"
 )
 
 // PDFEngineKind tells how a PDF engine path is run. The list of kinds may
@@ -41,11 +41,11 @@ type PDFEngineError = pdf.EngineError
 type PDFEngineInfo = pdf.EngineInfo
 
 // PDFFetchLimits bounds the fetching of images, stylesheets and fonts for a
-// PDF. Zero fields select the defaults. See Goweasy.SetPDFFetchLimits.
+// PDF. Zero fields select the defaults. See Engine.SetPDFFetchLimits.
 type PDFFetchLimits = pdf.FetchLimits
 
 // CheckPDFEngine probes the PDF engine at path, which a host may not have
-// saved yet. An empty path means the built-in engine: the GOWEASY_PDF_ENGINE
+// saved yet. An empty path means the built-in engine: the MAKEREPORT_PDF_ENGINE
 // environment variable, then fagus on PATH. The error is non-nil exactly when
 // info.Problem is non-nil, and is always a *PDFEngineError.
 func CheckPDFEngine(ctx context.Context, path string) (PDFEngineInfo, error) {

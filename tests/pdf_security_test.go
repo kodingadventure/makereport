@@ -19,7 +19,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/kodingadventure/goweasy"
+	"github.com/kodingadventure/makereport"
 )
 
 // onePixelPNG returns a valid 1x1 PNG.
@@ -56,24 +56,24 @@ func serverHost(t *testing.T, srv *httptest.Server) string {
 	return u.Host
 }
 
-func renderPDFRaw(t *testing.T, gw *goweasy.Goweasy, html, css string) []byte {
+func renderPDFRaw(t *testing.T, engine *makereport.Engine, html, css string) []byte {
 	t.Helper()
-	pdfBytes, err := gw.RenderPDF(context.Background(), &goweasy.ReportConfig{RawHTML: html, RawCSS: css}, nil)
+	pdfBytes, err := engine.RenderPDF(context.Background(), &makereport.ReportConfig{RawHTML: html, RawCSS: css}, nil)
 	require.NoError(t, err)
 	require.True(t, bytes.HasPrefix(pdfBytes, []byte("%PDF")))
 	return pdfBytes
 }
 
 // skipWithoutPDFEngine skips a PDF test when there is no PDF engine. CI sets
-// GOWEASY_REQUIRE_PDF_ENGINE=1 so a broken install fails instead of silently
+// MAKEREPORT_REQUIRE_PDF_ENGINE=1 so a broken install fails instead of silently
 // skipping every PDF test.
 func skipWithoutPDFEngine(t *testing.T) {
 	t.Helper()
 	if pdfEngineAvailable() {
 		return
 	}
-	if os.Getenv("GOWEASY_REQUIRE_PDF_ENGINE") == "1" {
-		t.Fatal("no PDF engine available, but GOWEASY_REQUIRE_PDF_ENGINE=1")
+	if os.Getenv("MAKEREPORT_REQUIRE_PDF_ENGINE") == "1" {
+		t.Fatal("no PDF engine available, but MAKEREPORT_REQUIRE_PDF_ENGINE=1")
 	}
 	t.Skip("no PDF engine available")
 }
@@ -83,8 +83,8 @@ func TestPDFSecurity_FileAttachmentNotEmbedded(t *testing.T) {
 	secret := filepath.Join(t.TempDir(), "secret.txt")
 	require.NoError(t, os.WriteFile(secret, []byte("TOP-SECRET-CONTENT"), 0o600))
 
-	gw := goweasy.New()
-	pdfBytes := renderPDFRaw(t, gw, `<link rel="attachment" href="file://`+secret+`"><p>x</p>`, "")
+	engine := makereport.New()
+	pdfBytes := renderPDFRaw(t, engine, `<link rel="attachment" href="file://`+secret+`"><p>x</p>`, "")
 
 	assert.False(t, bytes.Contains(pdfBytes, []byte("/EmbeddedFile")), "PDF must not embed the attachment")
 }
@@ -93,8 +93,8 @@ func TestPDFSecurity_ImageBlockedWithoutAllowlist(t *testing.T) {
 	skipWithoutPDFEngine(t)
 	srv, hits := hitServer(t)
 
-	gw := goweasy.New()
-	renderPDFRaw(t, gw, `<img src="`+srv.URL+`/a.png">`, "")
+	engine := makereport.New()
+	renderPDFRaw(t, engine, `<img src="`+srv.URL+`/a.png">`, "")
 
 	assert.Equal(t, int32(0), hits.Load())
 }
@@ -112,8 +112,8 @@ func TestPDFSecurity_StylesheetBlockedWithoutAllowlist(t *testing.T) {
 	for name, tpl := range cases {
 		t.Run(name, func(t *testing.T) {
 			srv, hits := hitServer(t)
-			gw := goweasy.New()
-			renderPDFRaw(t, gw, strings.ReplaceAll(tpl, "%s", srv.URL), "")
+			engine := makereport.New()
+			renderPDFRaw(t, engine, strings.ReplaceAll(tpl, "%s", srv.URL), "")
 
 			assert.Equal(t, int32(0), hits.Load())
 		})
@@ -124,8 +124,8 @@ func TestPDFSecurity_HTTPAttachmentBlockedWithoutAllowlist(t *testing.T) {
 	skipWithoutPDFEngine(t)
 	srv, hits := hitServer(t)
 
-	gw := goweasy.New()
-	renderPDFRaw(t, gw, `<link rel="attachment" href="`+srv.URL+`/leak"><p>x</p>`, "")
+	engine := makereport.New()
+	renderPDFRaw(t, engine, `<link rel="attachment" href="`+srv.URL+`/leak"><p>x</p>`, "")
 
 	assert.Equal(t, int32(0), hits.Load())
 }
@@ -134,9 +134,9 @@ func TestPDFSecurity_AllowedHostIsFetched(t *testing.T) {
 	skipWithoutPDFEngine(t)
 	srv, hits := hitServer(t)
 
-	gw := goweasy.New()
-	require.NoError(t, gw.SetAllowedHosts(serverHost(t, srv)))
-	renderPDFRaw(t, gw, `<img src="`+srv.URL+`/a.png">`, "")
+	engine := makereport.New()
+	require.NoError(t, engine.SetAllowedHosts(serverHost(t, srv)))
+	renderPDFRaw(t, engine, `<img src="`+srv.URL+`/a.png">`, "")
 
 	assert.Equal(t, int32(1), hits.Load())
 }
@@ -151,9 +151,9 @@ func TestPDFSecurity_RedirectToDisallowedHostNotFollowed(t *testing.T) {
 	}))
 	t.Cleanup(srvA.Close)
 
-	gw := goweasy.New()
-	require.NoError(t, gw.SetAllowedHosts(serverHost(t, srvA)))
-	renderPDFRaw(t, gw, `<img src="`+srvA.URL+`/r.png">`, "")
+	engine := makereport.New()
+	require.NoError(t, engine.SetAllowedHosts(serverHost(t, srvA)))
+	renderPDFRaw(t, engine, `<img src="`+srvA.URL+`/r.png">`, "")
 
 	assert.Equal(t, int32(1), hitsA.Load(), "allowed host should be contacted")
 	assert.Equal(t, int32(0), hitsB.Load(), "redirect target must not be fetched")
@@ -162,11 +162,11 @@ func TestPDFSecurity_RedirectToDisallowedHostNotFollowed(t *testing.T) {
 // imageObject matches an image in a PDF; engines differ in the space.
 var imageObject = regexp.MustCompile(`/Subtype ?/Image`)
 
-func newStorageWithImage(t *testing.T, gw *goweasy.Goweasy, dir string) string {
+func newStorageWithImage(t *testing.T, engine *makereport.Engine, dir string) string {
 	t.Helper()
-	storage, err := goweasy.NewLocalAssetStorage(dir)
+	storage, err := makereport.NewLocalAssetStorage(dir)
 	require.NoError(t, err)
-	gw.SetAssetStorage(storage)
+	engine.SetAssetStorage(storage)
 	_, err = storage.Create(context.Background(), "logo", "logo.png", "image/png", bytes.NewReader(onePixelPNG(t)))
 	require.NoError(t, err)
 	return "logo"
@@ -174,10 +174,10 @@ func newStorageWithImage(t *testing.T, gw *goweasy.Goweasy, dir string) string {
 
 func TestPDFSecurity_OwnAssetRendersInPDF(t *testing.T) {
 	skipWithoutPDFEngine(t)
-	gw := goweasy.New()
-	id := newStorageWithImage(t, gw, t.TempDir())
+	engine := makereport.New()
+	id := newStorageWithImage(t, engine, t.TempDir())
 
-	pdfBytes := renderPDFRaw(t, gw, `<img src="{{asset "`+id+`"}}">`, "")
+	pdfBytes := renderPDFRaw(t, engine, `<img src="{{asset "`+id+`"}}">`, "")
 
 	assert.Regexp(t, imageObject, string(pdfBytes), "PDF must contain the asset image")
 }
@@ -185,10 +185,10 @@ func TestPDFSecurity_OwnAssetRendersInPDF(t *testing.T) {
 func TestPDFSecurity_OwnAssetWithRelativeBaseDir(t *testing.T) {
 	skipWithoutPDFEngine(t)
 	t.Chdir(t.TempDir())
-	gw := goweasy.New()
-	id := newStorageWithImage(t, gw, "assets")
+	engine := makereport.New()
+	id := newStorageWithImage(t, engine, "assets")
 
-	pdfBytes := renderPDFRaw(t, gw, `<img src="{{asset "`+id+`"}}">`, "")
+	pdfBytes := renderPDFRaw(t, engine, `<img src="{{asset "`+id+`"}}">`, "")
 
 	assert.Regexp(t, imageObject, string(pdfBytes), "PDF must contain the asset image")
 }
@@ -206,7 +206,7 @@ func TestPDFSecurity_SrcsetImageUsesSrc(t *testing.T) {
 	}
 	for name, html := range cases {
 		t.Run(name, func(t *testing.T) {
-			pdfBytes := renderPDFRaw(t, goweasy.New(), html, "")
+			pdfBytes := renderPDFRaw(t, makereport.New(), html, "")
 
 			assert.Regexp(t, imageObject, string(pdfBytes), "PDF must contain the src image")
 		})

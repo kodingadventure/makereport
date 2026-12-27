@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"context"
@@ -20,14 +20,14 @@ import (
 // them in general. A path that resolves to an existing key holding an
 // empty/null/falsy value is not reported — only genuinely missing keys are,
 // so legitimately-empty optional fields don't produce noise.
-func (gw *Goweasy) FindUnresolvedFields(_ context.Context, config *ReportConfig, data interface{}) ([]string, error) {
+func (e *Engine) FindUnresolvedFields(_ context.Context, config *ReportConfig, data interface{}) ([]string, error) {
 	if config == nil {
 		return nil, nil
 	}
 
 	normalized, err := normalizeData(data)
 	if err != nil {
-		return nil, fmt.Errorf("goweasy: normalize data: %w", err)
+		return nil, fmt.Errorf("makereport: normalize data: %w", err)
 	}
 	tplCtx := wrapTemplateContext(normalized)
 

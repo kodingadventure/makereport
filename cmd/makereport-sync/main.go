@@ -1,9 +1,9 @@
-// Command goweasy-sync distributes goweasy's <GoWeasyDesigner/> React embed
+// Command makereport-sync distributes makereport's <GoWeasyDesigner/> React embed
 // contract (frontend/embed/*) into a consumer app's own source tree, so
 // consumers don't have to hand copy-paste it. Run it with `go run`, pinned
-// to the goweasy version already required in the consumer's go.mod/go.sum:
+// to the makereport version already required in the consumer's go.mod/go.sum:
 //
-//	go run github.com/kodingadventure/goweasy/cmd/goweasy-sync embed-types --out frontend/src/embed
+//	go run github.com/kodingadventure/makereport/cmd/makereport-sync embed-types --out frontend/src/embed
 package main
 
 import (
@@ -27,19 +27,19 @@ func main() {
 	case "-h", "--help", "help":
 		printUsage(os.Stdout)
 	default:
-		fmt.Fprintf(os.Stderr, "goweasy-sync: unknown command %q\n\n", os.Args[1])
+		fmt.Fprintf(os.Stderr, "makereport-sync: unknown command %q\n\n", os.Args[1])
 		printUsage(os.Stderr)
 		os.Exit(2)
 	}
 }
 
 func printUsage(w io.Writer) {
-	_, _ = fmt.Fprint(w, `goweasy-sync distributes goweasy's <GoWeasyDesigner/> React embed
+	_, _ = fmt.Fprint(w, `makereport-sync distributes makereport's <GoWeasyDesigner/> React embed
 contract into a consumer app's source tree.
 
 Usage:
 
-  goweasy-sync embed-types --out <dir> [--check]
+  makereport-sync embed-types --out <dir> [--check]
 
 Flags:
 
@@ -47,6 +47,6 @@ Flags:
            goweasy-designer-elements.d.ts (required).
   --check  Don't write anything; exit non-zero if the destination files are
            missing or differ from the embedded source. Intended for CI
-           drift checks after bumping the goweasy version.
+           drift checks after bumping the makereport version.
 `)
 }

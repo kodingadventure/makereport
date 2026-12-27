@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"sort"
 
-	designerembed "github.com/kodingadventure/goweasy/frontend/embed"
+	designerembed "github.com/kodingadventure/makereport/frontend/embed"
 )
 
 // contractFiles maps each embed-contract filename to its embedded content.

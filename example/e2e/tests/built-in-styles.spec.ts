@@ -7,7 +7,7 @@ const TABLE_BORDER = "border: 1pt solid #333";
 const RUNNING_HEADER = "position: running(page-header)";
 // Built-in `th` rule. Computed style cannot tell it apart: the browser's own th is already bold and centred.
 const BUILT_IN_TH = /th\s*\{\s*font-weight: bold;\s*text-align: center;/;
-const SHOTS_DIR = process.env.GOWEASY_CHECKPOINT_SHOTS; // opt-in: visual evidence outside the repo
+const SHOTS_DIR = process.env.MAKEREPORT_CHECKPOINT_SHOTS; // opt-in: visual evidence outside the repo
 
 test("built-in styles off: table, page number, save, reopen and PDF", async ({ page }) => {
   const preview = page.frameLocator('iframe[title="Report preview"]');
@@ -99,7 +99,7 @@ test("built-in styles off: table, page number, save, reopen and PDF", async ({ p
 
   await test.step("3. PDF while off", async () => {
     if (!pdfEngineAvailable()) {
-      expect(process.env.GOWEASY_REQUIRE_PDF_ENGINE, "PDF engine is required but missing").not.toBe("1");
+      expect(process.env.MAKEREPORT_REQUIRE_PDF_ENGINE, "PDF engine is required but missing").not.toBe("1");
       test.info().annotations.push({ type: "skip-step", description: "PDF engine not available; PDF step skipped" });
       return;
     }

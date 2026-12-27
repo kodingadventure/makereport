@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/kodingadventure/goweasy/example/db"
+	"github.com/kodingadventure/makereport/example/db"
 )
 
 // Open creates a temporary SQLite database for testing.
