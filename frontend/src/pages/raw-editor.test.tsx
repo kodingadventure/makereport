@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ApiContext } from "../api/api-context";
 import type { MakeReportAPI } from "../api/client";
+import App from "../app";
 import { emptyConfig, type Template } from "../types";
 import RawEditor from "./raw-editor";
 
@@ -94,6 +95,35 @@ describe("RawEditor Back guard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(onBack).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(DISCARD_TITLE)).not.toBeInTheDocument();
+  });
+});
+
+describe("New Report while the editor is open", () => {
+  it("asks before discarding unsaved changes", async () => {
+    const fakeApi = {
+      getTemplate: vi.fn().mockResolvedValue(TEMPLATE),
+      listDataSources: vi.fn().mockResolvedValue([]),
+      listAssets: vi.fn().mockResolvedValue({ data: [], skip: 0, limit: 100 }),
+      listFonts: vi.fn().mockResolvedValue([]),
+    } as unknown as MakeReportAPI;
+    render(
+      <MantineProvider>
+        <ApiContext.Provider value={fakeApi}>
+          <App templateId="t1" />
+        </ApiContext.Provider>
+      </MantineProvider>,
+    );
+    fireEvent.change(await loaded(), { target: { value: "Invoice 2" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "New Report" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Keep Editing" }));
+    expect(screen.getByDisplayValue("Invoice 2")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(DISCARD_TITLE)).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: "New Report" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Discard Changes" }));
+    expect(await screen.findByRole("button", { name: /^Create/ })).toBeInTheDocument();
+    expect(screen.queryByDisplayValue("Invoice 2")).not.toBeInTheDocument();
   });
 });
 

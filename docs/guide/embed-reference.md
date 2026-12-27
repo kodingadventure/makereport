@@ -56,9 +56,10 @@ The editor header shows the state next to Save: `Unsaved changes`, or `Saved` on
 - Back asks for confirmation when the editor is unsaved. The modal is titled "Discard unsaved changes?" and offers `Discard Changes` and `Keep Editing`.
 - A `templateId` that the host changes does not ask. The host chose to switch.
 - A host with its own dialog passes `backButton={{ onClick }}` and tracks `onDirtyChange`. A host `onClick` replaces the built-in Back, so the discard modal does not appear.
-- The New Report wizard is not guarded.
+- The built-in New Report button asks the same question. A host `newReportButton={{ onClick }}` replaces it, so the modal does not appear.
+- What you type in the New Report wizard is not guarded.
 
-To keep the browser tab from closing on unsaved work, store the value in a ref and listen for `beforeunload`:
+The designer page that makereport serves itself also asks before the browser tab closes or reloads. In your own page, store the value in a ref and listen for `beforeunload`:
 
 ```tsx
 const dirty = useRef(false);

@@ -24,6 +24,7 @@ export default function PageSettings({ page, onChange }: PageSettingsProps) {
           )}
           value={page.size || "A4"}
           onChange={(v) => set({ size: v || "A4" })}
+          allowDeselect={false}
         />
 
         {page.size === "Custom" && (
@@ -51,6 +52,7 @@ export default function PageSettings({ page, onChange }: PageSettingsProps) {
           ]}
           value={page.orientation || "portrait"}
           onChange={(v) => set({ orientation: v || "portrait" })}
+          allowDeselect={false}
         />
 
         <MarginInput value={page.margin || ""} onChange={(margin) => set({ margin })} />

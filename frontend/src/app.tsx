@@ -8,7 +8,7 @@ import {
   type TextProps,
 } from "@mantine/core";
 import { IconFileText, IconPlus } from "@tabler/icons-react";
-import { CSSProperties, MouseEventHandler, ReactNode, useMemo, useState } from "react";
+import { CSSProperties, MouseEventHandler, ReactNode, useMemo, useRef, useState } from "react";
 import "./app.css";
 import CreateReportWizard from "./components/create-report-wizard";
 import { useLabels } from "./i18n/labels";
@@ -16,6 +16,7 @@ import { useHostEvents } from "./host/host-events";
 import { PartsContext, usePart, type Part } from "./host/parts";
 import DesignerPage from "./pages/raw-editor";
 import ReportList from "./pages/report-list";
+import type { LeaveGuard } from "./pages/use-discard-guard";
 import { Template } from "./types";
 
 type Page = "list" | "editor" | "create";
@@ -94,9 +95,16 @@ function AppContent({
   const [currentPage, setCurrentPage] = useState<Page>(templateId ? "editor" : "list");
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(templateId);
 
+  // Set by the editor while it is open.
+  const leaveGuard = useRef<LeaveGuard | null>(null);
+
   const handleCreateNew = () => {
-    setSelectedTemplateId(null);
-    setCurrentPage("create");
+    const openWizard = () => {
+      setSelectedTemplateId(null);
+      setCurrentPage("create");
+    };
+    if (leaveGuard.current) leaveGuard.current(openWizard);
+    else openWizard();
   };
 
   const handleOpenTemplate = (template: Template) => {
@@ -138,6 +146,7 @@ function AppContent({
             saveButton={saveButton}
             defaultPanelsCollapsed={defaultPanelsCollapsed}
             onSaved={onSave}
+            leaveGuardRef={leaveGuard}
           />
         )}
         {currentPage === "create" && (
