@@ -7,10 +7,9 @@ import glimmerPlugin from "prettier/plugins/glimmer";
 import htmlPlugin from "prettier/plugins/html";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { useAssets } from "../hooks/use-assets";
 import { usePart } from "../host/parts";
 import { useLabels } from "../i18n/labels";
-import type { SchemaNode } from "../types";
+import type { Asset, SchemaNode } from "../types";
 import { codeEditorTheme } from "./code-editor-theme";
 import { handlebarsCompletions } from "./handlebars-completions";
 
@@ -19,17 +18,18 @@ interface HandlebarsHtmlEditorProps {
   value: string;
   onChange: (_value: string) => void;
   schemaMap?: Record<string, SchemaNode>;
+  assets: Asset[];
   placeholder?: string;
   minHeight?: string;
   headerExtra?: ReactNode;
 }
 
 // A genuinely controlled `value` — @uiw/react-codemirror treats a missing
-// `value` as an empty string internally and re-asserts that emptiness every
-// time it (re)creates its EditorView (initial mount, Mantine Tabs' Activity-
-// driven remount on tab switch, etc). There is no supported "uncontrolled"
-// mode for this library: `value` is the only way content survives a
-// view recreation. The library's own typing-latch (~200ms) defers external
+// `value` as an empty string internally and re-asserts that emptiness whenever
+// it creates its EditorView. There is no supported "uncontrolled" mode for
+// this library. The editor tabs stay mounted while hidden (see
+// report-editor-shell.tsx), so the view and its undo history live as long as
+// the editor. The library's own typing-latch (~200ms) defers external
 // updates while the user is actively typing, so this doesn't fight normal
 // keystrokes or clobber in-progress snippet tab-stops.
 export default function HandlebarsHtmlEditor({
@@ -37,6 +37,7 @@ export default function HandlebarsHtmlEditor({
   value,
   onChange,
   schemaMap,
+  assets,
   placeholder,
   minHeight = "320px",
   headerExtra,
@@ -57,14 +58,6 @@ export default function HandlebarsHtmlEditor({
   // colorScheme — it defaults to a light editor chrome (white background,
   // dark text) regardless of the host app's scheme, unless told otherwise.
   const colorScheme = useComputedColorScheme("light", { getInitialValueInEffect: false });
-
-  // Own fetch rather than a prop — this editor backs both the RawHTML tab
-  // and the Header/Footer tab, so pulling assets here covers {{asset "..."}}
-  // completion in both without threading a prop through each parent.
-  const { assets, listAssets } = useAssets();
-  useEffect(() => {
-    listAssets(0, 100).catch(() => {});
-  }, [listAssets]);
 
   // Memoize extensions so CodeMirror's React.memo check passes.
   // Without this, a new array/extension instance on every render causes a full

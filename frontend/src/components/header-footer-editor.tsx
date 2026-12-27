@@ -1,6 +1,6 @@
 import { Card, Stack, Switch, Text } from "@mantine/core";
 import { useLabels } from "../i18n/labels";
-import type { SchemaNode } from "../types";
+import type { Asset, SchemaNode } from "../types";
 import HandlebarsHtmlEditor from "./handlebars-html-editor";
 import MarginInput from "./margin-input";
 import {
@@ -25,6 +25,7 @@ interface HeaderFooterEditorProps {
   // doc comment for why the two are tied together.
   pageMargin?: string;
   schemaMap?: Record<string, SchemaNode>;
+  assets: Asset[];
 }
 
 const headerPlaceholder = `<div>{{title}}</div>`;
@@ -108,6 +109,7 @@ export default function HeaderFooterEditor({
   onFooterMarginChange,
   pageMargin,
   schemaMap,
+  assets,
 }: HeaderFooterEditorProps) {
   const { t } = useLabels();
   const normalizedPageMargin = serializeMargin(
@@ -122,6 +124,7 @@ export default function HeaderFooterEditor({
           value={headerHtml}
           onChange={onHeaderHtmlChange}
           schemaMap={schemaMap}
+          assets={assets}
           placeholder={headerPlaceholder}
           minHeight="160px"
         />
@@ -137,6 +140,7 @@ export default function HeaderFooterEditor({
           value={footerHtml}
           onChange={onFooterHtmlChange}
           schemaMap={schemaMap}
+          assets={assets}
           placeholder={footerPlaceholder}
           minHeight="160px"
         />

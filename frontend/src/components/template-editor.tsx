@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useFonts } from "../hooks/use-fonts";
 import { usePart } from "../host/parts";
 import { useLabels } from "../i18n/labels";
-import type { SchemaNode } from "../types";
+import type { Asset, SchemaNode } from "../types";
 import { codeEditorTheme } from "./code-editor-theme";
 import CssEditorHelpModal from "./css-editor-help-modal";
 import { fontFamilyCompletions } from "./css-font-completions";
@@ -23,6 +23,9 @@ interface TemplateEditorProps {
   cssStyles: string;
   onCssStylesChange: (_value: string) => void;
   schemaMap?: Record<string, SchemaNode>;
+  assets: Asset[];
+  // Whether this editor's tab is the one shown.
+  active: boolean;
 }
 
 const htmlPlaceholder = `<table>
@@ -37,12 +40,29 @@ const htmlPlaceholder = `<table>
 const cssPlaceholder = `table { border-collapse: collapse; }
 td { border: 1px solid #ddd; padding: 8px; }`;
 
+// Module-level so CodeMirror sees the same object on every render.
+const cssBasicSetup = {
+  lineNumbers: true,
+  foldGutter: false,
+  bracketMatching: true,
+  closeBrackets: true,
+  indentOnInput: true,
+  highlightActiveLine: true,
+  // @uiw/react-codemirror's implicit basicSetup bundle otherwise adds its own
+  // unconfigured autocompletion() alongside the explicit one in cssExtensions;
+  // two competing instances is still wrong even though neither uses `override`
+  // anymore.
+  autocompletion: false,
+};
+
 export default function TemplateEditor({
   htmlContent,
   onHtmlContentChange,
   cssStyles,
   onCssStylesChange,
   schemaMap,
+  assets,
+  active,
 }: TemplateEditorProps) {
   const { t } = useLabels();
   // Ref-based callback so onChange prop is a stable reference (empty deps).
@@ -77,9 +97,10 @@ export default function TemplateEditor({
 
   const { fonts, listFonts } = useFonts();
 
+  // Reloaded on every visit: the Fonts tab can rescan while this one is hidden.
   useEffect(() => {
-    listFonts().catch(() => {});
-  }, [listFonts]);
+    if (active) listFonts().catch(() => {});
+  }, [active, listFonts]);
 
   const cssExtensions = useMemo(
     () => [
@@ -98,23 +119,6 @@ export default function TemplateEditor({
   const [helpOpened, { open: openHelp, close: closeHelp }] = useDisclosure(false);
   const [cssHelpOpened, { open: openCssHelp, close: closeCssHelp }] = useDisclosure(false);
 
-  const cssBasicSetup = useMemo(
-    () => ({
-      lineNumbers: true,
-      foldGutter: false,
-      bracketMatching: true,
-      closeBrackets: true,
-      indentOnInput: true,
-      highlightActiveLine: true,
-      // @uiw/react-codemirror's implicit basicSetup bundle otherwise adds
-      // its own unconfigured autocompletion() alongside the explicit one in
-      // cssExtensions below; two competing instances is still wrong even
-      // though neither uses `override` anymore.
-      autocompletion: false,
-    }),
-    [],
-  );
-
   return (
     <Card withBorder p="md">
       <Stack gap="md">
@@ -123,6 +127,7 @@ export default function TemplateEditor({
           value={htmlContent}
           onChange={onHtmlContentChange}
           schemaMap={schemaMap}
+          assets={assets}
           placeholder={htmlPlaceholder}
           minHeight="320px"
           headerExtra={

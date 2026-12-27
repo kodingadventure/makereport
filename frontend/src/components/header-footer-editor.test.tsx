@@ -16,6 +16,7 @@ describe("HeaderFooterEditor footer example", () => {
           onFooterHtmlChange={noop}
           onHeaderMarginChange={noop}
           onFooterMarginChange={noop}
+          assets={[]}
         />
       </MantineProvider>,
     );

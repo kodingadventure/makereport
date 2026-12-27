@@ -60,14 +60,14 @@ test("guide screenshots: designer walkthrough", async ({ page }) => {
   await test.step("assets-panel", async () => {
     await tab("Assets").click();
     await expect(tab("Assets")).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByText("logo.svg").first()).toBeVisible();
+    await expect(page.getByRole("tabpanel", { name: "Assets" }).getByText("logo.svg").first()).toBeVisible();
     await shoot(page, "assets-panel");
   });
 
   await test.step("fonts-panel", async () => {
     await tab("Fonts").click();
     await expect(tab("Fonts")).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByText(/Lato/).first()).toBeVisible();
+    await expect(page.getByRole("tabpanel", { name: "Fonts" }).getByText(/Lato/).first()).toBeVisible();
     await shoot(page, "fonts-panel");
   });
 

@@ -57,13 +57,18 @@ function RegisteredFontsList({ fonts, loading }: RegisteredFontsListProps) {
   );
 }
 
-export default function FontsPanel() {
+interface FontsPanelProps {
+  // Whether this panel's tab is the one shown.
+  active: boolean;
+}
+
+export default function FontsPanel({ active }: FontsPanelProps) {
   const { t } = useLabels();
   const { fonts, loading, error, listFonts, rescanFonts } = useFonts();
 
   useEffect(() => {
-    listFonts().catch(() => {});
-  }, [listFonts]);
+    if (active) listFonts().catch(() => {});
+  }, [active, listFonts]);
 
   const handleRefresh = () => {
     rescanFonts().catch(() => {});

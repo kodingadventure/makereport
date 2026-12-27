@@ -18,10 +18,11 @@ import ReportSettings from "../components/report-settings";
 import PreviewPanel from "../components/preview-panel";
 import SchemaFieldList from "../components/schema-field-list";
 import TemplateEditor from "../components/template-editor";
+import { useEditorAssets, type AssetLibrary } from "../hooks/use-assets";
 import { useEditorPage } from "../hooks/use-editor-page";
 import { useSchemaMap } from "../hooks/use-schema-map";
 import { useLabels, type LabelsApi } from "../i18n/labels";
-import { LayoutConfig, ReportConfig, SchemaNode, Template } from "../types";
+import { Asset, LayoutConfig, ReportConfig, SchemaNode, Template } from "../types";
 import { useDiscardGuard } from "./use-discard-guard";
 
 type HostButton = false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
@@ -36,6 +37,9 @@ interface RawEditorProps {
   onSaved?: (template: Template) => void;
 }
 
+// The tabs that show the asset list, as cards or as {{asset}} suggestions.
+const ASSET_TABS = ["code", "header-footer", "assets"];
+
 function withLayoutPatch(config: ReportConfig, patch: Partial<LayoutConfig>): ReportConfig {
   return { ...config, layout: { ...config.layout, ...patch } };
 }
@@ -44,9 +48,10 @@ interface HeaderFooterPanelProps {
   config: ReportConfig;
   setConfig: (_config: ReportConfig) => void;
   schemaMap: Record<string, SchemaNode>;
+  assets: Asset[];
 }
 
-function HeaderFooterPanel({ config, setConfig, schemaMap }: HeaderFooterPanelProps) {
+function HeaderFooterPanel({ config, setConfig, schemaMap, assets }: HeaderFooterPanelProps) {
   return (
     <HeaderFooterEditor
       headerHtml={config.rawHeaderHTML || ""}
@@ -59,6 +64,7 @@ function HeaderFooterPanel({ config, setConfig, schemaMap }: HeaderFooterPanelPr
       onFooterMarginChange={(footerMargin) => setConfig(withLayoutPatch(config, { footerMargin }))}
       pageMargin={config.layout.page?.margin}
       schemaMap={schemaMap}
+      assets={assets}
     />
   );
 }
@@ -68,6 +74,8 @@ interface BuildTabsArgs {
   config: ReportConfig;
   setConfig: (_config: ReportConfig) => void;
   schemaMap: Record<string, SchemaNode>;
+  assetLibrary: AssetLibrary;
+  activeTab: string | null;
   previewHtml: string | null;
   unresolvedFields: string[];
   blockedUrls: string[];
@@ -81,6 +89,8 @@ function buildTabs({
   config,
   setConfig,
   schemaMap,
+  assetLibrary,
+  activeTab,
   previewHtml,
   unresolvedFields,
   blockedUrls,
@@ -100,6 +110,8 @@ function buildTabs({
           cssStyles={config.rawCSS || ""}
           onCssStylesChange={(rawCSS) => setConfig({ ...config, rawCSS })}
           schemaMap={schemaMap}
+          assets={assetLibrary.assets}
+          active={activeTab === "code"}
         />
       ),
     },
@@ -107,19 +119,26 @@ function buildTabs({
       value: "header-footer",
       label: t("editor.tabHeaderFooter"),
       icon: <IconLayoutNavbar size={18} />,
-      panel: <HeaderFooterPanel config={config} setConfig={setConfig} schemaMap={schemaMap} />,
+      panel: (
+        <HeaderFooterPanel
+          config={config}
+          setConfig={setConfig}
+          schemaMap={schemaMap}
+          assets={assetLibrary.assets}
+        />
+      ),
     },
     {
       value: "assets",
       label: t("editor.tabAssets"),
       icon: <IconPhoto size={18} />,
-      panel: <AssetsPanel onInsert={onInsertHtml} />,
+      panel: <AssetsPanel library={assetLibrary} onInsert={onInsertHtml} />,
     },
     {
       value: "fonts",
       label: t("editor.tabFonts"),
       icon: <IconTypography size={18} />,
-      panel: <FontsPanel />,
+      panel: <FontsPanel active={activeTab === "fonts"} />,
     },
     {
       value: "preview",
@@ -183,11 +202,10 @@ export default function RawEditor({
   const { handleBack, discardDialog } = useDiscardGuard(dirty, savedName, onBack);
   const schemaMap = useSchemaMap(dataSourceType, discoverSchema);
 
-  // Appends rather than inserting at the live cursor position: Mantine Tabs'
-  // Activity-driven hide/show tears down and recreates the CodeMirror view
-  // (see handlebars-html-editor.tsx), so a captured view/cursor ref would be
-  // stale by the time this fires from the Assets tab. Appending to the
-  // controlled `rawHTML` string works regardless of which tab is mounted.
+  const assetLibrary = useEditorAssets(activeTab, ASSET_TABS);
+
+  // Appends to the controlled `rawHTML` string rather than inserting at the
+  // cursor: the Assets tab has no handle on the HTML editor's view.
   const handleInsertHtml = (snippet: string) => {
     const current = config.rawHTML || "";
     setConfig({ ...config, rawHTML: current ? `${current}\n${snippet}` : snippet });
@@ -249,6 +267,8 @@ export default function RawEditor({
           config,
           setConfig,
           schemaMap,
+          assetLibrary,
+          activeTab,
           previewHtml,
           unresolvedFields,
           blockedUrls,

@@ -11,14 +11,15 @@ import {
   TextInput,
 } from "@mantine/core";
 import { IconPhoto, IconTrash, IconUpload, IconX } from "@tabler/icons-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useApi } from "../api/api-context";
 import ConfirmDialog from "./confirm-dialog";
-import { useAssets } from "../hooks/use-assets";
+import type { AssetLibrary } from "../hooks/use-assets";
 import { useLabels } from "../i18n/labels";
 import type { Asset } from "../types";
 
 interface AssetsPanelProps {
+  library: AssetLibrary;
   onInsert: (_snippet: string) => void;
 }
 
@@ -146,17 +147,13 @@ function AssetCard({ asset, onInsert, onDelete }: AssetCardProps) {
   );
 }
 
-export default function AssetsPanel({ onInsert }: AssetsPanelProps) {
+export default function AssetsPanel({ library, onInsert }: AssetsPanelProps) {
   const { t } = useLabels();
-  const { assets, loading, error, listAssets, uploadAsset, deleteAsset } = useAssets();
+  const { assets, loading, error, uploadAsset, deleteAsset } = library;
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [assetId, setAssetId] = useState("");
   const [idError, setIdError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Asset | null>(null);
-
-  useEffect(() => {
-    listAssets(0, 50).catch(() => {});
-  }, [listAssets]);
 
   const handleFileSelect = (file: File | null) => {
     if (!file) return;
@@ -183,7 +180,7 @@ export default function AssetsPanel({ onInsert }: AssetsPanelProps) {
       setAssetId("");
       setIdError(null);
     } catch {
-      // Error is surfaced by the hook via `error`
+      // Shown through `error`
     }
   };
 
@@ -194,7 +191,7 @@ export default function AssetsPanel({ onInsert }: AssetsPanelProps) {
     try {
       await deleteAsset(target.id);
     } catch {
-      // Error is handled by the hook
+      // Shown through `error`
     }
   };
 
