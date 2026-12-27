@@ -102,11 +102,11 @@ describe("flattenSchemaToFields", () => {
 describe("apiErrorMessageAsync (PDF)", () => {
   const t = (key: string) => (key === "errors.generatePdf" ? "Failed to generate PDF" : key);
   it("extracts the server's error from a blob-shaped JSON error response", async () => {
-    const blob = new Blob([JSON.stringify({ error: "weasyprint: command not found" })], {
+    const blob = new Blob([JSON.stringify({ error: "fagus: command not found" })], {
       type: "application/json",
     });
     const message = await apiErrorMessageAsync(fakeBlobError(500, blob), t, "errors.generatePdf");
-    expect(message).toBe("weasyprint: command not found");
+    expect(message).toBe("fagus: command not found");
   });
 
   it("falls back to the generic message when the blob isn't JSON", async () => {
