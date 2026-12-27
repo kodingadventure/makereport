@@ -676,7 +676,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ========================================================================
-@tabler/icons-react@3.59.0 (MIT)
+@tabler/icons-react@3.61.0 (MIT)
 ========================================================================
 
 MIT License
@@ -702,19 +702,19 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ========================================================================
-@uiw/codemirror-extensions-basic-setup@4.25.14 (MIT)
+@uiw/codemirror-extensions-basic-setup@4.25.15 (MIT)
 ========================================================================
 
 (no license file shipped; package.json declares MIT. Author: kenny wong.)
 
 ========================================================================
-@uiw/react-codemirror@4.25.14 (MIT)
+@uiw/react-codemirror@4.25.15 (MIT)
 ========================================================================
 
 (no license file shipped; package.json declares MIT. Author: kenny wong.)
 
 ========================================================================
-axios@1.22.0 (MIT)
+axios@1.23.0 (MIT)
 ========================================================================
 
 # Copyright (c) 2014-present Matt Zabriskie & Collaborators
