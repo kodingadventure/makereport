@@ -117,6 +117,21 @@ describe("useAssets.listAssets", () => {
   });
 });
 
+describe("useAssets.uploadAsset", () => {
+  it("adds the upload at the end, where the server lists it", async () => {
+    const { api, result, list } = renderAssets();
+    api.listAssets.mockResolvedValue(page([asset("a"), asset("b")]));
+    await list();
+    api.uploadAsset.mockResolvedValue(asset("new"));
+
+    await act(async () => {
+      await result.current.uploadAsset("new", new File([], "new.png"));
+    });
+
+    expect(ids(result.current.assets)).toEqual(["a", "b", "new"]);
+  });
+});
+
 describe("useAssets changes during a list request", () => {
   async function startSlowList(before: Asset[]) {
     const rendered = renderAssets();
