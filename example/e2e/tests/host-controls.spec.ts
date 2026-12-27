@@ -48,7 +48,7 @@ test("host controls: onClose navigates the host, download-pdf event is handed to
     await page.getByRole("button", { name: "Back" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Discard Changes" }).click();
     await expect(page).toHaveURL(/\/templates$/);
-    expect((await dirtyLog()).at(-1)).toBe(false);
+    await expect.poll(async () => (await dirtyLog()).at(-1)).toBe(false);
   });
 
   await test.step("delete asks in a modal", async () => {
