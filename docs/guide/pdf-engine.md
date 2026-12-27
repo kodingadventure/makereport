@@ -2,7 +2,7 @@
 
 This page answers one question: how do you install what makereport needs to make a PDF, and how do you tell makereport where it is?
 
-makereport does not draw PDFs itself. It hands the finished HTML to [Fagus](https://github.com/nforst/fagus), a single program that turns HTML and CSS into PDF. That program is called the PDF engine. makereport needs Fagus 1.5 or newer, and you install it yourself. The preview does not need it.
+makereport does not draw PDFs itself. It hands the finished HTML to [Fagus](https://github.com/nforst/fagus), a single program that turns HTML and CSS into PDF. That program is called the PDF engine. makereport needs Fagus 1.5 or newer, and you either install it yourself or [carry it in your application](#carry-fagus-in-your-application). The preview does not need it.
 
 ## Install
 
@@ -66,9 +66,35 @@ Select-String $asset SHA256SUMS
 
 The two hashes must match; upper and lower case do not matter. Then move `fagus.exe` to a folder on `PATH`.
 
-### Shipping Fagus with your application
+## Carry Fagus in your application
 
-Fagus is under the MIT license or the Apache License 2.0. An application that carries the program must include [`LICENSE-MIT`](https://github.com/nforst/fagus/blob/v1.5.1/LICENSE-MIT), [`LICENSE-APACHE`](https://github.com/nforst/fagus/blob/v1.5.1/LICENSE-APACHE) and the `THIRD-PARTY-NOTICES` file of the release.
+Use this when the people who run your application should not have to know about a PDF engine. The [fagusbin](https://github.com/kodingadventure/fagusbin) Go module holds the Fagus program and gives you its path. It is optional, and it is unofficial: the Fagus project does not make or endorse it.
+
+```sh
+go get github.com/kodingadventure/fagusbin
+```
+
+```go
+engine := makereport.New()
+if os.Getenv("MAKEREPORT_PDF_ENGINE") == "" { // let an operator choose another Fagus
+	path, err := fagusbin.Path()
+	if err != nil {
+		log.Fatal(err)
+	}
+	engine.SetPDFEngine(path)
+}
+```
+
+`SetPDFEngine` wins over `MAKEREPORT_PDF_ENGINE`, so the code checks the variable first.
+
+- It carries Fagus for Linux (amd64 and arm64), macOS (Intel and Apple silicon) and Windows (amd64). On other platforms your application still builds, and `Path` returns an error.
+- Your application grows by about 13 MB.
+- `Path` unpacks the program into your user cache folder. That folder must be writable and must allow programs to run. In a container, or anywhere it does not, use `fagusbin.PathIn(dir)` with a folder that does, such as a `/tmp` mounted with `exec`. Only the user that runs your application should be able to write to it.
+- It has not been tested with antivirus software on Windows.
+
+### License files
+
+Fagus is under the MIT license or the Apache License 2.0. An application that carries the program, with `fagusbin` or in its installer, must include [`LICENSE-MIT`](https://github.com/nforst/fagus/blob/v1.5.1/LICENSE-MIT), [`LICENSE-APACHE`](https://github.com/nforst/fagus/blob/v1.5.1/LICENSE-APACHE) and the `THIRD-PARTY-NOTICES` file of the release. `fagusbin` has a copy of all three in [`third_party/fagus`](https://github.com/kodingadventure/fagusbin/tree/main/third_party/fagus).
 
 ## Tell makereport where it is
 

@@ -90,8 +90,8 @@ test always succeeds.
 
 The built-in PDF generator runs a PDF engine: the Fagus program, given as a
 command name or a path. The default is the `MAKEREPORT_PDF_ENGINE` environment
-variable, else `fagus` on `PATH`. To install it, see
-[PDF engine setup](./pdf-engine.md).
+variable, else `fagus` on `PATH`. To install it or carry it in your application,
+see [PDF engine setup](./pdf-engine.md).
 
 ```go
 engine.SetPDFEngine("/usr/local/bin/fagus") // "" restores the default

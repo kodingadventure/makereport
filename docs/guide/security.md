@@ -102,7 +102,7 @@ Errors from your own code are hidden from API callers, who only see `internal er
 
 ## Keep Fagus updated
 
-The built-in PDF generator requires Fagus 1.5 or newer (see [Requirements](https://github.com/kodingadventure/makereport/blob/main/README.md#requirements)). Fagus is a young project that releases often, and you install it yourself, so follow its [releases](https://github.com/nforst/fagus/releases).
+The built-in PDF generator requires Fagus 1.5 or newer (see [Requirements](https://github.com/kodingadventure/makereport/blob/main/README.md#requirements)). Fagus is a young project that releases often, so follow its [releases](https://github.com/nforst/fagus/releases). If you installed it yourself, update it on each machine. If your application [carries it](./pdf-engine.md#carry-fagus-in-your-application), also update `fagusbin` and ship your application again.
 
 ## Report a vulnerability
 

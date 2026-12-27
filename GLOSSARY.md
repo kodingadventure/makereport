@@ -41,6 +41,10 @@ _Avoid_: PDF Engine (that is the `fagus` program), instance.
 The `fagus` program a host points makereport at to produce PDFs, given as one command name or path. See [ADR 0021](./docs/adr/0021-fagus-is-the-built-in-pdf-engine.md).
 _Avoid_: PDF renderer, Fagus path, Engine.
 
+**Bundled PDF Engine**:
+The `fagus` program an application carries through the `fagusbin` module. See [ADR 0023](./docs/adr/0023-fagus-bundle-is-a-separate-module.md).
+_Avoid_: Embedded engine (the engine does not run inside the application), built-in engine.
+
 **Allowed Host**:
 One entry registered with `Engine.SetAllowedHosts` — `host`, `host:port`, or `*.domain` (subdomains only, not the apex) — that a template may fetch remote images, stylesheets and fonts from. Matched on the parsed hostname, case-insensitively.
 _Avoid_: Whitelisted domain, trusted origin.
