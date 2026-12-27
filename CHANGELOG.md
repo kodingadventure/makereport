@@ -14,9 +14,11 @@ The notes below are for code that used this library under its old name, goweasy 
 - [Fagus](https://github.com/nforst/fagus) replaces WeasyPrint as the built-in PDF engine. Python and WeasyPrint are no longer used, and `PYTHON_PATH` is no longer read.
 - Content outside the page's printable area is cut off in the PDF. For example, an element with `width: 100%` and a left margin loses its right edge.
 - For builds of `main`: the engine constants, `PDFEngineInfo` version fields, error codes and designer label keys for Python and WeasyPrint are removed or renamed. See the table below.
+- `UpdateTemplateRequest.Description` is now `*string`.
 
 ### Migration
 
+- `UpdateTemplateRequest.Description` is now `*string`: an empty string clears the description, and omitting the field keeps it. Go code that sets the field passes a pointer.
 - Replace the old names:
 
 | Before | After |

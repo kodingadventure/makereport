@@ -252,8 +252,8 @@ func (e *Engine) updateTemplateHandler(w http.ResponseWriter, r *http.Request) {
 	if req.Name != "" {
 		template.Name = req.Name
 	}
-	if req.Description != "" {
-		template.Description = req.Description
+	if req.Description != nil {
+		template.Description = *req.Description
 	}
 	if req.Slug != nil {
 		if *req.Slug != "" {
