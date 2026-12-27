@@ -208,6 +208,8 @@ export const labelsId: MakeReportLabels = {
   "error.template-error": "Template tidak valid: {detail}",
   "error.pdf-engine-not-found":
     "Mesin PDF tidak ditemukan: pasang Fagus 1.5 atau lebih baru, atau atur path mesinnya",
+  "error.pdf-engine-not-executable":
+    "Server tidak boleh menjalankan mesin PDF: periksa izin file dan apakah foldernya mengizinkan program",
   "error.pdf-engine-unrecognized": "Path mesin PDF bukan Fagus",
   "error.pdf-engine-too-old": "Fagus {version} terlalu tua; butuh {minimum} atau lebih baru",
   "error.pdf-engine-failed": "Mesin PDF gagal merender dokumen ini",

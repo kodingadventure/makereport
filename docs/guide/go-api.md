@@ -120,10 +120,10 @@ for _, e := range makereport.FindPDFEngines(ctx) { // ready engines first
   every engine it finds, ready ones first, then by highest version. It runs the
   candidates, so it can take a few seconds. On Windows it looks on `PATH` only:
   elsewhere, point `SetPDFEngine` at your `fagus.exe`.
-- `PDFEngineError.Code` is one of `PDFEngineNotFound`, `PDFEngineUnrecognized`,
-  `PDFEngineTooOld` or `PDFEngineFailed`. The list may grow, so keep a
-  fallback message. `PDFEngineError.Path` and `Err` can hold server details:
-  show them to operators, not to end users.
+- `PDFEngineError.Code` is one of `PDFEngineNotFound`, `PDFEngineNotExecutable`,
+  `PDFEngineUnrecognized`, `PDFEngineTooOld` or `PDFEngineFailed`. The list may
+  grow, so keep a fallback message. `PDFEngineError.Path` and `Err` can hold
+  server details: show them to operators, not to end users.
 - `PDFEngineKindFagus` is the value of `Kind`. The list may grow.
 - `IsTemplateError(err)` tells a broken template (its message is written for
   the template author) from a PDF engine or other failure.

@@ -62,7 +62,7 @@ func FindEngines(ctx context.Context) []EngineInfo {
 	}
 	var found []ranked
 	for i, info := range infos {
-		if info.Problem != nil && info.Problem.Code == CodeNotFound {
+		if p := info.Problem; p != nil && (p.Code == CodeNotFound || p.Code == CodeNotExecutable) {
 			continue
 		}
 		found = append(found, ranked{info, i})

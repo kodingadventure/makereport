@@ -46,6 +46,7 @@ func renderFagus(ctx context.Context, path string, doc []byte) (out []byte, err 
 	var stderr bytes.Buffer
 	// Fagus ignores installed fonts unless told otherwise.
 	cmd := exec.CommandContext(runCtx, path, "worker", "--system-fonts")
+	hideConsole(cmd)
 	cmd.Stderr = &stderr
 	cmd.WaitDelay = fagusStopTimeout
 	stdin, err := cmd.StdinPipe()
