@@ -72,8 +72,9 @@ export const useAssets = () => {
         setChanging(true);
         setChangeError(null);
         const asset = await api.uploadAsset(id, file);
-        // A list that answered during the upload may already hold it.
-        setAssets((prev) => [asset, ...prev.filter((a) => a.id !== asset.id)]);
+        // Last, because the server lists the oldest first. A list that answered
+        // during the upload may already hold it.
+        setAssets((prev) => [...prev.filter((a) => a.id !== asset.id), asset]);
         return asset;
       } catch (err) {
         setChangeError(apiErrorMessage(err, t, "errors.uploadAsset"));
