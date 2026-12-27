@@ -234,6 +234,12 @@ export default function AssetsPanel({ library, onInsert }: AssetsPanelProps) {
           </Text>
         )}
 
+        {assets.length > 0 && (
+          <Text size="xs" c="dimmed">
+            {t("assets.usageHint")}
+          </Text>
+        )}
+
         {loading && assets.length === 0 ? (
           <Group justify="center">
             <Loader size="sm" />

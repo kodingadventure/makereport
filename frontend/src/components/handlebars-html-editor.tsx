@@ -1,4 +1,5 @@
 import { html } from "@codemirror/lang-html";
+import type { EditorView } from "@uiw/react-codemirror";
 import { Button, Group, Text, useComputedColorScheme } from "@mantine/core";
 import { IconCode } from "@tabler/icons-react";
 import CodeMirror from "@uiw/react-codemirror";
@@ -7,6 +8,7 @@ import glimmerPlugin from "prettier/plugins/glimmer";
 import htmlPlugin from "prettier/plugins/html";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import type { InsertSlot } from "../hooks/use-insert-target";
 import { usePart } from "../host/parts";
 import { useLabels } from "../i18n/labels";
 import type { Asset, SchemaNode } from "../types";
@@ -22,6 +24,8 @@ interface HandlebarsHtmlEditorProps {
   placeholder?: string;
   minHeight?: string;
   headerExtra?: ReactNode;
+  // Makes this editor a target of the Assets tab's Insert.
+  insertSlot?: InsertSlot;
 }
 
 // A genuinely controlled `value` — @uiw/react-codemirror treats a missing
@@ -41,18 +45,26 @@ export default function HandlebarsHtmlEditor({
   placeholder,
   minHeight = "320px",
   headerExtra,
+  insertSlot,
 }: HandlebarsHtmlEditorProps) {
   const { t } = useLabels();
-  // Refs capture latest props so callbacks don't need them in deps.
+  // A ref captures the latest prop so the callback doesn't need it in deps.
   // This prevents CodeMirror's React.memo from failing due to a new onChange
   // function on every parent render.
   const onChangeRef = useRef(onChange);
-  const valueRef = useRef(value);
   useEffect(() => {
     onChangeRef.current = onChange;
-    valueRef.current = value;
   });
   const handleChange = useCallback((next: string) => onChangeRef.current(next), []);
+
+  const viewRef = useRef<EditorView | null>(null);
+  const handleCreateEditor = useCallback(
+    (view: EditorView) => {
+      viewRef.current = view;
+      insertSlot?.onCreateEditor(view);
+    },
+    [insertSlot],
+  );
 
   // CodeMirror's own theme is independent of the surrounding Mantine
   // colorScheme — it defaults to a light editor chrome (white background,
@@ -81,16 +93,28 @@ export default function HandlebarsHtmlEditor({
 
   const codeEditor = usePart("codeEditor");
 
+  // Formats through the view: replacing `value` would lose the cursor.
   const handleFormat = useCallback(async () => {
-    const code = valueRef.current;
+    const view = viewRef.current;
+    if (!view) return;
+    const code = view.state.doc.toString();
+    const cursorOffset = view.state.selection.main.head;
     for (const parser of ["html", "glimmer"] as const) {
       try {
-        const formatted = await prettier.format(code, {
+        const result = await prettier.formatWithCursor(code, {
           parser,
           plugins: parser === "html" ? [htmlPlugin] : [glimmerPlugin],
           printWidth: 80,
+          cursorOffset,
         });
-        onChangeRef.current(formatted);
+        if (result.formatted === code) return;
+        view.dispatch({
+          changes: { from: 0, to: view.state.doc.length, insert: result.formatted },
+          selection: {
+            anchor: Math.max(0, Math.min(result.cursorOffset, result.formatted.length)),
+          },
+          userEvent: "input",
+        });
         return;
       } catch {
         // fall through to next parser
@@ -119,6 +143,8 @@ export default function HandlebarsHtmlEditor({
       <CodeMirror
         value={value}
         onChange={handleChange}
+        onCreateEditor={handleCreateEditor}
+        onFocus={insertSlot?.onFocus}
         extensions={extensions}
         theme={colorScheme}
         height="auto"

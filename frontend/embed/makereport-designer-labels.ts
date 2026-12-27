@@ -140,6 +140,8 @@ export const makeReportLabelsEn = {
   "assets.confirmDelete": "Are you sure you want to delete this asset?",
   "assets.deleteTitle": 'Delete "{name}"?',
   "assets.deleteConfirm": "Delete",
+  "assets.usageHint":
+    "Click Insert to add an image to the template, or type {{asset in the editor.",
   "fonts.title": "Fonts",
   "fonts.refresh": "Refresh",
   "fonts.refreshing": "Refreshing...",

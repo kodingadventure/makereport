@@ -8,6 +8,7 @@ import prettier from "prettier/standalone";
 import cssPlugin from "prettier/plugins/postcss";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useFonts } from "../hooks/use-fonts";
+import type { InsertSlot } from "../hooks/use-insert-target";
 import { usePart } from "../host/parts";
 import { useLabels } from "../i18n/labels";
 import type { Asset, SchemaNode } from "../types";
@@ -26,6 +27,8 @@ interface TemplateEditorProps {
   assets: Asset[];
   // Whether this editor's tab is the one shown.
   active: boolean;
+  // Set on the HTML template only: images are never inserted into CSS.
+  insertSlot?: InsertSlot;
 }
 
 const htmlPlaceholder = `<table>
@@ -63,6 +66,7 @@ export default function TemplateEditor({
   schemaMap,
   assets,
   active,
+  insertSlot,
 }: TemplateEditorProps) {
   const { t } = useLabels();
   // Ref-based callback so onChange prop is a stable reference (empty deps).
@@ -130,6 +134,7 @@ export default function TemplateEditor({
           assets={assets}
           placeholder={htmlPlaceholder}
           minHeight="320px"
+          insertSlot={insertSlot}
           headerExtra={
             <Button
               size="compact-xs"

@@ -1,4 +1,5 @@
 import { Card, Stack, Switch, Text } from "@mantine/core";
+import type { InsertSlots } from "../hooks/use-insert-target";
 import { useLabels } from "../i18n/labels";
 import type { Asset, SchemaNode } from "../types";
 import HandlebarsHtmlEditor from "./handlebars-html-editor";
@@ -26,6 +27,7 @@ interface HeaderFooterEditorProps {
   pageMargin?: string;
   schemaMap?: Record<string, SchemaNode>;
   assets: Asset[];
+  insertSlots?: InsertSlots;
 }
 
 const headerPlaceholder = `<div>{{title}}</div>`;
@@ -110,6 +112,7 @@ export default function HeaderFooterEditor({
   pageMargin,
   schemaMap,
   assets,
+  insertSlots,
 }: HeaderFooterEditorProps) {
   const { t } = useLabels();
   const normalizedPageMargin = serializeMargin(
@@ -127,6 +130,7 @@ export default function HeaderFooterEditor({
           assets={assets}
           placeholder={headerPlaceholder}
           minHeight="160px"
+          insertSlot={insertSlots?.header}
         />
         <MarginOverride
           kind="header"
@@ -143,6 +147,7 @@ export default function HeaderFooterEditor({
           assets={assets}
           placeholder={footerPlaceholder}
           minHeight="160px"
+          insertSlot={insertSlots?.footer}
         />
         <MarginOverride
           kind="footer"

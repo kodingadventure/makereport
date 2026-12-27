@@ -130,6 +130,8 @@ export const labelsId: MakeReportLabels = {
   "assets.confirmDelete": "Yakin ingin menghapus asset ini?",
   "assets.deleteTitle": 'Hapus "{name}"?',
   "assets.deleteConfirm": "Hapus",
+  "assets.usageHint":
+    "Klik Sisipkan untuk memasang gambar di template, atau ketik {{asset di editor.",
   "fonts.title": "Font",
   "fonts.refresh": "Segarkan",
   "fonts.refreshing": "Menyegarkan...",

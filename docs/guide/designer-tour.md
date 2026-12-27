@@ -50,7 +50,7 @@ The `Header & Footer` tab holds one template for the top of every page and one f
 
 ### Assets
 
-The `Assets` tab lists the images you can use in templates. `Upload image` adds one, and you choose its asset ID. `Insert` adds an `<img>` tag for it at the end of your template. See [Fonts & images](./fonts-and-images.md).
+The `Assets` tab lists the images you can use in templates. `Upload image` adds one, and you choose its asset ID. `Insert` adds an `<img>` tag for it where your cursor last was, in the template, header or footer, or at the end of the template if you have not clicked in an editor yet. See [Fonts & images](./fonts-and-images.md).
 
 ![The Assets tab showing one image with its ID, its size, an Insert button and a delete button, and an Upload image button.](./assets/assets-panel.png)
 
