@@ -1,5 +1,6 @@
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { expect, test } from "../support/fixtures";
+import { apiPort } from "../support/servers";
 
 const TEMPLATE = "Conditional CSS Formatting";
 const ASSETS_API = "/designer/api/assets";
@@ -221,4 +222,49 @@ test("designer: Insert goes where the cursor last was", async ({ page }) => {
     await openTab(page, "HTML Template");
     await expect(html).toHaveText(template, { useInnerText: true });
   });
+});
+
+test("designer: typing closing tags by hand adds no extra ones", async ({ page }) => {
+  await openTemplate(page);
+  const editor = firstEditor(page, "HTML Template");
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.type("<tr><td>{{id}}</td></tr>");
+  await expect(editor).toHaveText("<tr><td>{{id}}</td></tr>");
+});
+
+test("designer: picking the selected page size or orientation again keeps it", async ({ page }) => {
+  await openTemplate(page);
+  for (const [label, value] of [
+    ["Page Size", "Letter"],
+    ["Orientation", "Landscape"],
+  ]) {
+    const select = page.getByRole("combobox", { name: label });
+    for (let i = 0; i < 2; i++) {
+      await select.click();
+      await page.getByRole("option", { name: value }).click();
+    }
+    await expect(select).toHaveValue(value);
+  }
+});
+
+test("designer page: the browser asks before a reload drops unsaved changes", async ({ page }) => {
+  await page.goto(`http://127.0.0.1:${apiPort}/designer/`);
+  await page
+    .getByRole("row", { name: new RegExp(TEMPLATE) })
+    .getByTitle("Edit")
+    .click();
+  const editor = firstEditor(page, "HTML Template");
+  await expect(editor).toContainText("{{");
+  await editor.click();
+  await page.keyboard.insertText("UNSAVED");
+  await expect(page.getByText("Unsaved changes")).toBeVisible();
+
+  const dialog = page.waitForEvent("dialog");
+  const reload = page.reload();
+  const asked = await dialog;
+  expect(asked.type()).toBe("beforeunload");
+  await asked.accept();
+  await reload;
 });

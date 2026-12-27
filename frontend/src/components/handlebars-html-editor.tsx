@@ -75,7 +75,12 @@ export default function HandlebarsHtmlEditor({
   // Without this, a new array/extension instance on every render causes a full
   // CodeMirror re-initialization, which kills snippet tab-stop state.
   const extensions = useMemo(
-    () => [html(), handlebarsCompletions(schemaMap, assets), codeEditorTheme],
+    () => [
+      // Auto-closing adds a second closing tag when the user types their own.
+      html({ autoCloseTags: false }),
+      handlebarsCompletions(schemaMap, assets),
+      codeEditorTheme,
+    ],
     [schemaMap, assets],
   );
 

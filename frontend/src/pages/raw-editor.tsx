@@ -1,5 +1,5 @@
 import { Stack, type ButtonProps } from "@mantine/core";
-import type { MouseEventHandler } from "react";
+import type { MouseEventHandler, RefObject } from "react";
 import BuiltInStylesSwitch from "../components/built-in-styles-switch";
 import DesignerHeader from "../components/designer-header";
 import PageSettings from "../components/page-settings";
@@ -13,7 +13,7 @@ import { useSchemaMap } from "../hooks/use-schema-map";
 import { useLabels } from "../i18n/labels";
 import type { ReportConfig, Template } from "../types";
 import { buildTabs, withLayoutPatch } from "./raw-editor-tabs";
-import { useDiscardGuard } from "./use-discard-guard";
+import { useDiscardGuard, type LeaveGuard } from "./use-discard-guard";
 
 type HostButton = false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
 
@@ -25,6 +25,7 @@ interface RawEditorProps {
   saveButton?: HostButton;
   defaultPanelsCollapsed?: boolean | { left?: boolean; right?: boolean };
   onSaved?: (template: Template) => void;
+  leaveGuardRef?: RefObject<LeaveGuard | null>;
 }
 
 // The tabs that show the asset list, as cards or as {{asset}} suggestions.
@@ -59,6 +60,7 @@ export default function RawEditor({
   saveButton,
   defaultPanelsCollapsed,
   onSaved,
+  leaveGuardRef,
 }: RawEditorProps) {
   const { t } = useLabels();
   const {
@@ -95,7 +97,7 @@ export default function RawEditor({
     handleGeneratePDF,
   } = useEditorPage(templateId, "code", onSaved);
 
-  const { handleBack, discardDialog } = useDiscardGuard(dirty, savedName, onBack);
+  const { handleBack, discardDialog } = useDiscardGuard(dirty, savedName, onBack, leaveGuardRef);
   const { schemaMap, error: schemaError } = useSchemaMap(dataSourceType, discoverSchema);
 
   const assetLibrary = useEditorAssets(activeTab, ASSET_TABS);

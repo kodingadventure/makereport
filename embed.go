@@ -61,7 +61,8 @@ func prefixBasePath(js []byte, basePath string) []byte {
 // buildShellHTML is the full-page fallback for a consumer who navigates
 // directly to {basePath} rather than embedding <MakeReportDesigner/> in
 // their own React tree. It is NOT built by Vite — its only job is to
-// load widget.js and mount the custom element full-bleed.
+// load widget.js, mount the custom element full-bleed, and have the browser
+// ask before it leaves unsaved changes (an embedding app does that itself).
 func buildShellHTML(basePath string) string {
 	return fmt.Sprintf(`<!doctype html>
 <html lang="en">
@@ -74,6 +75,11 @@ func buildShellHTML(basePath string) string {
 <body>
 <script src="%s/widget.js"></script>
 <makereport-designer style="display:block;height:100vh"></makereport-designer>
+<script>
+let dirty = false;
+addEventListener("makereport:dirty-change", (e) => { dirty = e.detail.dirty; });
+addEventListener("beforeunload", (e) => { if (dirty) e.preventDefault(); });
+</script>
 </body>
 </html>`, basePath)
 }
