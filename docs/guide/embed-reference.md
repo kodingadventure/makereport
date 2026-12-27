@@ -51,6 +51,8 @@ A non-React host calls `event.preventDefault()` in its `makereport:close` or `ma
 
 The editor counts as unsaved when its content differs from what was last loaded or saved. Opening a template without changing it is clean. Undoing back to the original content is clean again. The widget reports each change through `onDirtyChange` (or `makereport:dirty-change`). When the editor unmounts while unsaved, it reports a final `false`.
 
+The editor header shows the state next to Save: `Unsaved changes`, or `Saved` once you have saved in the open editor and changed nothing since. It is not shown when the host sets `saveButton={false}` or `saveButton.onClick`, because the host then owns saving.
+
 - Back asks for confirmation when the editor is unsaved. The modal is titled "Discard unsaved changes?" and offers `Discard Changes` and `Keep Editing`.
 - A `templateId` that the host changes does not ask. The host chose to switch.
 - A host with its own dialog passes `backButton={{ onClick }}` and tracks `onDirtyChange`. A host `onClick` replaces the built-in Back, so the discard modal does not appear.

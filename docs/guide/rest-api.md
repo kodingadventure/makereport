@@ -45,6 +45,8 @@ requests then get `403`, and an empty body renders from the template's stored
 
 ## Requests and responses
 
+Every JSON answer, errors included, carries `Cache-Control: no-store`.
+
 A successful request answers `200`, except these: creating a template and
 uploading an asset answer `201`, and deleting a template or an asset and the two
 rescan routes answer `204` with no body.
@@ -87,6 +89,17 @@ The answer is `201` with the stored template:
   "updatedAt": "2026-12-22T20:03:08.844243+07:00"
 }
 ```
+
+### Update a template
+
+`PUT /api/templates/:id` changes what you send and keeps what you omit:
+
+- `description` and `slug`: an empty string clears the value.
+- `name`: an empty string keeps the stored name.
+- `dataSource` and `config`: each replaces the stored object as a whole, so send
+  `staticParams` again when you send `dataSource`.
+
+The answer is the updated template.
 
 ### Render a preview
 

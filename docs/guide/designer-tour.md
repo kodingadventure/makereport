@@ -7,7 +7,7 @@ The screenshots come from the example app that ships in the makereport repositor
 
 ## Report list
 
-The first screen lists saved reports with their name, description, data source and creation date. The pencil opens a report in the editor, and the trash can deletes it after you confirm. `New Report`, at the top right, starts a new one.
+The first screen lists saved reports with their name, description, data source and creation date. The pencil opens a report in the editor, and the trash can deletes it after you confirm. `New Report`, at the top right, starts a new one. The list shows 50 reports at first; when there may be more, `Show more` below the table adds the next 50.
 
 ![The report list with a table of saved reports, each row showing a name, a description, a data source badge, a date and edit and delete buttons.](./assets/report-list.png)
 
@@ -22,7 +22,7 @@ The new report form asks for four things.
 - **Slug** is an optional, stable identifier. Your own code can call a report by its slug, so it keeps working if you rename the report. See [Templates & Handlebars](./templates.md#print-a-saved-report-from-code). It fills in from the name until you edit it yourself. A slug that is not empty must be unique.
 - **Data Source** is one of the sources you registered with `RegisterDataSource`. It is optional; without one the template has no data.
 
-When you pick a data source, the form lists its fields with their types. makereport reads them from a sample fetch, so you do not declare fields anywhere.
+When you pick a data source, the form lists its fields with their types. makereport reads them from a sample fetch, so you do not declare fields anywhere. If the fetch fails, the reason appears under `Data Source`.
 
 ![The new report form with the name Monthly orders, the slug monthly-orders and the orders data source selected, with its fields listed below.](./assets/create-report-wizard.png)
 
@@ -30,11 +30,11 @@ When you pick a data source, the form lists its fields with their types. makerep
 
 ## The editor
 
-The editor header has `Back`, `Download PDF` and `Save Report`. The left panel, REPORT DETAILS, has two sections: `Report Settings` (the same name, description, slug and data source) and `Page Settings` (page size, orientation, margins and the `Built-in styles` switch). The right panel, AVAILABLE FIELDS, lists the fields of the data source as ready-to-use `{{field}}` tags with their types. The tabs in the middle hold the template itself.
+The editor header has `Back`, `Download PDF` and `Save Report`. Next to `Save Report`, `Unsaved changes` shows while there is something to save, and `Saved` after you save. The left panel, REPORT DETAILS, has two sections: `Report Settings` (the same name, description, slug and data source) and `Page Settings` (page size, orientation, margins and the `Built-in styles` switch). The right panel, AVAILABLE FIELDS, lists the fields of the data source as ready-to-use `{{field}}` tags with their types. The tabs in the middle hold the template itself.
 
 ### HTML Template
 
-The `HTML Template` tab is where you write the report as HTML with Handlebars tags. Typing `{{` offers the fields of your data source, block snippets such as `each` and `if`, helpers, and your uploaded images. The `Format` button tidies the HTML and `Help` explains the editor.
+The `HTML Template` tab is where you write the report as HTML with Handlebars tags. Typing `{{` offers the fields of your data source, block snippets such as `each` and `if`, helpers, and your uploaded images. The list narrows as you type, and after `{{asset ` it offers only images. The `Format` button tidies the HTML and `Help` explains the editor.
 
 ![The HTML Template tab with an invoice written as HTML with Handlebars tags, next to the report settings on the left and the available fields on the right.](./assets/editor-html.png)
 
@@ -50,7 +50,7 @@ The `Header & Footer` tab holds one template for the top of every page and one f
 
 ### Assets
 
-The `Assets` tab lists the images you can use in templates. `Upload image` adds one, and you choose its asset ID. `Insert` adds an `<img>` tag for it where your cursor last was, in the template, header or footer, or at the end of the template if you have not clicked in an editor yet. See [Fonts & images](./fonts-and-images.md).
+The `Assets` tab lists the images you can use in templates. `Upload image` adds one, and you choose its asset ID. A hint above the images says how to use them: `Insert`, or type `{{asset` in the editor. `Insert` adds an `<img>` tag for it where your cursor last was, in the template, header or footer, or at the end of the template if you have not clicked in an editor yet. See [Fonts & images](./fonts-and-images.md).
 
 ![The Assets tab showing one image with its ID, its size, an Insert button and a delete button, and an Upload image button.](./assets/assets-panel.png)
 

@@ -57,3 +57,19 @@ The notes below are for code that used this library under its old name, goweasy 
 - The optional [fagusbin](https://github.com/kodingadventure/fagusbin) module carries the Fagus program in your application, so its users do not install it. See [Carry Fagus in your application](https://github.com/kodingadventure/makereport/blob/main/docs/guide/pdf-engine.md#carry-fagus-in-your-application).
 - The error code `pdf-engine-not-executable` (`PDFEngineNotExecutable`) reports an engine the system does not allow to run, with the designer label key `error.pdf-engine-not-executable`.
 - On Windows, makereport starts Fagus without opening a console window.
+- In the designer, `Show more` in the report list loads reports past the first 50.
+- The editor header shows `Unsaved changes` or `Saved`, and the `Assets` tab says how to use an image. New label keys: `header.unsaved`, `header.saved`, `list.showMore`, `assets.usageHint`, `errors.loadFields`.
+
+### Changed
+
+- JSON responses carry `Cache-Control: no-store`.
+- `Insert` on the `Assets` tab adds the image where your cursor last was, in the template, header or footer.
+
+### Fixed
+
+- Designer saves keep the data source's `staticParams`.
+- Switching tabs keeps each editor's undo history, and `Format` keeps the cursor.
+- The `Assets` tab loads every image and keeps the list when you switch tabs.
+- Suggestions narrow as you type, and `{{asset ` offers images.
+- A data source whose fields cannot be read shows the reason.
+- An emptied description is saved.

@@ -165,6 +165,11 @@ Handlebars-aware autocomplete built on the schema tree from `test-fetch`:
   asset inserts a ready-to-render `<img src="{{asset "id"}}">` in one step
   (or the bare `{{asset "id"}}` expression if you're already inside an HTML
   attribute value).
+- After `{{asset `, only your images are offered. Picking one inserts its ID in
+  quotes and closes the tag.
+- Suggestions narrow as you type, by the text after the last dot
+  (`{{customer.na` matches on `na`). While the word can still become `asset`,
+  every image stays listed.
 - Selecting `each`/`if`/`unless`/`with` expands into a full block with a tab
   stop for its argument and body.
 - Selecting a helper (e.g. `uppercase`) expands into a full mustache with a
