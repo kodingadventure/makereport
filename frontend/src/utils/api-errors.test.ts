@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { goweasyLabelsEn } from "../../embed/goweasy-designer-labels";
+import { makeReportLabelsEn } from "../../embed/makereport-designer-labels";
 import { apiErrorMessage, apiErrorMessageAsync, slugConflictMessage } from "./api-errors";
 
-const t = (key: keyof typeof goweasyLabelsEn, vars?: Record<string, string | number>) =>
-  goweasyLabelsEn[key].replace(/\{(\w+)\}/g, (m, n: string) =>
+const t = (key: keyof typeof makeReportLabelsEn, vars?: Record<string, string | number>) =>
+  makeReportLabelsEn[key].replace(/\{(\w+)\}/g, (m, n: string) =>
     vars && n in vars ? `${vars[n]}` : m,
   );
 

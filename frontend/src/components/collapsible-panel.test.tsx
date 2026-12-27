@@ -42,7 +42,7 @@ describe("CollapsiblePanel seams", () => {
 
     const closed = container.querySelector(".host-left") as HTMLElement;
     expect(closed).toHaveAttribute("data-collapsed", "true");
-    expect(closed.style.width).toBe("var(--goweasy-panel-rail-width, 40px)");
+    expect(closed.style.width).toBe("var(--makereport-panel-rail-width, 40px)");
   });
 
   it("keeps the rail width a var() and carries host CSS variables when collapsed", () => {
@@ -51,7 +51,10 @@ describe("CollapsiblePanel seams", () => {
         <PartsContext.Provider
           value={{
             styles: {
-              sidePanelLeft: { width: 360, "--goweasy-panel-rail-width": "24px" } as CSSProperties,
+              sidePanelLeft: {
+                width: 360,
+                "--makereport-panel-rail-width": "24px",
+              } as CSSProperties,
             },
           }}
         >
@@ -61,7 +64,7 @@ describe("CollapsiblePanel seams", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Hide Report Details" }));
     const closed = container.querySelector("[data-collapsed='true']") as HTMLElement;
-    expect(closed.style.width).toBe("var(--goweasy-panel-rail-width, 40px)");
-    expect(closed.style.getPropertyValue("--goweasy-panel-rail-width")).toBe("24px");
+    expect(closed.style.width).toBe("var(--makereport-panel-rail-width, 40px)");
+    expect(closed.style.getPropertyValue("--makereport-panel-rail-width")).toBe("24px");
   });
 });

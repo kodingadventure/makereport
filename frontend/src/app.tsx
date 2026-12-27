@@ -109,7 +109,7 @@ function AppContent({
     setSelectedTemplateId(null);
   };
 
-  // Back inside the editor: the host may take over via goweasy:close
+  // Back inside the editor: the host may take over via makereport:close
   // (preventDefault); otherwise return to the internal list.
   const handleEditorBack = () => {
     if (hostEvents.requestClose()) return;

@@ -38,7 +38,7 @@ describe("useLabels", () => {
       const exact = renderHook(() => useLabels(), { wrapper: wrapper("id-ID") });
       expect(exact.result.current.t("header.back")).toBe("Kembali (id-ID)");
       expect(exact.result.current.t("header.downloadPdf")).toBe("Unduh PDF (id)");
-      expect(exact.result.current.t("app.title")).toBe("Goweasy Designer");
+      expect(exact.result.current.t("app.title")).toBe("MakeReport Designer");
     } finally {
       delete dictionaries["id-ID"];
       dictionaries.id = originalId;

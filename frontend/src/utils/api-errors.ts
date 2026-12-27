@@ -1,5 +1,8 @@
 import axios from "axios";
-import { goweasyLabelsEn, type GoWeasyLabelKey } from "../../embed/goweasy-designer-labels";
+import {
+  makeReportLabelsEn,
+  type MakeReportLabelKey,
+} from "../../embed/makereport-designer-labels";
 import type { LabelsApi } from "../i18n/labels";
 
 interface ErrorBody {
@@ -35,7 +38,7 @@ async function blobBody(err: unknown): Promise<ErrorBody | null> {
 
 // codeKey returns the dictionary key for a server error code, or null for a
 // code this designer does not know (a consumer error, or a newer server).
-function codeKey(body: ErrorBody): GoWeasyLabelKey | null {
+function codeKey(body: ErrorBody): MakeReportLabelKey | null {
   if (typeof body.code !== "string") return null;
   const code = body.code;
   // request-failed carries only a status number; the server's own text
@@ -43,8 +46,8 @@ function codeKey(body: ErrorBody): GoWeasyLabelKey | null {
   if (code === "request-failed") return null;
   const detail = typeof body.params?.detail === "string" && body.params.detail !== "";
   const candidates = detail ? [`error.${code}-detail`, `error.${code}`] : [`error.${code}`];
-  const key = candidates.find((k) => k in goweasyLabelsEn);
-  return key ? (key as GoWeasyLabelKey) : null;
+  const key = candidates.find((k) => k in makeReportLabelsEn);
+  return key ? (key as MakeReportLabelKey) : null;
 }
 
 function bodyMessage(body: ErrorBody | null, t: T): string | null {
@@ -54,12 +57,12 @@ function bodyMessage(body: ErrorBody | null, t: T): string | null {
   return typeof body.error === "string" && body.error ? body.error : null;
 }
 
-function finalMessage(err: unknown, t: T, fallbackKey: GoWeasyLabelKey): string {
+function finalMessage(err: unknown, t: T, fallbackKey: MakeReportLabelKey): string {
   return err instanceof Error ? err.message : t(fallbackKey);
 }
 
 /** Translates a server error by its `code`, else shows the server's `error` text. */
-export function apiErrorMessage(err: unknown, t: T, fallbackKey: GoWeasyLabelKey): string {
+export function apiErrorMessage(err: unknown, t: T, fallbackKey: MakeReportLabelKey): string {
   return bodyMessage(responseBody(err), t) ?? finalMessage(err, t, fallbackKey);
 }
 
@@ -67,7 +70,7 @@ export function apiErrorMessage(err: unknown, t: T, fallbackKey: GoWeasyLabelKey
 export async function apiErrorMessageAsync(
   err: unknown,
   t: T,
-  fallbackKey: GoWeasyLabelKey,
+  fallbackKey: MakeReportLabelKey,
 ): Promise<string> {
   const body = (await blobBody(err)) ?? responseBody(err);
   return bodyMessage(body, t) ?? finalMessage(err, t, fallbackKey);

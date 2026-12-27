@@ -1,10 +1,10 @@
 /**
- * The <goweasy-designer> label contract.
+ * The <makereport-designer> label contract.
  *
- * `goweasyLabelsEn` is the built-in English dictionary: the fallback for every
+ * `makeReportLabelsEn` is the built-in English dictionary: the fallback for every
  * key, and the template to copy when translating. Type your own translation as
- * `GoWeasyLabels` to get a compile error for every missing key, or as
- * `Partial<GoWeasyLabels>` to override only some keys.
+ * `MakeReportLabels` to get a compile error for every missing key, or as
+ * `Partial<MakeReportLabels>` to override only some keys.
  *
  * Rules for consumers:
  * - Keys are additive: new keys may be added in later releases, existing keys
@@ -12,8 +12,8 @@
  * - `{name}` placeholders are interpolated at runtime and must not be
  *   translated or removed; keep them verbatim inside your translated text.
  */
-export const goweasyLabelsEn = {
-  "app.title": "Goweasy Designer",
+export const makeReportLabelsEn = {
+  "app.title": "MakeReport Designer",
   "app.newReport": "New Report",
   "header.back": "Back",
   "header.downloadPdf": "Download PDF",
@@ -93,7 +93,7 @@ export const goweasyLabelsEn = {
   "preview.unresolvedHint":
     "These template fields have no matching data — check for a typo or a renamed data source field:",
   "preview.blockedTitle": "Some images, fonts or stylesheets were blocked",
-  "preview.blockedHint": "These URLs are not on the allowed hosts list (Goweasy.SetAllowedHosts):",
+  "preview.blockedHint": "These URLs are not on the allowed hosts list (Engine.SetAllowedHosts):",
   "preview.frameTitle": "Report preview",
   "settings.reportName": "Report Name",
   "settings.reportNamePlaceholder": "e.g., Monthly Sales Report",
@@ -235,7 +235,7 @@ export const goweasyLabelsEn = {
   "error.request-failed": "{status}",
 } as const;
 
-export type GoWeasyLabelKey = keyof typeof goweasyLabelsEn;
+export type MakeReportLabelKey = keyof typeof makeReportLabelsEn;
 
 /** A complete dictionary. Type your own translation as this to get a compile error for every missing key. */
-export type GoWeasyLabels = Record<GoWeasyLabelKey, string>;
+export type MakeReportLabels = Record<MakeReportLabelKey, string>;

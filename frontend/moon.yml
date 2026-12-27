@@ -5,7 +5,7 @@ stack: "frontend"
 layer: "application"
 
 project:
-  name: "Goweasy UI"
+  name: "makereport UI"
   description: "Embedded report designer UI built with React, Mantine and Vite"
 
 tasks:

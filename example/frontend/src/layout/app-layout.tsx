@@ -55,7 +55,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" />
             <IconGauge size={28} />
             <Text fw={700} size="lg">
-              GoWeasy Example
+              MakeReport Example
             </Text>
           </Group>
         </Group>

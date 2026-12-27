@@ -16,7 +16,7 @@ export default defineConfig({
         changeOrigin: true,
       },
       // /designer serves widget.js + a thin HTML shell from the Go backend
-      // (embed.go) — proxy it too so <GoWeasyDesigner>'s
+      // (embed.go) — proxy it too so <MakeReportDesigner>'s
       // script tag resolves through the example frontend's own dev origin,
       // not just :8080 directly.
       "/designer": {

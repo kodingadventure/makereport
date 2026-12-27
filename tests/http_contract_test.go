@@ -596,7 +596,7 @@ func assertWidget(t *testing.T, c *client, base string) {
 	r := c.get(base + "/widget.js")
 	assert.Equal(t, 200, r.status)
 	assert.Equal(t, "application/javascript; charset=utf-8", r.contentType())
-	assert.True(t, strings.HasPrefix(string(r.body), `window.__GOWEASY_BASE_PATH__="`+base+`";`))
+	assert.True(t, strings.HasPrefix(string(r.body), `window.__MAKEREPORT_BASE_PATH__="`+base+`";`))
 }
 
 func assertShell(t *testing.T, c *client, base string) {

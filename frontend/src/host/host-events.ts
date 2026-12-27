@@ -25,14 +25,14 @@ const EVENT_INIT = { bubbles: true, composed: true, cancelable: true } as const;
 // a listener called preventDefault(), which means the host took over.
 export function createHostEvents(target: EventTarget): HostEvents {
   return {
-    requestClose: () => !target.dispatchEvent(new CustomEvent("goweasy:close", EVENT_INIT)),
+    requestClose: () => !target.dispatchEvent(new CustomEvent("makereport:close", EVENT_INIT)),
     downloadPdf: (blob, filename) =>
       !target.dispatchEvent(
-        new CustomEvent("goweasy:download-pdf", { ...EVENT_INIT, detail: { blob, filename } }),
+        new CustomEvent("makereport:download-pdf", { ...EVENT_INIT, detail: { blob, filename } }),
       ),
     dirtyChange: (dirty) => {
       target.dispatchEvent(
-        new CustomEvent("goweasy:dirty-change", {
+        new CustomEvent("makereport:dirty-change", {
           bubbles: true,
           composed: true,
           detail: { dirty },

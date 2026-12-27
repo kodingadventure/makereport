@@ -3,12 +3,12 @@ import { IconRefresh } from "@tabler/icons-react";
 import { useEffect } from "react";
 import { useFonts } from "../hooks/use-fonts";
 import { useLabels, type LabelsApi } from "../i18n/labels";
-import type { GoWeasyLabelKey } from "../../embed/goweasy-designer-labels";
+import type { MakeReportLabelKey } from "../../embed/makereport-designer-labels";
 import { Font } from "../types";
 
 const FACE_LABELS: {
   key: "regular" | "bold" | "italic" | "boldItalic";
-  label: GoWeasyLabelKey;
+  label: MakeReportLabelKey;
 }[] = [
   { key: "regular", label: "fonts.faceRegular" },
   { key: "bold", label: "fonts.faceBold" },

@@ -9,7 +9,7 @@ import {
   Text,
   Tooltip,
 } from "@mantine/core";
-import type { GoWeasyLabelKey } from "../../embed/goweasy-designer-labels";
+import type { MakeReportLabelKey } from "../../embed/makereport-designer-labels";
 import { IconLock, IconLockOpen } from "@tabler/icons-react";
 import { useLabels } from "../i18n/labels";
 import {
@@ -30,7 +30,7 @@ interface MarginInputProps {
 
 type Side = Exclude<keyof MarginSides, "unit">;
 
-const SIDES: { key: Side; label: GoWeasyLabelKey }[] = [
+const SIDES: { key: Side; label: MakeReportLabelKey }[] = [
   { key: "top", label: "settings.marginTop" },
   { key: "right", label: "settings.marginRight" },
   { key: "bottom", label: "settings.marginBottom" },

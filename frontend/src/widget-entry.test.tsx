@@ -36,11 +36,11 @@ type ThemedElement = HTMLElement & {
   newReportButton?: unknown;
 };
 
-describe("GoweasyDesignerElement theme passthrough", () => {
+describe("MakeReportDesignerElement theme passthrough", () => {
   let el: ThemedElement;
 
   beforeEach(() => {
-    el = document.createElement("goweasy-designer") as ThemedElement;
+    el = document.createElement("makereport-designer") as ThemedElement;
     act(() => {
       document.body.appendChild(el);
     });
@@ -73,14 +73,14 @@ describe("GoweasyDesignerElement theme passthrough", () => {
     const portalTarget = themeCapture.theme?.components?.Portal?.defaultProps?.target as
       HTMLElement | undefined;
     expect(portalTarget).not.toBe(consumerPortalTarget);
-    expect(portalTarget?.getAttribute("data-goweasy-designer")).toBe("");
+    expect(portalTarget?.getAttribute("data-makereport-designer")).toBe("");
   });
 
   it("nests the Portal target inside another scope element so scheme-keyed rules match", () => {
     const portalTarget = themeCapture.theme?.components?.Portal?.defaultProps?.target as
       HTMLElement | undefined;
     const outer = portalTarget?.parentElement;
-    expect(outer?.getAttribute("data-goweasy-designer")).toBe("");
+    expect(outer?.getAttribute("data-makereport-designer")).toBe("");
     expect(portalTarget?.getAttribute("data-mantine-color-scheme")).toBeTruthy();
   });
 
@@ -92,8 +92,8 @@ describe("GoweasyDesignerElement theme passthrough", () => {
     expect(themeCapture.defaultColorScheme).toBe("light");
     expect(themeCapture.forceColorScheme).toBeUndefined();
     expect(themeCapture.rootElement).not.toBe(document.documentElement);
-    expect(themeCapture.rootElement?.getAttribute("data-goweasy-designer")).toBe("");
-    expect(themeCapture.cssVariablesSelector).toBe("[data-goweasy-designer]");
+    expect(themeCapture.rootElement?.getAttribute("data-makereport-designer")).toBe("");
+    expect(themeCapture.cssVariablesSelector).toBe("[data-makereport-designer]");
   });
 
   it("forces the requested light/dark scheme, scoped to the widget's own root element", () => {
@@ -102,7 +102,7 @@ describe("GoweasyDesignerElement theme passthrough", () => {
     });
 
     expect(themeCapture.forceColorScheme).toBe("dark");
-    expect(themeCapture.rootElement?.getAttribute("data-goweasy-designer")).toBe("");
+    expect(themeCapture.rootElement?.getAttribute("data-makereport-designer")).toBe("");
     expect(themeCapture.rootElement).not.toBe(document.documentElement);
   });
 
@@ -116,13 +116,13 @@ describe("GoweasyDesignerElement theme passthrough", () => {
   });
 });
 
-describe("GoweasyDesignerElement labels", () => {
+describe("MakeReportDesignerElement labels", () => {
   let el: ThemedElement;
 
   const newReportButton = () => within(el).getByRole("button", { name: /New Report|Baru|Tutup/ });
 
   beforeEach(() => {
-    el = document.createElement("goweasy-designer") as ThemedElement;
+    el = document.createElement("makereport-designer") as ThemedElement;
     act(() => {
       document.body.appendChild(el);
     });
@@ -136,7 +136,7 @@ describe("GoweasyDesignerElement labels", () => {
 
   it("renders English by default and sets lang on the mount element", () => {
     expect(newReportButton()).toHaveTextContent("New Report");
-    expect(el.querySelector("[data-goweasy-designer]")?.getAttribute("lang")).toBe("en");
+    expect(el.querySelector("[data-makereport-designer]")?.getAttribute("lang")).toBe("en");
   });
 
   it("swaps labels after mount without remounting", () => {
@@ -154,7 +154,7 @@ describe("GoweasyDesignerElement labels", () => {
     act(() => {
       el.locale = "id";
     });
-    expect(el.querySelector("[data-goweasy-designer]")?.getAttribute("lang")).toBe("id");
+    expect(el.querySelector("[data-makereport-designer]")?.getAttribute("lang")).toBe("id");
     expect(newReportButton()).toBe(before);
   });
 

@@ -45,7 +45,7 @@ func TestWriteContractFilesMarksNewFiles(t *testing.T) {
 	})
 
 	t.Run("only a deleted file is marked new on rewrite", func(t *testing.T) {
-		removed := "goweasy-designer-labels.ts"
+		removed := "makereport-designer-labels.ts"
 		require.NoError(t, os.Remove(filepath.Join(outDir, removed)))
 
 		written, err := writeContractFiles(outDir)
@@ -83,11 +83,11 @@ func TestCheckContractFiles(t *testing.T) {
 		_, err := writeContractFiles(outDir)
 		require.NoError(t, err)
 
-		edited := filepath.Join(outDir, "goweasy-designer.tsx")
+		edited := filepath.Join(outDir, "makereport-designer.tsx")
 		require.NoError(t, os.WriteFile(edited, []byte("// edited\n"), 0o644))
 
 		drifted, err := checkContractFiles(outDir)
 		require.NoError(t, err)
-		assert.Equal(t, []string{"goweasy-designer.tsx"}, drifted)
+		assert.Equal(t, []string{"makereport-designer.tsx"}, drifted)
 	})
 }

@@ -98,10 +98,10 @@ func TestRegisterRoutes_WithBasePath(t *testing.T) {
 }
 
 // TestServeUI_PrefixesWidgetJSForBasePath verifies that widget.js — the
-// only embedded frontend artifact — carries a window.__GOWEASY_BASE_PATH__
+// only embedded frontend artifact — carries a window.__MAKEREPORT_BASE_PATH__
 // assignment prefixed onto the bundled script for the configured base
 // path, and that the full-page shell references widget.js under that
-// same base path and mounts <goweasy-designer>.
+// same base path and mounts <makereport-designer>.
 func TestServeUI_PrefixesWidgetJSForBasePath(t *testing.T) {
 	engine := New()
 	engine.SetBasePath("/designer")
@@ -116,7 +116,7 @@ func TestServeUI_PrefixesWidgetJSForBasePath(t *testing.T) {
 		t.Fatalf("read body: %v", err)
 	}
 	js := string(body)
-	if !strings.HasPrefix(js, `window.__GOWEASY_BASE_PATH__="/designer";`) {
+	if !strings.HasPrefix(js, `window.__MAKEREPORT_BASE_PATH__="/designer";`) {
 		t.Errorf("expected widget.js prefixed with base path global, got: %.200s", js)
 	}
 
@@ -132,8 +132,8 @@ func TestServeUI_PrefixesWidgetJSForBasePath(t *testing.T) {
 	if !strings.Contains(html, `src="/designer/widget.js"`) {
 		t.Errorf("expected shell to load widget.js under /designer, got: %s", html)
 	}
-	if !strings.Contains(html, "<goweasy-designer") {
-		t.Errorf("expected shell to mount <goweasy-designer>, got: %s", html)
+	if !strings.Contains(html, "<makereport-designer") {
+		t.Errorf("expected shell to mount <makereport-designer>, got: %s", html)
 	}
 }
 
@@ -152,7 +152,7 @@ func TestServeUI_NoBasePathServesRootWidgetJS(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read body: %v", err)
 	}
-	if !strings.HasPrefix(string(body), `window.__GOWEASY_BASE_PATH__="";`) {
+	if !strings.HasPrefix(string(body), `window.__MAKEREPORT_BASE_PATH__="";`) {
 		t.Errorf("expected empty base path global, got: %.200s", string(body))
 	}
 

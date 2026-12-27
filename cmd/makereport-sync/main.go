@@ -1,4 +1,4 @@
-// Command makereport-sync distributes makereport's <GoWeasyDesigner/> React embed
+// Command makereport-sync distributes makereport's <MakeReportDesigner/> React embed
 // contract (frontend/embed/*) into a consumer app's own source tree, so
 // consumers don't have to hand copy-paste it. Run it with `go run`, pinned
 // to the makereport version already required in the consumer's go.mod/go.sum:
@@ -34,7 +34,7 @@ func main() {
 }
 
 func printUsage(w io.Writer) {
-	_, _ = fmt.Fprint(w, `makereport-sync distributes makereport's <GoWeasyDesigner/> React embed
+	_, _ = fmt.Fprint(w, `makereport-sync distributes makereport's <MakeReportDesigner/> React embed
 contract into a consumer app's source tree.
 
 Usage:
@@ -43,8 +43,8 @@ Usage:
 
 Flags:
 
-  --out    Destination directory for goweasy-designer.tsx and
-           goweasy-designer-elements.d.ts (required).
+  --out    Destination directory for makereport-designer.tsx and
+           makereport-designer-elements.d.ts (required).
   --check  Don't write anything; exit non-zero if the destination files are
            missing or differ from the embedded source. Intended for CI
            drift checks after bumping the makereport version.

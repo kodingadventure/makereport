@@ -1,8 +1,8 @@
-import type { GoWeasyLabels } from "../../embed/goweasy-designer-labels";
+import type { MakeReportLabels } from "../../embed/makereport-designer-labels";
 
 /** Indonesian dictionary. Every key of the English dictionary must be translated. */
-export const labelsId: GoWeasyLabels = {
-  "app.title": "Goweasy Designer",
+export const labelsId: MakeReportLabels = {
+  "app.title": "MakeReport Designer",
   "app.newReport": "Laporan Baru",
   "header.back": "Kembali",
   "header.downloadPdf": "Unduh PDF",
@@ -83,7 +83,7 @@ export const labelsId: GoWeasyLabels = {
     "Field template ini tidak punya data yang cocok — periksa salah ketik atau field sumber data yang diganti nama:",
   "preview.blockedTitle": "Beberapa gambar, font, atau stylesheet diblokir",
   "preview.blockedHint":
-    "URL ini tidak ada di daftar host yang diizinkan (Goweasy.SetAllowedHosts):",
+    "URL ini tidak ada di daftar host yang diizinkan (Engine.SetAllowedHosts):",
   "preview.frameTitle": "Pratinjau laporan",
   "settings.reportName": "Nama Laporan",
   "settings.reportNamePlaceholder": "mis., Laporan Penjualan Bulanan",

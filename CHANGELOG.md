@@ -27,6 +27,12 @@ The notes below are for code that used this library under its old name, goweasy 
 | `GOWEASY_PDF_ENGINE` | `MAKEREPORT_PDF_ENGINE` |
 | `goweasy-sync` | `makereport-sync` |
 | error prefix `goweasy: ` | error prefix `makereport: ` |
+| `<goweasy-designer>` | `<makereport-designer>` |
+| `<GoWeasyDesigner/>` and the `GoWeasy…` types | `<MakeReportDesigner/>`, `MakeReport…` |
+| `goweasyLabelsEn` | `makeReportLabelsEn` |
+| events `goweasy:…` | `makereport:…` |
+| `--goweasy-panel-rail-width`, `--goweasy-panel-rail-gap` | `--makereport-panel-rail-width`, `--makereport-panel-rail-gap` |
+| `goweasy-designer*.ts(x)` | `makereport-designer*.ts(x)` |
 
 - Install Fagus 1.5 or newer. See [PDF engine setup](https://github.com/kodingadventure/makereport/blob/main/docs/guide/pdf-engine.md).
 - `GOWEASY_PDF_ENGINE` is no longer read. Set `MAKEREPORT_PDF_ENGINE` only if `fagus` is not on `PATH`. A path you pass to `SetPDFEngine` must be the `fagus` program.
@@ -41,4 +47,5 @@ The notes below are for code that used this library under its old name, goweasy 
 | `pdf-engine-python-too-old`, `pdf-engine-weasyprint-too-old`, `pdf-engine-fagus-too-old` | `pdf-engine-too-old` (`version`, `minimum`) |
 | `pdf-engine-weasyprint-missing` | removed |
 
-- If your app holds a copy of the embed contract, run `makereport-sync embed-types` again to get the new label keys (`error.pdf-engine-too-old`), and update your own `labels`.
+- If your app holds a copy of the embed contract, run `makereport-sync embed-types`, then delete the three old `goweasy-designer*` files (the command does not remove them) and update your imports. Also update your own `labels` for the new label key `error.pdf-engine-too-old`.
+- The designer forgets each user's saved light/dark choice once, because its storage key changed.

@@ -17,23 +17,23 @@ declare global {
   interface Window {
     // Injected into index.html at serve time by embed.go,
     // carrying whatever mount path the consumer passed to
-    // Goweasy.SetBasePath. The frontend is built once with a root asset
+    // Engine.SetBasePath. The frontend is built once with a root asset
     // base, so this is the only way it learns its mount path at runtime.
-    __GOWEASY_BASE_PATH__?: string;
+    __MAKEREPORT_BASE_PATH__?: string;
   }
 }
 
 // defaultAPIBaseURL derives the API root from the base path the Go server
 // injected into index.html (see embed.go), keeping it in sync
-// with wherever the SPA itself is mounted (Goweasy.SetBasePath) without
+// with wherever the SPA itself is mounted (Engine.SetBasePath) without
 // hardcoding a second absolute "/api" path that would break under a
 // non-root mount. Falls back to Vite's BASE_URL for the dev server, which
 // serves index.html directly and never injects the global.
 function defaultAPIBaseURL(): string {
-  return apiBaseURLFor(window.__GOWEASY_BASE_PATH__ ?? import.meta.env.BASE_URL ?? "/");
+  return apiBaseURLFor(window.__MAKEREPORT_BASE_PATH__ ?? import.meta.env.BASE_URL ?? "/");
 }
 
-// apiBaseURLFor maps a mount path (what Goweasy.SetBasePath was given) to
+// apiBaseURLFor maps a mount path (what Engine.SetBasePath was given) to
 // the API root under it. The widget uses it for its per-instance `base-path`.
 export function apiBaseURLFor(basePath: string): string {
   return basePath.endsWith("/") ? `${basePath}api` : `${basePath}/api`;
@@ -41,7 +41,7 @@ export function apiBaseURLFor(basePath: string): string {
 
 export type AuthHeaderProvider = () => Record<string, string> | undefined | null;
 
-export class GoweasyAPI {
+export class MakeReportAPI {
   private client: AxiosInstance;
   private authHeaderProvider: AuthHeaderProvider | null = null;
 
@@ -57,7 +57,7 @@ export class GoweasyAPI {
         extra = this.authHeaderProvider?.();
       } catch (err) {
         console.error(
-          "[goweasy] authHeaderProvider threw; sending request without extra auth headers",
+          "[makereport] authHeaderProvider threw; sending request without extra auth headers",
           err,
         );
       }
@@ -191,4 +191,4 @@ export function previewRequest(
   return request;
 }
 
-export const api = new GoweasyAPI();
+export const api = new MakeReportAPI();

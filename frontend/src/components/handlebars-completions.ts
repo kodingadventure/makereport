@@ -21,7 +21,7 @@ import {
 
 export { assetCompletionSource } from "./handlebars-asset-completions";
 
-// Goweasy built-in helpers (internal/handlebars/helpers.go). Shown for raw
+// makereport built-in helpers (internal/handlebars/helpers.go). Shown for raw
 // template expressions.
 const HELPERS: { label: string; detail: string }[] = [
   ["uppercase", "uppercase str"],

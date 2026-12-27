@@ -11,12 +11,12 @@ import type {
   MantineThemeOverride,
   TextProps,
 } from "@mantine/core";
-import type { GoWeasyLabels } from "./goweasy-designer-labels";
+import type { MakeReportLabels } from "./makereport-designer-labels";
 
 declare module "react" {
   namespace JSX {
     interface IntrinsicElements {
-      "goweasy-designer": DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> & {
+      "makereport-designer": DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement> & {
         "template-id"?: string;
         "base-path"?: string;
       };
@@ -25,13 +25,13 @@ declare module "react" {
 }
 
 /**
- * Canonical contract for the `<goweasy-designer>` Custom Element — the
- * payload shape of its `goweasy:save` CustomEvent's `detail`. Deliberately
- * decoupled from goweasy's internal Template type so this file has no
+ * Canonical contract for the `<makereport-designer>` Custom Element — the
+ * payload shape of its `makereport:save` CustomEvent's `detail`. Deliberately
+ * decoupled from makereport's internal Template type so this file has no
  * dependency on frontend/src (it's copy-pasted standalone into consumer
  * repos).
  */
-export interface GoWeasySavedTemplate {
+export interface MakeReportSavedTemplate {
   id: string;
   name: string;
   slug: string;
@@ -39,41 +39,41 @@ export interface GoWeasySavedTemplate {
 }
 
 /**
- * Payload of the `goweasy:download-pdf` CustomEvent's `detail`, and the
+ * Payload of the `makereport:download-pdf` CustomEvent's `detail`, and the
  * arguments of the `onDownloadPdf` prop: the rendered PDF and the filename
  * the widget would have used for its built-in download.
  */
-export interface GoWeasyPdfDownload {
+export interface MakeReportPdfDownload {
   blob: Blob;
   filename: string;
 }
 
-/** Payload of the `goweasy:dirty-change` CustomEvent's `detail`. */
-export interface GoWeasyDirtyChange {
+/** Payload of the `makereport:dirty-change` CustomEvent's `detail`. */
+export interface MakeReportDirtyChange {
   dirty: boolean;
 }
 
 /**
- * Canonical contract for the `<GoWeasyDesigner/>` React wrapper
- * (`goweasy-designer.tsx`). Don't edit the copied files: `goweasy-sync`
+ * Canonical contract for the `<MakeReportDesigner/>` React wrapper
+ * (`makereport-designer.tsx`). Don't edit the copied files: `makereport-sync`
  * overwrites them. If you need extra props, extend this interface in a
  * wrapper component of your own, in a separate file:
  *
  * ```ts
- * interface MyDesignerProps extends GoWeasyDesignerProps {
+ * interface MyDesignerProps extends MakeReportDesignerProps {
  *   readOnlyNotice?: string;
  * }
  * ```
  *
- * and handle the new fields there, passing the rest to `GoWeasyDesigner`.
+ * and handle the new fields there, passing the rest to `MakeReportDesigner`.
  */
-export interface GoWeasyDesignerProps {
+export interface MakeReportDesignerProps {
   /** Opens directly in the editor for this template, skipping the list.
    * Read at mount and whenever it changes (changing it remounts the
    * widget's internal App state — see widget-entry.tsx's `key` prop). */
   templateId?: string | null;
   /** Fires after a template is successfully created or updated. */
-  onSave?: (template: GoWeasySavedTemplate) => void;
+  onSave?: (template: MakeReportSavedTemplate) => void;
   /** Fires when the user clicks the editor's Back button. When given, the
    * widget does NOT navigate to its internal template list — the host owns
    * navigation. Omit to keep the built-in list. */
@@ -99,12 +99,12 @@ export interface GoWeasyDesignerProps {
    * authenticates the widget's requests some other way (e.g. a same-origin
    * session cookie) — the widget sends no extra headers by default.
    *
-   * Scoped to this one `<GoWeasyDesigner/>` instance, so several designers
+   * Scoped to this one `<MakeReportDesigner/>` instance, so several designers
    * on one page can authenticate independently.
    */
   getAuthHeaders?: () => Record<string, string> | undefined | null;
   /**
-   * Mount path of the goweasy backend this designer talks to — the exact
+   * Mount path of the makereport backend this designer talks to — the exact
    * value passed to `SetBasePath(...)` on the Go side. Omit to use the page's
    * default (the `basePath` the `widget.js` script was served from). Set it
    * per instance to point several designers on one page at different
@@ -141,17 +141,17 @@ export interface GoWeasyDesignerProps {
   /**
    * Overrides individual UI texts on top of `locale`'s dictionary; keys missing
    * here fall back to it, then to English. For a full translation, type your
-   * dictionary as `GoWeasyLabels` (start from `goweasyLabelsEn`) so a missing
+   * dictionary as `MakeReportLabels` (start from `makeReportLabelsEn`) so a missing
    * key fails to compile. A button's own `children` (e.g. `backButton`, `saveButton`) wins
    * over both. Keep the object stable (a constant or `useMemo`).
    */
-  labels?: Partial<GoWeasyLabels>;
+  labels?: Partial<MakeReportLabels>;
   /**
-   * Header title. Omit for the default "Goweasy Designer"; pass `null` or
+   * Header title. Omit for the default "MakeReport Designer"; pass `null` or
    * `""` to hide the title text entirely (the icon, if shown, stays); pass
    * a string to just change the text; pass Mantine `TextProps` (e.g. `{
    * children: "My Reports", fw: 900, c: "grape" }`) for full control over
-   * content and styling — `children` falls back to "Goweasy Designer" if
+   * content and styling — `children` falls back to "MakeReport Designer" if
    * omitted from the object form.
    */
   title?: string | null | (TextProps & { children?: ReactNode });
@@ -184,7 +184,7 @@ export interface GoWeasyDesignerProps {
    * label; pass `false` to hide it entirely; pass Mantine `ButtonProps`
    * (e.g. `{ children: "Close", size: "xs" }`) for a custom label and/or
    * styling — `children` falls back to "Back" whenever the object omits it.
-   * `onClick` overrides the built-in behavior, including `goweasy:close`.
+   * `onClick` overrides the built-in behavior, including `makereport:close`.
    *
    * Keep the object referentially stable (module constant or `useMemo`) so the
    * React wrapper does not re-apply it on every render.
@@ -195,7 +195,7 @@ export interface GoWeasyDesignerProps {
    * default label; pass `false` to hide it entirely; pass Mantine
    * `ButtonProps` for a custom label and/or styling — `children` falls back
    * to "Download PDF" whenever the object omits it. `onClick` overrides the
-   * built-in behavior, including `goweasy:download-pdf`.
+   * built-in behavior, including `makereport:download-pdf`.
    *
    * Keep the object referentially stable (module constant or `useMemo`) so the
    * React wrapper does not re-apply it on every render.
@@ -220,16 +220,16 @@ export interface GoWeasyDesignerProps {
   defaultPanelsCollapsed?: boolean | { left?: boolean; right?: boolean };
   /**
    * Applies inline styles to specific parts of the widget's internal
-   * layout, keyed by part name. The part list (see `GoWeasyDesignerPart`) is
+   * layout, keyed by part name. The part list (see `MakeReportDesignerPart`) is
    * copy-pasted into consumer repos: adding a part later is
    * additive/non-breaking, renaming or removing one is not.
    */
-  styles?: GoWeasyDesignerStyles;
+  styles?: MakeReportDesignerStyles;
   /**
    * Applies extra CSS classes to specific parts of the widget's internal
    * layout, keyed by part name. See `styles` for the part-name contract.
    */
-  classNames?: GoWeasyDesignerClassNames;
+  classNames?: MakeReportDesignerClassNames;
   className?: string;
   style?: CSSProperties;
 }
@@ -242,7 +242,7 @@ export interface GoWeasyDesignerProps {
  * - `header`: the top header bar.
  * - `editorArea`: the editor area below the header.
  * - `sidePanelLeft`: the left side panel (Report Details). When collapsed, its
- *   width and gap come from `GoWeasyDesignerCssVars`; `width` in `styles`
+ *   width and gap come from `MakeReportDesignerCssVars`; `width` in `styles`
  *   applies only while open.
  * - `sidePanelRight`: the right side panel (Available Fields). Same collapsed
  *   rule as `sidePanelLeft`.
@@ -253,7 +253,7 @@ export interface GoWeasyDesignerProps {
  * The list is additive: seams may be added later but are never renamed or
  * removed.
  */
-export type GoWeasyDesignerPart =
+export type MakeReportDesignerPart =
   | "root"
   | "header"
   | "editorArea"
@@ -267,20 +267,20 @@ export type GoWeasyDesignerPart =
  * CSS variables the widget reads. Set them in `styles` on the part they
  * affect, or on `root` to reach every part below it.
  *
- * - `--goweasy-panel-rail-width`: width of a collapsed side panel's rail
+ * - `--makereport-panel-rail-width`: width of a collapsed side panel's rail
  *   (default `40px`).
- * - `--goweasy-panel-rail-gap`: space between a collapsed side panel's rail
+ * - `--makereport-panel-rail-gap`: space between a collapsed side panel's rail
  *   and the editor tabs (default the theme's `md` spacing).
  *
- * The list is additive, like `GoWeasyDesignerPart`.
+ * The list is additive, like `MakeReportDesignerPart`.
  */
-export interface GoWeasyDesignerCssVars {
-  "--goweasy-panel-rail-width"?: string;
-  "--goweasy-panel-rail-gap"?: string;
+export interface MakeReportDesignerCssVars {
+  "--makereport-panel-rail-width"?: string;
+  "--makereport-panel-rail-gap"?: string;
 }
 
-export type GoWeasyDesignerStyles = Partial<
-  Record<GoWeasyDesignerPart, CSSProperties & GoWeasyDesignerCssVars>
+export type MakeReportDesignerStyles = Partial<
+  Record<MakeReportDesignerPart, CSSProperties & MakeReportDesignerCssVars>
 >;
 
-export type GoWeasyDesignerClassNames = Partial<Record<GoWeasyDesignerPart, string>>;
+export type MakeReportDesignerClassNames = Partial<Record<MakeReportDesignerPart, string>>;

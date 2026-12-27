@@ -25,7 +25,7 @@ test("host controls: onClose navigates the host, download-pdf event is handed to
     await page.evaluate(() => {
       const w = window as unknown as { __dirty: boolean[] };
       w.__dirty = [];
-      document.querySelector("goweasy-designer")?.addEventListener("goweasy:dirty-change", (event) => {
+      document.querySelector("makereport-designer")?.addEventListener("makereport:dirty-change", (event) => {
         w.__dirty.push((event as CustomEvent<{ dirty: boolean }>).detail.dirty);
       });
     });
@@ -75,7 +75,7 @@ test("host controls: onClose navigates the host, download-pdf event is handed to
   await test.step("inner seams take host classes", async () => {
     await page.goto("/templates/designer");
     await page.evaluate(() => {
-      const el = document.querySelector("goweasy-designer") as (HTMLElement & { classNames?: unknown }) | null;
+      const el = document.querySelector("makereport-designer") as (HTMLElement & { classNames?: unknown }) | null;
       if (el) {
         el.classNames = {
           sidePanelLeft: "e2e-left",
@@ -102,7 +102,7 @@ test("host controls: onClose navigates the host, download-pdf event is handed to
   await test.step("defaultPanelsCollapsed starts the editor with panels collapsed", async () => {
     await page.goto("/templates/designer");
     await page.evaluate(() => {
-      const el = document.querySelector("goweasy-designer") as
+      const el = document.querySelector("makereport-designer") as
         (HTMLElement & { defaultPanelsCollapsed?: unknown }) | null;
       if (el) el.defaultPanelsCollapsed = true;
     });
@@ -119,13 +119,13 @@ test("host controls: onClose navigates the host, download-pdf event is handed to
   await test.step("host spacing reaches editorArea and collapsed rails", async () => {
     await page.goto("/templates/designer");
     await page.evaluate(() => {
-      const el = document.querySelector("goweasy-designer") as
+      const el = document.querySelector("makereport-designer") as
         (HTMLElement & { defaultPanelsCollapsed?: unknown; styles?: unknown }) | null;
       if (!el) return;
       el.defaultPanelsCollapsed = true;
       el.styles = {
         editorArea: { padding: "32px 24px" },
-        root: { "--goweasy-panel-rail-width": "28px", "--goweasy-panel-rail-gap": "4px" },
+        root: { "--makereport-panel-rail-width": "28px", "--makereport-panel-rail-gap": "4px" },
       };
     });
     await page
@@ -144,7 +144,7 @@ test("host controls: onClose navigates the host, download-pdf event is handed to
     });
     expect(rail).toEqual({ width: 28, gap: "4px" });
     await page.evaluate(() => {
-      const el = document.querySelector("goweasy-designer") as
+      const el = document.querySelector("makereport-designer") as
         (HTMLElement & { defaultPanelsCollapsed?: unknown; styles?: unknown }) | null;
       if (!el) return;
       el.styles = null;
@@ -156,7 +156,7 @@ test("host controls: onClose navigates the host, download-pdf event is handed to
     await openEditor();
     const setProps = (props: { locale?: string | null; labels?: Record<string, string> | null }) =>
       page.evaluate((p) => {
-        const el = document.querySelector("goweasy-designer") as
+        const el = document.querySelector("makereport-designer") as
           (HTMLElement & { locale?: unknown; labels?: unknown }) | null;
         if (!el) return;
         if ("locale" in p) el.locale = p.locale;
@@ -184,8 +184,8 @@ test("host controls: onClose navigates the host, download-pdf event is handed to
       downloaded = true;
     });
     await page.evaluate(() => {
-      const el = document.querySelector("goweasy-designer");
-      el?.addEventListener("goweasy:download-pdf", (event) => {
+      const el = document.querySelector("makereport-designer");
+      el?.addEventListener("makereport:download-pdf", (event) => {
         event.preventDefault();
         const detail = (event as CustomEvent<{ blob: Blob; filename: string }>).detail;
         (window as unknown as { __pdf?: { filename: string; size: number } }).__pdf = {

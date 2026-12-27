@@ -1,6 +1,6 @@
 THIRD-PARTY NOTICES
 
-The goweasy designer widget (widget.js) bundles the npm packages below.
+The makereport designer widget (widget.js) bundles the npm packages below.
 Generated at build time by third-party-notices.ts; do not edit by hand.
 
 ========================================================================
