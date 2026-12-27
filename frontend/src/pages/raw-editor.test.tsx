@@ -2,7 +2,7 @@ import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ApiContext } from "../api/api-context";
-import type { GoweasyAPI } from "../api/client";
+import type { MakeReportAPI } from "../api/client";
 import { emptyConfig, type Template } from "../types";
 import RawEditor from "./raw-editor";
 
@@ -40,7 +40,7 @@ function renderEditor() {
     listDataSources: vi.fn().mockResolvedValue([]),
     listAssets: vi.fn().mockResolvedValue({ data: [], skip: 0, limit: 100 }),
     listFonts: vi.fn().mockResolvedValue([]),
-  } as unknown as GoweasyAPI;
+  } as unknown as MakeReportAPI;
   render(
     <MantineProvider>
       <ApiContext.Provider value={fakeApi}>

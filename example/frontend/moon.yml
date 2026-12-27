@@ -6,7 +6,7 @@ layer: "application"
 
 project:
   name: "Example Frontend"
-  description: "React + Mantine consumer app for the GoWeasy example (companies, invoices, payments)"
+  description: "React + Mantine consumer app for the makereport example (companies, invoices, payments)"
 
 tasks:
   dev:

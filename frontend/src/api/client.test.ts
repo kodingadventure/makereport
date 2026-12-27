@@ -23,11 +23,11 @@ vi.mock("axios", () => ({
   },
 }));
 
-import { GoweasyAPI, apiBaseURLFor, previewRequest } from "./client";
+import { MakeReportAPI, apiBaseURLFor, previewRequest } from "./client";
 import { emptyConfig } from "../types";
 
-describe("GoweasyAPI", () => {
-  const api = new GoweasyAPI();
+describe("MakeReportAPI", () => {
+  const api = new MakeReportAPI();
 
   beforeEach(() => {
     mocks.post.mockReset();
@@ -135,8 +135,8 @@ describe("auth header provider", () => {
   type Interceptor = NonNullable<typeof mocks.requestInterceptor>;
 
   // Builds a client and captures the request interceptor it registered.
-  function newClient(): { client: GoweasyAPI; intercept: Interceptor } {
-    const client = new GoweasyAPI();
+  function newClient(): { client: MakeReportAPI; intercept: Interceptor } {
+    const client = new MakeReportAPI();
     return { client, intercept: mocks.requestInterceptor as Interceptor };
   }
 

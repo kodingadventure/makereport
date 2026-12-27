@@ -100,7 +100,7 @@ export interface TemplateListResult {
   limit: number;
 }
 
-// Body for GoWeasy's render endpoints — config and dataSource are passed
+// Body for makereport's render endpoints — config and dataSource are passed
 // through opaquely, never interpreted by the example app.
 export interface RenderRequest {
   config: Record<string, unknown>;

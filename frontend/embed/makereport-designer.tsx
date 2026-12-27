@@ -7,27 +7,27 @@ import type {
   TextProps,
 } from "@mantine/core";
 import type {
-  GoWeasyDesignerClassNames,
-  GoWeasyDesignerProps,
-  GoWeasySavedTemplate,
-  GoWeasyDesignerStyles,
-  GoWeasyPdfDownload,
-  GoWeasyDirtyChange,
-} from "./goweasy-designer-elements";
-import type { GoWeasyLabels } from "./goweasy-designer-labels";
+  MakeReportDesignerClassNames,
+  MakeReportDesignerProps,
+  MakeReportSavedTemplate,
+  MakeReportDesignerStyles,
+  MakeReportPdfDownload,
+  MakeReportDirtyChange,
+} from "./makereport-designer-elements";
+import type { MakeReportLabels } from "./makereport-designer-labels";
 
 export type {
-  GoWeasyDesignerClassNames,
-  GoWeasyDesignerCssVars,
-  GoWeasyDesignerPart,
-  GoWeasyDesignerProps,
-  GoWeasySavedTemplate,
-  GoWeasyDesignerStyles,
-  GoWeasyPdfDownload,
-  GoWeasyDirtyChange,
-} from "./goweasy-designer-elements";
-export { goweasyLabelsEn } from "./goweasy-designer-labels";
-export type { GoWeasyLabelKey, GoWeasyLabels } from "./goweasy-designer-labels";
+  MakeReportDesignerClassNames,
+  MakeReportDesignerCssVars,
+  MakeReportDesignerPart,
+  MakeReportDesignerProps,
+  MakeReportSavedTemplate,
+  MakeReportDesignerStyles,
+  MakeReportPdfDownload,
+  MakeReportDirtyChange,
+} from "./makereport-designer-elements";
+export { makeReportLabelsEn } from "./makereport-designer-labels";
+export type { MakeReportLabelKey, MakeReportLabels } from "./makereport-designer-labels";
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   if (typeof v !== "object" || v === null) return false;
@@ -59,11 +59,11 @@ function useStructuralMemo<T>(value: T): T {
 /**
  * Requires a static `<script src="{basePath}/widget.js">` tag added once to
  * the consumer's own HTML shell (e.g. index.html) — this registers
- * `<goweasy-designer>` globally, the same way any other web-component
+ * `<makereport-designer>` globally, the same way any other web-component
  * library is loaded. The browser auto-upgrades the element once the script
  * runs, so no dynamic script injection or ready-state gating is needed here.
  */
-export function GoWeasyDesigner({
+export function MakeReportDesigner({
   templateId,
   basePath,
   onSave,
@@ -86,18 +86,18 @@ export function GoWeasyDesigner({
   classNames: classNamesProp,
   className,
   style,
-}: GoWeasyDesignerProps) {
+}: MakeReportDesignerProps) {
   const theme = useStructuralMemo(themeProp);
   const labels = useStructuralMemo(labelsProp);
   const styles = useStructuralMemo(stylesProp);
   const classNames = useStructuralMemo(classNamesProp);
   const elRef = useRef<
     HTMLElement & {
-      authHeaderProvider?: GoWeasyDesignerProps["getAuthHeaders"] | null;
+      authHeaderProvider?: MakeReportDesignerProps["getAuthHeaders"] | null;
       theme?: MantineThemeOverride | null;
       colorScheme?: MantineColorScheme | null;
       locale?: string | null;
-      labels?: Partial<GoWeasyLabels> | null;
+      labels?: Partial<MakeReportLabels> | null;
       headerTitle?: string | null | (TextProps & { children?: ReactNode });
       icon?: ReactNode | null;
       newReportButton?: false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
@@ -105,9 +105,9 @@ export function GoWeasyDesigner({
       downloadPdfButton?:
         false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
       saveButton?: false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
-      defaultPanelsCollapsed?: GoWeasyDesignerProps["defaultPanelsCollapsed"];
-      styles?: GoWeasyDesignerStyles | null;
-      classNames?: GoWeasyDesignerClassNames | null;
+      defaultPanelsCollapsed?: MakeReportDesignerProps["defaultPanelsCollapsed"];
+      styles?: MakeReportDesignerStyles | null;
+      classNames?: MakeReportDesignerClassNames | null;
     }
   >(null);
 
@@ -185,7 +185,7 @@ export function GoWeasyDesigner({
   useEffect(() => {
     const el = elRef.current;
     if (!el) return;
-    const handleSave = (e: Event) => onSave?.((e as CustomEvent<GoWeasySavedTemplate>).detail);
+    const handleSave = (e: Event) => onSave?.((e as CustomEvent<MakeReportSavedTemplate>).detail);
     const handleClose = (e: Event) => {
       if (!onClose) return;
       e.preventDefault();
@@ -194,25 +194,25 @@ export function GoWeasyDesigner({
     const handleDownloadPdf = (e: Event) => {
       if (!onDownloadPdf) return;
       e.preventDefault();
-      const { blob, filename } = (e as CustomEvent<GoWeasyPdfDownload>).detail;
+      const { blob, filename } = (e as CustomEvent<MakeReportPdfDownload>).detail;
       onDownloadPdf(blob, filename);
     };
     const handleDirtyChange = (e: Event) =>
-      onDirtyChange?.((e as CustomEvent<GoWeasyDirtyChange>).detail.dirty);
-    el.addEventListener("goweasy:dirty-change", handleDirtyChange);
-    el.addEventListener("goweasy:save", handleSave);
-    el.addEventListener("goweasy:close", handleClose);
-    el.addEventListener("goweasy:download-pdf", handleDownloadPdf);
+      onDirtyChange?.((e as CustomEvent<MakeReportDirtyChange>).detail.dirty);
+    el.addEventListener("makereport:dirty-change", handleDirtyChange);
+    el.addEventListener("makereport:save", handleSave);
+    el.addEventListener("makereport:close", handleClose);
+    el.addEventListener("makereport:download-pdf", handleDownloadPdf);
     return () => {
-      el.removeEventListener("goweasy:dirty-change", handleDirtyChange);
-      el.removeEventListener("goweasy:save", handleSave);
-      el.removeEventListener("goweasy:close", handleClose);
-      el.removeEventListener("goweasy:download-pdf", handleDownloadPdf);
+      el.removeEventListener("makereport:dirty-change", handleDirtyChange);
+      el.removeEventListener("makereport:save", handleSave);
+      el.removeEventListener("makereport:close", handleClose);
+      el.removeEventListener("makereport:download-pdf", handleDownloadPdf);
     };
   }, [onSave, onClose, onDownloadPdf, onDirtyChange]);
 
   return (
-    <goweasy-designer
+    <makereport-designer
       ref={elRef}
       {...{ "template-id": templateId ?? undefined, "base-path": basePath ?? undefined }}
       className={className}

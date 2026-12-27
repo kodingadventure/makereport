@@ -46,8 +46,8 @@ export default function CollapsiblePanel({
         // same element, so the var() reads below pick them up.
         style={{
           ...part.style,
-          width: "var(--goweasy-panel-rail-width, 40px)",
-          [margin]: "var(--goweasy-panel-rail-gap, var(--mantine-spacing-md))",
+          width: "var(--makereport-panel-rail-width, 40px)",
+          [margin]: "var(--makereport-panel-rail-gap, var(--mantine-spacing-md))",
           flexShrink: 0,
           display: "flex",
           flexDirection: "column",

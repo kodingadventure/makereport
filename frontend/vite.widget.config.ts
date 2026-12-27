@@ -7,7 +7,7 @@ import postcssSimpleVars from "postcss-simple-vars";
 import path from "node:path";
 import { thirdPartyNotices } from "./third-party-notices";
 
-const SCOPE_SELECTOR = "[data-goweasy-designer]";
+const SCOPE_SELECTOR = "[data-makereport-designer]";
 
 export default defineConfig({
   plugins: [react(), cssInjectedByJsPlugin(), thirdPartyNotices()],
@@ -36,7 +36,7 @@ export default defineConfig({
         // properties and base resets — rewrite them AS the scope selector
         // itself (not a descendant combinator) so both the widget's
         // light-DOM root div and the body-appended Portal container (both
-        // carrying the data-goweasy-designer attribute — see
+        // carrying the data-makereport-designer attribute — see
         // widget-entry.tsx) receive the variables/resets. See
         // docs/adr/0009-designer-light-dom-custom-element.md.
         prefixSelector({
@@ -53,7 +53,7 @@ export default defineConfig({
     lib: {
       entry: path.resolve(import.meta.dirname, "src/widget-entry.tsx"),
       formats: ["iife"],
-      name: "GoweasyDesignerWidget",
+      name: "MakeReportDesignerWidget",
       fileName: () => "widget.js",
     },
     cssCodeSplit: false,

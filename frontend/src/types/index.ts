@@ -27,7 +27,7 @@ export interface LayoutConfig {
   // Empty/undefined means inherit the page margin.
   headerMargin?: string;
   footerMargin?: string;
-  // When true the template drops goweasy's built-in CSS for tables, .row,
+  // When true the template drops makereport's built-in CSS for tables, .row,
   // .column, .section, .field and hr, so it can style everything itself.
   // Absent means the built-in styles stay on.
   disableBuiltInStyles?: boolean;

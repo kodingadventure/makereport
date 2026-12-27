@@ -49,7 +49,7 @@ function licenseText(pkg: Pkg): string {
 // `git diff` check on frontend/build also guards this file.
 export function thirdPartyNotices(): Plugin {
   return {
-    name: "goweasy-third-party-notices",
+    name: "makereport-third-party-notices",
     apply: "build",
     generateBundle(_options, bundle) {
       const roots = new Set<string>();
@@ -68,7 +68,7 @@ export function thirdPartyNotices(): Plugin {
       const out = [
         "THIRD-PARTY NOTICES",
         "",
-        "The goweasy designer widget (widget.js) bundles the npm packages below.",
+        "The makereport designer widget (widget.js) bundles the npm packages below.",
         "Generated at build time by third-party-notices.ts; do not edit by hand.",
         "",
       ];

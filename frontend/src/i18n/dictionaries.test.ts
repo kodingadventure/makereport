@@ -1,13 +1,13 @@
 import { parseAst } from "vite";
 import { describe, expect, it } from "vitest";
-import { goweasyLabelsEn } from "../../embed/goweasy-designer-labels";
+import { makeReportLabelsEn } from "../../embed/makereport-designer-labels";
 import { dictionaries } from "./dictionaries";
 
 const placeholders = (text: string) =>
   [...text.matchAll(/(?<!\{)\{([A-Za-z][A-Za-z0-9]*)\}(?!\})/g)].map((m) => m[1]).sort();
 
 describe("label dictionaries", () => {
-  const en = goweasyLabelsEn as Record<string, string>;
+  const en = makeReportLabelsEn as Record<string, string>;
 
   it("uses flat two-segment keys", () => {
     for (const key of Object.keys(en)) {

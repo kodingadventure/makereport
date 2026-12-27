@@ -9,10 +9,10 @@ import {
   type ReactNode,
 } from "react";
 import {
-  goweasyLabelsEn,
-  type GoWeasyLabelKey,
-  type GoWeasyLabels,
-} from "../../embed/goweasy-designer-labels";
+  makeReportLabelsEn,
+  type MakeReportLabelKey,
+  type MakeReportLabels,
+} from "../../embed/makereport-designer-labels";
 import { dictionaries } from "./dictionaries";
 
 const DEFAULT_LOCALE = "en";
@@ -21,15 +21,15 @@ const PLACEHOLDER = /\{(\w+)\}/g;
 type Vars = Record<string, string | number>;
 
 export interface LabelsApi {
-  t: (key: GoWeasyLabelKey, vars?: Vars) => string;
-  tNode: (key: GoWeasyLabelKey, nodes: Record<string, ReactNode>) => ReactNode;
+  t: (key: MakeReportLabelKey, vars?: Vars) => string;
+  tNode: (key: MakeReportLabelKey, nodes: Record<string, ReactNode>) => ReactNode;
   locale: string;
   formatDate: (value: string | number | Date) => string;
 }
 
 interface LabelsContextValue {
   locale?: string | null;
-  labels?: Partial<GoWeasyLabels> | null;
+  labels?: Partial<MakeReportLabels> | null;
 }
 
 const LabelsContext = createContext<LabelsContextValue>({ locale: DEFAULT_LOCALE });
@@ -45,16 +45,16 @@ function effectiveLocale(locale: string | null | undefined): string {
 }
 
 function resolve(
-  key: GoWeasyLabelKey,
+  key: MakeReportLabelKey,
   locale: string,
-  labels: Partial<GoWeasyLabels> | null | undefined,
+  labels: Partial<MakeReportLabels> | null | undefined,
 ): string {
   const base = locale.split("-")[0];
   return (
     labels?.[key] ??
     dictionaries[locale]?.[key] ??
     dictionaries[base]?.[key] ??
-    goweasyLabelsEn[key]
+    makeReportLabelsEn[key]
   );
 }
 
@@ -71,14 +71,14 @@ export function useLabels(): LabelsApi {
   const { locale: rawLocale, labels } = useContext(LabelsContext);
   return useMemo(() => {
     const locale = effectiveLocale(rawLocale);
-    const t = (key: GoWeasyLabelKey, vars?: Vars): string => {
+    const t = (key: MakeReportLabelKey, vars?: Vars): string => {
       const text = resolve(key, locale, labels);
       if (!vars) return text;
       return text.replace(PLACEHOLDER, (match, name: string) =>
         name in vars ? String(vars[name]) : match,
       );
     };
-    const tNode = (key: GoWeasyLabelKey, nodes: Record<string, ReactNode>): ReactNode => {
+    const tNode = (key: MakeReportLabelKey, nodes: Record<string, ReactNode>): ReactNode => {
       const parts = resolve(key, locale, labels).split(/(\{\w+\})/);
       return parts.map((part, index) => {
         const name = /^\{(\w+)\}$/.exec(part)?.[1];

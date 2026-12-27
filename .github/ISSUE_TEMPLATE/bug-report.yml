@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in goweasy is broken.
+description: Something in makereport is broken.
 labels: [bug, needs-triage]
 body:
   - type: markdown
@@ -22,9 +22,9 @@ body:
     validations:
       required: true
   - type: input
-    id: goweasy-version
+    id: makereport-version
     attributes:
-      label: goweasy version
+      label: makereport version
       placeholder: v0.2.0
     validations:
       required: true

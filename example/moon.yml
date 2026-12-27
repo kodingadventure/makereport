@@ -4,7 +4,7 @@ language: "go"
 
 project:
   name: "Example"
-  description: "Advanced POC showcasing GoWeasy in a realistic invoicing app"
+  description: "Advanced POC showcasing makereport in a realistic invoicing app"
 
 tasks:
   dev:

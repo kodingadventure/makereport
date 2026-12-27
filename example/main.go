@@ -1,4 +1,4 @@
-// Example is an advanced POC showcasing GoWeasy in a realistic invoicing app.
+// Example is an advanced POC showcasing makereport in a realistic invoicing app.
 package main
 
 import (
@@ -20,7 +20,7 @@ import (
 	"github.com/kodingadventure/makereport/fiberadapter"
 )
 
-// setupApp wires the example's own API and the GoWeasy designer (mounted at
+// setupApp wires the example's own API and the makereport designer (mounted at
 // /designer) onto a single Fiber app, given an already-migrated database.
 // Extracted from main so tests can exercise the exact same route wiring.
 func setupApp(database *sql.DB) *fiber.App {
@@ -59,7 +59,7 @@ func setupApp(database *sql.DB) *fiber.App {
 	}
 
 	app := fiber.New(fiber.Config{
-		AppName: "GoWeasy Example",
+		AppName: "MakeReport Example",
 	})
 
 	handlers.RegisterRoutes(app, store)
@@ -95,7 +95,7 @@ func main() {
 
 	app := setupApp(database)
 
-	log.Printf("GoWeasy Example running on http://localhost:%s", port)
+	log.Printf("MakeReport Example running on http://localhost:%s", port)
 	log.Fatal(app.Listen(":" + port))
 }
 

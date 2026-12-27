@@ -72,7 +72,7 @@ export class ExampleAPI {
     return response.data;
   }
 
-  // Templates and rendering live under the GoWeasy designer's own API
+  // Templates and rendering live under the makereport designer's own API
   // (mounted at /designer/api by fiberadapter.RegisterRoutes in example/main.go), not
   // this app's /api prefix, so these bypass the shared axios instance's
   // baseURL.

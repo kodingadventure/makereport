@@ -18,7 +18,7 @@ var embeddedUI embed.FS
 
 // serveUI mounts widget.js (the only embedded frontend artifact) and a
 // thin Go-generated HTML shell that loads it and mounts
-// <goweasy-designer> full-bleed. Both responses are computed once here,
+// <makereport-designer> full-bleed. Both responses are computed once here,
 // at Handler time — basePath is fixed for the Engine's
 // lifetime (set via SetBasePath before Handler is called), not a
 // per-request variable.
@@ -49,17 +49,17 @@ func (e *Engine) serveUI(mux *http.ServeMux) {
 	}
 }
 
-// prefixBasePath prepends a window.__GOWEASY_BASE_PATH__ assignment onto
+// prefixBasePath prepends a window.__MAKEREPORT_BASE_PATH__ assignment onto
 // the bundled widget IIFE — same mechanism as the old index.html
 // injection, now applied to widget.js since it's the only served
 // artifact. frontend/src/api/client.ts reads this global unchanged.
 func prefixBasePath(js []byte, basePath string) []byte {
-	prefix := fmt.Appendf(nil, `window.__GOWEASY_BASE_PATH__=%q;`, basePath)
+	prefix := fmt.Appendf(nil, `window.__MAKEREPORT_BASE_PATH__=%q;`, basePath)
 	return append(prefix, js...)
 }
 
 // buildShellHTML is the full-page fallback for a consumer who navigates
-// directly to {basePath} rather than embedding <GoWeasyDesigner/> in
+// directly to {basePath} rather than embedding <MakeReportDesigner/> in
 // their own React tree. It is NOT built by Vite — its only job is to
 // load widget.js and mount the custom element full-bleed.
 func buildShellHTML(basePath string) string {
@@ -68,12 +68,12 @@ func buildShellHTML(basePath string) string {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Goweasy Designer</title>
+<title>MakeReport Designer</title>
 <style>html,body{margin:0;height:100%%}</style>
 </head>
 <body>
 <script src="%s/widget.js"></script>
-<goweasy-designer style="display:block;height:100vh"></goweasy-designer>
+<makereport-designer style="display:block;height:100vh"></makereport-designer>
 </body>
 </html>`, basePath)
 }

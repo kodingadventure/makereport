@@ -39,7 +39,7 @@ type AuthElement = HTMLElement & {
 };
 
 function mount(attrs: Record<string, string> = {}): AuthElement {
-  const el = document.createElement("goweasy-designer") as AuthElement;
+  const el = document.createElement("makereport-designer") as AuthElement;
   for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
   act(() => {
     document.body.appendChild(el);
@@ -51,7 +51,7 @@ function authHeadersOf(client: { intercept: Interceptor | null }): Headers {
   return client.intercept?.({ headers: {} }).headers ?? {};
 }
 
-describe("GoweasyDesignerElement per-instance API client", () => {
+describe("MakeReportDesignerElement per-instance API client", () => {
   const mounted: HTMLElement[] = [];
 
   beforeEach(() => {
@@ -87,7 +87,7 @@ describe("GoweasyDesignerElement per-instance API client", () => {
   });
 
   it("applies a provider assigned before the element is connected", () => {
-    const el = document.createElement("goweasy-designer") as AuthElement;
+    const el = document.createElement("makereport-designer") as AuthElement;
     el.authHeaderProvider = () => ({ Authorization: "early" });
     act(() => {
       document.body.appendChild(el);

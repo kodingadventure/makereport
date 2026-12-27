@@ -15,7 +15,7 @@ function renderApp(props: React.ComponentProps<typeof App> = {}) {
 describe("App header customization", () => {
   it("shows the default title and New Report button when no props are passed", () => {
     renderApp();
-    expect(screen.getByText("Goweasy Designer")).toBeInTheDocument();
+    expect(screen.getByText("MakeReport Designer")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "New Report" })).toBeInTheDocument();
   });
 
@@ -26,7 +26,7 @@ describe("App header customization", () => {
 
   it("hides the title when title is null", () => {
     renderApp({ title: null });
-    expect(screen.queryByText("Goweasy Designer")).not.toBeInTheDocument();
+    expect(screen.queryByText("MakeReport Designer")).not.toBeInTheDocument();
   });
 
   it("hides the New Report button when newReportButton is false", () => {

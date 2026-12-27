@@ -9,7 +9,7 @@ describe("createHostEvents", () => {
 
   it("requestClose returns true when the host calls preventDefault", () => {
     const el = document.createElement("div");
-    el.addEventListener("goweasy:close", (e) => e.preventDefault());
+    el.addEventListener("makereport:close", (e) => e.preventDefault());
     expect(createHostEvents(el).requestClose()).toBe(true);
   });
 
@@ -17,7 +17,7 @@ describe("createHostEvents", () => {
     const blob = new Blob(["x"]);
     const el = document.createElement("div");
     expect(createHostEvents(el).downloadPdf(blob, "a.pdf")).toBe(false);
-    el.addEventListener("goweasy:download-pdf", (e) => e.preventDefault());
+    el.addEventListener("makereport:download-pdf", (e) => e.preventDefault());
     expect(createHostEvents(el).downloadPdf(blob, "a.pdf")).toBe(true);
   });
 
@@ -25,7 +25,7 @@ describe("createHostEvents", () => {
     const blob = new Blob(["x"]);
     const el = document.createElement("div");
     let received: Event | null = null;
-    el.addEventListener("goweasy:download-pdf", (e) => {
+    el.addEventListener("makereport:download-pdf", (e) => {
       received = e;
     });
     createHostEvents(el).downloadPdf(blob, "a.pdf");
@@ -37,8 +37,8 @@ describe("createHostEvents", () => {
   it("dispatches bubbling, composed, cancelable events", () => {
     const el = document.createElement("div");
     const seen: Event[] = [];
-    el.addEventListener("goweasy:close", (e) => seen.push(e));
-    el.addEventListener("goweasy:download-pdf", (e) => seen.push(e));
+    el.addEventListener("makereport:close", (e) => seen.push(e));
+    el.addEventListener("makereport:download-pdf", (e) => seen.push(e));
     const events = createHostEvents(el);
     events.requestClose();
     events.downloadPdf(new Blob(), "a.pdf");
@@ -53,7 +53,7 @@ describe("createHostEvents", () => {
   it("dirtyChange dispatches a bubbling, composed, non-cancelable event with the flag", () => {
     const el = document.createElement("div");
     let received: Event | null = null;
-    el.addEventListener("goweasy:dirty-change", (e) => {
+    el.addEventListener("makereport:dirty-change", (e) => {
       received = e;
     });
     createHostEvents(el).dirtyChange(true);

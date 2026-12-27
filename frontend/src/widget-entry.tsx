@@ -12,25 +12,25 @@ import App from "./app.tsx";
 import "@mantine/core/styles.css";
 import "./app.css";
 import type { Template } from "./types";
-import { GoweasyAPI, apiBaseURLFor, type AuthHeaderProvider } from "./api/client";
+import { MakeReportAPI, apiBaseURLFor, type AuthHeaderProvider } from "./api/client";
 import { ApiContext } from "./api/api-context";
 import { PortalColorSchemeSync } from "./host/portal-color-scheme-sync";
 import { HostEventsContext, createHostEvents } from "./host/host-events";
 import type { Part } from "./host/parts";
 import { LabelsProvider } from "./i18n/labels";
-import type { GoWeasyLabels } from "../embed/goweasy-designer-labels";
+import type { MakeReportLabels } from "../embed/makereport-designer-labels";
 
-const TAG_NAME = "goweasy-designer";
-const SCOPE_ATTR = "data-goweasy-designer";
+const TAG_NAME = "makereport-designer";
+const SCOPE_ATTR = "data-makereport-designer";
 // Isolated from the host app's own `mantine-color-scheme-value` key — this
 // widget's scheme is meant to be driven entirely by the `colorScheme`
 // property (see below), not restored from a stale prior preference.
-const colorSchemeManager = localStorageColorSchemeManager({ key: "goweasy-designer-color-scheme" });
+const colorSchemeManager = localStorageColorSchemeManager({ key: `${TAG_NAME}-color-scheme` });
 
 type PanelsCollapsed = boolean | { left?: boolean; right?: boolean };
 type HostButton = false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButtonElement> });
 
-class GoweasyDesignerElement extends HTMLElement {
+class MakeReportDesignerElement extends HTMLElement {
   static observedAttributes = ["template-id", "base-path"];
   #root: ReactDOM.Root | null = null;
   #mountEl: HTMLDivElement | null = null;
@@ -39,7 +39,7 @@ class GoweasyDesignerElement extends HTMLElement {
   #authHeaderProvider: AuthHeaderProvider | null = null;
   // This instance's own API client — created on first render so it can read
   // the `base-path` attribute, and dropped when that attribute changes.
-  #api: GoweasyAPI | null = null;
+  #api: MakeReportAPI | null = null;
   #theme: MantineThemeOverride | null = null;
   #colorScheme: MantineColorScheme | null = null;
   #headerTitle: string | null | (TextProps & { children?: ReactNode }) | undefined;
@@ -54,7 +54,7 @@ class GoweasyDesignerElement extends HTMLElement {
   #styles: Partial<Record<Part, CSSProperties>> | null | undefined;
   #classNames: Partial<Record<Part, string>> | null | undefined;
   #locale: string | null = null;
-  #labels: Partial<GoWeasyLabels> | null = null;
+  #labels: Partial<MakeReportLabels> | null = null;
 
   get authHeaderProvider(): AuthHeaderProvider | null {
     return this.#authHeaderProvider;
@@ -189,11 +189,11 @@ class GoweasyDesignerElement extends HTMLElement {
     if (this.#root) this.#render();
   }
 
-  get labels(): Partial<GoWeasyLabels> | null {
+  get labels(): Partial<MakeReportLabels> | null {
     return this.#labels;
   }
 
-  set labels(value: Partial<GoWeasyLabels> | null) {
+  set labels(value: Partial<MakeReportLabels> | null) {
     this.#labels = value;
     if (this.#root) this.#render();
   }
@@ -202,7 +202,7 @@ class GoweasyDesignerElement extends HTMLElement {
     if (this.#root) return; // re-insertion after a disconnect; ignore
 
     // Custom elements default to `display: inline`, which ignores the
-    // `height` a consumer sets via the `style` prop (see GoWeasyDesigner's
+    // `height` a consumer sets via the `style` prop (see MakeReportDesigner's
     // `style` prop) — silently collapsing this element to its content size
     // instead of the box the consumer asked for. Default to block only when
     // the consumer hasn't already picked a display themselves.
@@ -221,7 +221,7 @@ class GoweasyDesignerElement extends HTMLElement {
     this.#portalEl.setAttribute(SCOPE_ATTR, "");
     // The vite.widget.config.ts postcss step rewrites `html, body, #root`
     // rules (e.g. app.css's dev-mode `min-height: 100%` reset) onto
-    // `[data-goweasy-designer]` so they still reach this portal too (see
+    // `[data-makereport-designer]` so they still reach this portal too (see
     // ADR 0009) — but that means any such reset also lands on this
     // element itself, giving it real box height in the *host* document's
     // normal flow even though it renders nothing but position:fixed/absolute
@@ -235,7 +235,7 @@ class GoweasyDesignerElement extends HTMLElement {
     this.#portalEl.style.overflow = "visible";
     // Mantine's popover/tooltip backgrounds are keyed on
     // `:where([data-mantine-color-scheme=…]) .m_xxx`, which the postcss step
-    // prefixes into `[data-goweasy-designer] :where([…]) .m_xxx` — i.e. the
+    // prefixes into `[data-makereport-designer] :where([…]) .m_xxx` — i.e. the
     // scheme element must be a *descendant* of a scope element. So the Portal
     // target is an inner element (scope + scheme), nested in the outer one
     // (scope only); with both attributes on one element, the rule never
@@ -265,12 +265,12 @@ class GoweasyDesignerElement extends HTMLElement {
 
   // The API client for this instance. `base-path` (the exact path the Go
   // side passed to SetBasePath) overrides the page-wide default injected as
-  // `window.__GOWEASY_BASE_PATH__`, so one page can host designers for
+  // `window.__MAKEREPORT_BASE_PATH__`, so one page can host designers for
   // different backends.
-  #getApi(): GoweasyAPI {
+  #getApi(): MakeReportAPI {
     if (!this.#api) {
       const basePath = this.getAttribute("base-path");
-      this.#api = new GoweasyAPI(basePath === null ? undefined : apiBaseURLFor(basePath));
+      this.#api = new MakeReportAPI(basePath === null ? undefined : apiBaseURLFor(basePath));
       this.#api.setAuthHeaderProvider(this.#authHeaderProvider);
     }
     return this.#api;
@@ -278,7 +278,7 @@ class GoweasyDesignerElement extends HTMLElement {
 
   #handleSave = (template: Template) => {
     this.dispatchEvent(
-      new CustomEvent("goweasy:save", { detail: template, bubbles: true, composed: true }),
+      new CustomEvent("makereport:save", { detail: template, bubbles: true, composed: true }),
     );
   };
 
@@ -349,5 +349,5 @@ class GoweasyDesignerElement extends HTMLElement {
 }
 
 if (!customElements.get(TAG_NAME)) {
-  customElements.define(TAG_NAME, GoweasyDesignerElement);
+  customElements.define(TAG_NAME, MakeReportDesignerElement);
 }
