@@ -43,12 +43,12 @@ body { font-family: 'Lato', sans-serif; font-size: 10pt; color: #333; }
 .party-block .party-detail { font-size: 9pt; color: #555;
   line-height: 1.4; }
 table { width: 100%; border-collapse: collapse; margin-top: 8pt; }
+th, td { border-left-width: 1.5pt; border-right-width: 1.5pt; }
 th { background-color: #1a1a2e; color: white; padding: 7pt 8pt;
   text-align: left; font-size: 9pt; text-transform: uppercase;
   letter-spacing: 0.5pt; }
 th.num, td.num { text-align: right; }
 td { padding: 6pt 8pt; border-bottom: 1px solid #ddd;
-  border-left-width: 1.5pt; border-right-width: 1.5pt;
   font-size: 10pt; }
 tr:nth-child(even) { background-color: #f8f9fa; }
 .item-detail { font-size: 9pt; color: #666; margin-top: 2pt; }
