@@ -2,9 +2,9 @@
 
 This guide shows how to put the goweasy report designer into your own Go server and get a PDF out of it.
 
-goweasy is a Go library. You mount it on your server as an `http.Handler`, and it serves a report designer in the browser. You register data sources (Go functions that return rows), people design templates in Handlebars HTML, and goweasy renders them to HTML or to PDF with WeasyPrint.
+goweasy is a Go library. You mount it on your server as an `http.Handler`, and it serves a report designer in the browser. You register data sources (Go functions that return rows), people design templates in Handlebars HTML, and goweasy renders them to HTML or to PDF with [Fagus](https://github.com/nforst/fagus).
 
-It is for you if you write Go and want reports, invoices or receipts inside an app you already run. You do not need to know goweasy, Handlebars or WeasyPrint first.
+It is for you if you write Go and want reports, invoices or receipts inside an app you already run. You do not need to know goweasy, Handlebars or Fagus first.
 
 goweasy is pre-1.0: minor releases may contain breaking changes. Pin the version you use.
 
@@ -23,7 +23,7 @@ goweasy is pre-1.0: minor releases may contain breaking changes. Pin the version
 | [Templates & Handlebars](./templates.md)            | How data reaches a template, and how to write a table.                 |
 | [Template reference](./templates-reference.md)      | What a template can use, and how goweasy turns it into a page.         |
 | [Fonts & images](./fonts-and-images.md)             | How to add your own fonts and logos.                                   |
-| [PDF engine setup](./pdf-engine.md)                 | How to install WeasyPrint and point goweasy at it.                     |
+| [PDF engine setup](./pdf-engine.md)                 | How to install Fagus and point goweasy at it.                          |
 | [Mounting on your server](./mounting.md)            | How to serve goweasy from the Go server you already run.               |
 | [Security](./security.md)                           | What to do before anyone else can open the designer.                   |
 | [Embedding in React](./embedding.md)                | How to put the designer inside your own React app.                     |

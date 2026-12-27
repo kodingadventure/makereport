@@ -25,5 +25,5 @@ Out of scope: unauthenticated access to the routes. goweasy does not
 authenticate requests; the host application must. See
 [Security](docs/guide/security.md) in the guide.
 
-Vulnerabilities in WeasyPrint or another dependency belong with that project,
+Vulnerabilities in Fagus or another dependency belong with that project,
 unless goweasy uses it in a way that makes the problem worse.

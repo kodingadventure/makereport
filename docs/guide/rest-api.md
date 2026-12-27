@@ -185,9 +185,7 @@ Codes goweasy raises itself (the list only grows; a code is never renamed):
 | `image-rescan-unsupported` | 501 | |
 | `pdf-engine-not-found` | 503 | |
 | `pdf-engine-unrecognized` | 503 | |
-| `pdf-engine-python-too-old` | 503 | `version`, `minimum` |
-| `pdf-engine-weasyprint-missing` | 503 | |
-| `pdf-engine-weasyprint-too-old` | 503 | `version`, `minimum` |
+| `pdf-engine-too-old` | 503 | `version`, `minimum` |
 | `pdf-engine-failed` | 503 | |
 | `internal-error` | 5xx | |
 | `request-failed` | 4xx | `status` |

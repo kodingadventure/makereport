@@ -5,7 +5,7 @@ This page answers one question: how do you get the designer running in a new Go 
 
 ## Before you start
 
-You need Go and WeasyPrint. The versions are in [Requirements](https://github.com/kodingadventure/goweasy/blob/main/README.md#requirements) and the install commands in [PDF engine setup](./pdf-engine.md); they are not repeated here. Without WeasyPrint the designer still runs and the preview works, but Download PDF fails.
+You need Go and Fagus, a program that turns HTML into PDF. The versions are in [Requirements](https://github.com/kodingadventure/goweasy/blob/main/README.md#requirements) and the install commands in [PDF engine setup](./pdf-engine.md); they are not repeated here. Without Fagus the designer still runs and the preview works, but Download PDF fails.
 
 ## Create a project
 

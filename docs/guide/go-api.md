@@ -88,23 +88,22 @@ test always succeeds.
 
 ## PDF engine
 
-The built-in PDF generator runs a PDF engine: the path of a Python
-interpreter that has WeasyPrint (`<path> -m weasyprint`), or of the
-`weasyprint` command. goweasy tells which one it is. The default path is the
-`GOWEASY_PDF_ENGINE` environment variable, else `python3`. To install one, see
+The built-in PDF generator runs a PDF engine: the Fagus program, given as a
+command name or a path. The default is the `GOWEASY_PDF_ENGINE` environment
+variable, else `fagus` on `PATH`. To install it, see
 [PDF engine setup](./pdf-engine.md).
 
 ```go
-gw.SetPDFEngine("/opt/homebrew/bin/weasyprint") // "" restores the default
+gw.SetPDFEngine("/usr/local/bin/fagus") // "" restores the default
 
-info, err := goweasy.CheckPDFEngine(ctx, "/opt/homebrew/bin/weasyprint")
+info, err := goweasy.CheckPDFEngine(ctx, "/usr/local/bin/fagus")
 if err != nil {
 	var ee *goweasy.PDFEngineError
 	if errors.As(err, &ee) {
 		log.Printf("engine unusable: %s", ee.Code)
 	}
 } else {
-	log.Printf("%s, WeasyPrint %s", info.Kind, info.WeasyPrintVersion)
+	log.Printf("%s %s", info.Kind, info.Version)
 }
 
 for _, e := range goweasy.FindPDFEngines(ctx) { // ready engines first
@@ -115,20 +114,17 @@ for _, e := range goweasy.FindPDFEngines(ctx) { // ready engines first
 - `SetPDFEngine(path)` sets the path. It does not check it, and it affects
   only the built-in generator, not one set with `SetPDFGenerator`.
 - `CheckPDFEngine(ctx, path)` probes a path (an empty path probes the default)
-  and returns a `PDFEngineInfo` (`Path`, `Kind`, `PythonVersion`,
-  `WeasyPrintVersion`, `Problem`). Its error is a `*PDFEngineError`, non-nil
-  exactly when `Problem` is.
+  and returns a `PDFEngineInfo` (`Path`, `Kind`, `Version`, `Problem`). Its
+  error is a `*PDFEngineError`, non-nil exactly when `Problem` is.
 - `FindPDFEngines(ctx)` probes `PATH` and common install locations and lists
-  every engine it finds, ready ones first, then by highest WeasyPrint version.
-  It runs the candidates, so it can take a few seconds. It finds a Windows
-  `weasyprint.exe` only when it is on `PATH`: otherwise point `SetPDFEngine` at
-  yours.
+  every engine it finds, ready ones first, then by highest version. It runs the
+  candidates, so it can take a few seconds. On Windows it looks on `PATH` only:
+  elsewhere, point `SetPDFEngine` at your `fagus.exe`.
 - `PDFEngineError.Code` is one of `PDFEngineNotFound`, `PDFEngineUnrecognized`,
-  `PDFEnginePythonTooOld`, `PDFEngineWeasyPrintMissing`,
-  `PDFEngineWeasyPrintTooOld` or `PDFEngineFailed`. The list may grow, so keep
-  a fallback message. `PDFEngineError.Path` and `Err` can hold server details:
+  `PDFEngineTooOld` or `PDFEngineFailed`. The list may grow, so keep a
+  fallback message. `PDFEngineError.Path` and `Err` can hold server details:
   show them to operators, not to end users.
-- `PDFEngineKindPython` and `PDFEngineKindWeasyPrint` are the values of `Kind`.
+- `PDFEngineKindFagus` is the value of `Kind`. The list may grow.
 - `IsTemplateError(err)` tells a broken template (its message is written for
   the template author) from an engine or other failure.
 - For how the HTTP API reports an engine error or a broken template, see
@@ -142,7 +138,7 @@ for _, e := range goweasy.FindPDFEngines(ctx) { // ready engines first
 | `DataSource`  | none (you register your own)      | `Fetch(params)` returns rows or a single object + `TestConnection()`; schema is auto-inferred, no manual field declarations |
 | `AssetStorage` | none (built-in: `NewLocalAssetStorage(dir)`) | Store uploaded images and resolve them for `{{asset}}` — `Create`/`Get`/`List`/`Delete`/`ResolveURL`; must leave font faces out of `List` |
 | `FontStorage` | none (`LocalAssetStorage` implements it too) | Font records for `@font-face` — `CreateFont`/`GetFont`/`ListFonts`/`DeleteFont` |
-| `PDFGenerator`| `WeasyPrintGenerator`             | `Generate(ctx, html) ([]byte, error)`; default runs a [PDF engine](#pdf-engine) (`GOWEASY_PDF_ENGINE`, else `python3`; set one with `SetPDFEngine`); implements `PolicyAwarePDFGenerator` |
+| `PDFGenerator`| built-in (runs Fagus)             | `Generate(ctx, html) ([]byte, error)`; default runs a [PDF engine](#pdf-engine) (`GOWEASY_PDF_ENGINE`, else `fagus`; set one with `SetPDFEngine`); implements `PolicyAwarePDFGenerator` |
 
 Swap any of them with `gw.SetStorage(...)`, `gw.RegisterDataSource(name, ...)`,
 `gw.SetAssetStorage(...)`, `gw.SetFontStorage(...)`, `gw.SetPDFGenerator(...)`.

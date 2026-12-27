@@ -3,8 +3,8 @@
 goweasy (`github.com/kodingadventure/goweasy`) is a Go library that adds a report
 designer and PDF output to your application. People design reports in the browser
 as [Handlebars](https://handlebarsjs.com/) templates (HTML with `{{field}}` tags),
-your Go code supplies the data, and [WeasyPrint](https://weasyprint.org/), a tool
-that turns HTML and CSS into PDF, makes the file.
+your Go code supplies the data, and [Fagus](https://github.com/nforst/fagus), a
+program that turns HTML and CSS into PDF without a browser, makes the file.
 
 You mount everything on your own server as a standard `http.Handler`. The React
 designer is embedded with `go:embed`, so there is no separate frontend to deploy.
@@ -17,17 +17,17 @@ Fiber v3 is supported through the `fiberadapter` sub-package.
 - A report designer in the browser, compiled into your binary with `go:embed`.
 - Data sources written in Go. goweasy infers their schema, so you do not declare fields.
 - Handlebars HTML templates, with built-in helpers and your own.
-- A live preview, and PDF output through WeasyPrint.
+- A live preview, and PDF output through Fagus.
 - One `http.Handler` for `net/http`, chi, Gin and Echo, and `fiberadapter` for Fiber v3.
 - A React component: a small wrapper around the designer that you copy into your app.
 
 ## Requirements
 
 - Go 1.26+
-- A PDF engine, for PDF generation: Python >= 3.10 with `weasyprint` >= 70.0
-  installed, or the `weasyprint` command >= 70.0. goweasy runs `python3`
-  unless the `GOWEASY_PDF_ENGINE` environment variable or `SetPDFEngine`
-  names another path. See [PDF engine setup](./docs/guide/pdf-engine.md).
+- A PDF engine, for PDF generation: the [Fagus](https://github.com/nforst/fagus)
+  program, 1.5 or newer, which you install yourself. goweasy runs `fagus` on
+  `PATH` unless the `GOWEASY_PDF_ENGINE` environment variable or `SetPDFEngine`
+  names another. See [PDF engine setup](./docs/guide/pdf-engine.md).
 - A Go HTTP server to mount `gw.Handler()` on: `net/http`, chi, Gin, Echo, or
   [Fiber v3](https://github.com/gofiber/fiber) through `fiberadapter`
 - For the designer: Chrome or Edge 111+, Firefox 114+, or Safari 16.4+
@@ -111,7 +111,7 @@ New here? Read the first three pages in order.
 | [Templates & Handlebars](./docs/guide/templates.md)        | How data reaches a template, and how to write a table.                     |
 | [Template reference](./docs/guide/templates-reference.md)  | Data shape, helpers, header and footer margins, page breaks, built-in CSS. |
 | [Fonts & images](./docs/guide/fonts-and-images.md)         | How to add your own fonts and logos.                                       |
-| [PDF engine setup](./docs/guide/pdf-engine.md)             | How to install WeasyPrint and point goweasy at it.                         |
+| [PDF engine setup](./docs/guide/pdf-engine.md)             | How to install Fagus and point goweasy at it.                              |
 | [Mounting on your server](./docs/guide/mounting.md)        | How to serve goweasy from `net/http`, Fiber, chi, Gin or Echo.             |
 | [Embedding in React](./docs/guide/embedding.md)            | How to put the designer inside your own React app.                         |
 | [Embed reference](./docs/guide/embed-reference.md)         | Every prop, event, styling part and label rule of the embedded designer.   |

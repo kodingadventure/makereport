@@ -75,7 +75,7 @@ The preview can show up to two warnings above the page.
 
 ### Download PDF
 
-`Download PDF` renders the same page through WeasyPrint and downloads it as `<report name>.pdf`. If it fails, see the [FAQ](./faq.md).
+`Download PDF` renders the same page through Fagus and downloads it as `<report name>.pdf`. If it fails, see the [FAQ](./faq.md).
 
 `Save Report` stores your changes. Preview and PDF use what is on screen, saved or not. If you click `Back` with unsaved changes, the designer asks whether to discard them.
 

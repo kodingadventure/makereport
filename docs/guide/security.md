@@ -73,10 +73,10 @@ Notes:
 - Redirects are not followed. Register the host of the final URL.
 - Security: allow only hosts you control or trust. Do not allow a host that has an open redirect, or one where users can supply the URL.
 - A custom `PDFGenerator` that does not implement `PolicyAwarePDFGenerator` must apply its own fetch filtering.
-- In a PDF, goweasy itself fetches each allowed URL and embeds it as a `data:` URI; WeasyPrint is not allowed to fetch anything. Defaults: 10 seconds and 10 MiB per source, 50 MiB per render, and `@import` chains up to 5 levels deep. A source over a limit is skipped and the PDF is still produced. Change the limits with `gw.SetPDFFetchLimits(goweasy.PDFFetchLimits{...})`; a zero field keeps its default.
+- In a PDF, goweasy itself fetches each allowed URL and embeds it as a `data:` URI; Fagus gets no base directory and cannot ask goweasy for a file or a URL. Defaults: 10 seconds and 10 MiB per source, 50 MiB per render, and `@import` chains up to 5 levels deep. A source over a limit is skipped and the PDF is still produced. Change the limits with `gw.SetPDFFetchLimits(goweasy.PDFFetchLimits{...})`; a zero field keeps its default.
 - Only fonts whose family the template uses are embedded in the PDF.
-- `srcset` is not loaded in a PDF (WeasyPrint uses `src`).
-- See [ADR 0018](https://github.com/kodingadventure/goweasy/blob/main/docs/adr/0018-fetch-policy-enforced-in-go.md).
+- A PDF uses the `src` of an image, not `srcset`: goweasy renames the `srcset` attribute of `<img>` and `<source>` in the PDF document. An image with `srcset` and no `src` does not print.
+- See [ADR 0018](https://github.com/kodingadventure/goweasy/blob/main/docs/adr/0018-fetch-policy-enforced-in-go.md) and [ADR 0021](https://github.com/kodingadventure/goweasy/blob/main/docs/adr/0021-fagus-is-the-built-in-pdf-engine.md).
 
 ## Official documents
 
@@ -90,7 +90,7 @@ Callers that send data then get `403`, and an empty request renders from the rep
 
 ## Limit PDF renders
 
-Each PDF render starts a WeasyPrint process. goweasy sets no rate limit and no timeout of its own, so add both to your middleware for `/api/render/*`.
+Each PDF render starts one Fagus process, which ends with the render. Fagus limits the memory of a document to 2048 MiB and sets no time limit; goweasy changes neither. goweasy also sets no rate limit and no timeout of its own, so add both to your middleware for `/api/render/*`. Cancelling the request context stops the Fagus process.
 
 ## RenderHTML output
 
@@ -100,9 +100,9 @@ Serve `RenderHTML` output with care. The preview endpoint adds a CSP and the des
 
 Errors from your own code are hidden from API callers, who only see `internal error`. The details are logged. To show a message to the designer, wrap it with `goweasy.PublicError`, and only for messages that are safe to show. See [Errors](./rest-api.md#errors).
 
-## Keep WeasyPrint updated
+## Keep Fagus updated
 
-The built-in PDF generator requires WeasyPrint 70.0 or newer (see [Requirements](https://github.com/kodingadventure/goweasy/blob/main/README.md#requirements)). Versions before 70.0 are missing a security fix to the URL fetcher that the fetch policy relies on.
+The built-in PDF generator requires Fagus 1.5 or newer (see [Requirements](https://github.com/kodingadventure/goweasy/blob/main/README.md#requirements)). Fagus is a young project that releases often, and you install it yourself, so follow its [releases](https://github.com/nforst/fagus/releases).
 
 ## Report a vulnerability
 

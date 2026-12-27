@@ -42,7 +42,7 @@ The preview and the PDF are both made from this document; see
 This follows one user session end to end — connecting a data source,
 authoring a raw template, then previewing and exporting it — across the
 three actors involved: you (in the browser), the embedded designer frontend,
-and the Go backend (plus the data source and WeasyPrint it calls out to).
+and the Go backend (plus the data source and Fagus it calls out to).
 
 1. **Connect a data source.** In the browser you select a data source such as
    `orders`, which calls `POST /api/data-sources/{type}/test-fetch`. Go fetches
@@ -60,7 +60,7 @@ and the Go backend (plus the data source and WeasyPrint it calls out to).
 4. **Generate PDF.** Clicking Download PDF calls `POST /api/render/pdf` with the
    config and data source, and Go fetches the rows and renders the document as
    in step 3. Go inlines the allowed images, stylesheets and fonts as `data:`
-   URIs and runs the PDF engine (WeasyPrint), and the browser saves the
+   URIs and runs the PDF engine (Fagus), and the browser saves the
    `application/pdf` response as a `.pdf` file named after the report
    (`report.pdf` when it has no name).
 
@@ -80,7 +80,7 @@ Key points:
   data when the parameter is empty, so the designer has something to show.
 - **Preview and PDF use the same render, but their asset URLs differ.** For a
   PDF, `{{asset}}` and the registered fonts are `file://` paths, which goweasy
-  inlines before WeasyPrint runs. In the preview (and in `RenderHTML`) they are
+  inlines before Fagus runs. In the preview (and in `RenderHTML`) they are
   `data:` URIs, or `<base URL>/api/assets/{id}/content` for an uploaded image
   when [`SetBaseURL`](./go-api.md#base-url) is set. The preview response also
   adds a `Content-Security-Policy` tag to the document.
@@ -182,7 +182,7 @@ Handlebars-aware autocomplete built on the schema tree from `test-fetch`:
 By default, `RawHeaderHTML`/`RawFooterHTML` content aligns with the page's
 content edges — the same left/right position as `RawHTML`'s body content, no
 extra configuration needed. This comes from how the header/footer are laid
-out: WeasyPrint renders them into the page's `@top-left`/`@bottom-left` margin
+out: Fagus renders them into the page's `@top-left`/`@bottom-left` margin
 boxes, which are themselves already inset by the page margin, so their
 containing width naturally matches the body content's width.
 
@@ -219,17 +219,22 @@ Top/bottom values are plain padding within the header/footer's margin-box
 strip, so they take room away from the content in that strip.
 
 **Vertical space is capped by the page margin — there's no separate
-"header/footer height" setting.** WeasyPrint renders header/footer content
-into the page's `@top-left`/`@bottom-left` margin box, and that box's height
-is *always* exactly `Page.Margin`'s top/bottom value — there's no way to
-grow it to fit taller content. If your header/footer content (a multi-line
-header, a large logo, a bigger font) needs more vertical room than the
-configured margin provides, **increase `Page.Margin`'s top/bottom value** —
-that's the only way to give it more space. Header content is anchored to
-the top of that box and footer content to the bottom (`vertical-align`), so if content does end up taller
-than the margin allows, the overflow is one-directional and visible — it
-collides with the body content rather than silently disappearing off the
-physical page.
+"header/footer height" setting.** Fagus renders header/footer content into the
+page's `@top-left`/`@bottom-left` margin box, and that box's height is *always*
+exactly `Page.Margin`'s top/bottom value — there's no way to grow it to fit
+taller content. If your header/footer content (a multi-line header, a large
+logo, a bigger font) needs more vertical room than the configured margin
+provides, **increase `Page.Margin`'s top/bottom value** — that's the only way
+to give it more space. Header content is anchored to the top of that box and
+footer content to the bottom. Content taller than the margin runs into the
+body: a header grows down and a footer grows up. No line is lost, but it
+overlaps the body text.
+
+## Content outside the page
+
+The PDF cuts off whatever reaches outside the page's printable area. An element
+with `width: 100%` and a left margin is wider than the page by that margin, so
+its right edge is lost: use `width: calc(100% - <margin>)` instead.
 
 ## Page break controls
 
@@ -300,8 +305,9 @@ To style everything yourself, set `layout.disableBuiltInStyles` to `true`
 (`LayoutConfig.DisableBuiltInStyles` in Go), or turn off the "Built-in styles"
 switch in the designer's page settings. That drops the groups listed above.
 These stay: the `@page` rules, base and document font CSS, registered font
-faces, the `.header`, `.footer` and `.continuation-notice-*` running elements,
-the `.page-number` element, and the `.page-break`, `.page-break-before` and
-`.avoid-break` helpers.
+faces, the `.header`, `.footer`, `.page-header-next` and `.page-footer-next`
+running elements (the last two hold a continuation notice, wrapped in
+`.continuation-notice-*`), the `.page-number` element, and the `.page-break`,
+`.page-break-before` and `.avoid-break` helpers.
 
 <!-- {% endraw %} -->
