@@ -1,23 +1,35 @@
 # Changelog
 
-What changed for users of goweasy, newest version first. The full list of merged pull requests is on the [releases page](https://github.com/kodingadventure/goweasy/releases).
+What changed for users of makereport, newest version first. The full list of merged pull requests is on the [releases page](https://github.com/kodingadventure/makereport/releases).
 
 ## Unreleased
 
-First public release of goweasy, an embeddable report designer and rendering library for Go.
+First public release of makereport, an embeddable report designer and rendering library for Go.
 
-The notes below are for code that used goweasy before this release (the 0.1.x versions, or a build of `main`). They cover the change of PDF engine.
+The notes below are for code that used this library under its old name, goweasy (the 0.1.x versions, or a build of `main`). They cover the new name and the change of PDF engine.
 
 ### Breaking changes
 
+- The project is renamed from goweasy to makereport. The module path, the package, the main type, the environment variables, the error prefix and the sync command have new names, with no aliases for the old ones.
 - [Fagus](https://github.com/nforst/fagus) replaces WeasyPrint as the built-in PDF engine. Python and WeasyPrint are no longer used, and `PYTHON_PATH` is no longer read.
 - Content outside the page's printable area is cut off in the PDF. For example, an element with `width: 100%` and a left margin loses its right edge.
 - For builds of `main`: the engine constants, `PDFEngineInfo` version fields, error codes and designer label keys for Python and WeasyPrint are removed or renamed. See the table below.
 
 ### Migration
 
-- Install Fagus 1.5 or newer. See [PDF engine setup](https://github.com/kodingadventure/goweasy/blob/main/docs/guide/pdf-engine.md).
-- Unset `GOWEASY_PDF_ENGINE` if it points to Python or WeasyPrint, or set it to the `fagus` program. The same goes for `SetPDFEngine`.
+- Replace the old names:
+
+| Before | After |
+| --- | --- |
+| `github.com/budiadiono/goweasy/pkg/goweasy`, `github.com/kodingadventure/goweasy` | `github.com/kodingadventure/makereport` |
+| `goweasy.Goweasy` | `makereport.Engine` |
+| `goweasy.New()` | `makereport.New()` |
+| `GOWEASY_PDF_ENGINE` | `MAKEREPORT_PDF_ENGINE` |
+| `goweasy-sync` | `makereport-sync` |
+| error prefix `goweasy: ` | error prefix `makereport: ` |
+
+- Install Fagus 1.5 or newer. See [PDF engine setup](https://github.com/kodingadventure/makereport/blob/main/docs/guide/pdf-engine.md).
+- `GOWEASY_PDF_ENGINE` is no longer read. Set `MAKEREPORT_PDF_ENGINE` only if `fagus` is not on `PATH`. A path you pass to `SetPDFEngine` must be the `fagus` program.
 - For builds of `main`, replace the old names:
 
 | Before | After |
@@ -29,4 +41,4 @@ The notes below are for code that used goweasy before this release (the 0.1.x ve
 | `pdf-engine-python-too-old`, `pdf-engine-weasyprint-too-old`, `pdf-engine-fagus-too-old` | `pdf-engine-too-old` (`version`, `minimum`) |
 | `pdf-engine-weasyprint-missing` | removed |
 
-- If your app holds a copy of the embed contract, run `goweasy-sync embed-types` again to get the new label keys (`error.pdf-engine-too-old`), and update your own `labels`.
+- If your app holds a copy of the embed contract, run `makereport-sync embed-types` again to get the new label keys (`error.pdf-engine-too-old`), and update your own `labels`.

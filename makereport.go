@@ -1,8 +1,8 @@
-// Package goweasy is an embeddable report designer and rendering library.
+// Package makereport is an embeddable report designer and rendering library.
 // It provides raw Handlebars template rendering, pluggable data sources/storage,
 // and a Fagus PDF pipeline — all behind a single http.Handler with
 // an embedded React designer UI.
-package goweasy
+package makereport
 
 import (
 	"bytes"
@@ -16,15 +16,15 @@ import (
 
 	"github.com/aymerick/raymond"
 
-	"github.com/kodingadventure/goweasy/internal/handlebars"
-	"github.com/kodingadventure/goweasy/internal/pdf"
-	"github.com/kodingadventure/goweasy/internal/renderer"
+	"github.com/kodingadventure/makereport/internal/handlebars"
+	"github.com/kodingadventure/makereport/internal/pdf"
+	"github.com/kodingadventure/makereport/internal/renderer"
 )
 
-// Goweasy is the main engine. Create it with New, wire in your storage, data
+// Engine is the entry point of the library. Create it with New, wire in your storage, data
 // sources and helpers, then either serve the HTTP API (Handler) or
 // render programmatically (RenderHTML / RenderPDF).
-type Goweasy struct {
+type Engine struct {
 	storage            Storage
 	dataSourceRegistry *DataSourceRegistry
 	builtinPDF         *pdf.Generator
@@ -46,11 +46,11 @@ type Goweasy struct {
 // SetMaxBodySize changes it.
 const defaultMaxBodySize = 4 << 20
 
-// New creates a Goweasy with defaults: in-memory storage, Fagus PDF
+// New creates an Engine with defaults: in-memory storage, Fagus PDF
 // generation, and the built-in Handlebars helper set.
-func New() *Goweasy {
+func New() *Engine {
 	builtin := pdf.NewGenerator()
-	return &Goweasy{
+	return &Engine{
 		storage:            NewMemoryStorage(),
 		dataSourceRegistry: NewDataSourceRegistry(),
 		builtinPDF:         builtin,
@@ -67,49 +67,49 @@ func New() *Goweasy {
 // "data" and "staticParams" from the request body. Default true. Set false
 // when by-slug output is an official document (invoice, receipt) that must
 // only contain what the stored template's data source returns.
-func (gw *Goweasy) SetAllowSlugClientData(allow bool) {
-	gw.allowSlugClientData = allow
+func (e *Engine) SetAllowSlugClientData(allow bool) {
+	e.allowSlugClientData = allow
 }
 
 // SetAllowedHosts lists the hosts a template may load remote images,
 // stylesheets and fonts from (PDF and preview). Empty means none.
 // Entries: "cdn.example.com", "cdn.example.com:8443", "*.example.com".
-func (gw *Goweasy) SetAllowedHosts(hosts ...string) error {
+func (e *Engine) SetAllowedHosts(hosts ...string) error {
 	normalized, err := pdf.NormalizeHosts(hosts)
 	if err != nil {
 		return err
 	}
-	gw.allowedHosts = normalized
+	e.allowedHosts = normalized
 	return nil
 }
 
 // SetStorage sets a custom storage implementation.
-func (gw *Goweasy) SetStorage(s Storage) {
-	gw.storage = s
+func (e *Engine) SetStorage(s Storage) {
+	e.storage = s
 }
 
 // SetPDFGenerator sets a custom PDF generator. A nil g restores the built-in
 // generator. It is safe to call while renders run: a render already
 // started keeps the generator it began with.
-func (gw *Goweasy) SetPDFGenerator(g PDFGenerator) {
-	gw.pdfMu.Lock()
-	defer gw.pdfMu.Unlock()
+func (e *Engine) SetPDFGenerator(g PDFGenerator) {
+	e.pdfMu.Lock()
+	defer e.pdfMu.Unlock()
 	if g == nil {
-		gw.pdfGenerator = gw.builtinPDF
+		e.pdfGenerator = e.builtinPDF
 		return
 	}
-	gw.pdfGenerator = g
+	e.pdfGenerator = g
 }
 
 // SetPDFEngine sets the path of the engine the built-in generator runs: the
-// fagus program. An empty path selects the default (GOWEASY_PDF_ENGINE, then
+// fagus program. An empty path selects the default (MAKEREPORT_PDF_ENGINE, then
 // fagus on PATH).
 //
 // It is safe to call while renders run; a render already started keeps the old
 // path. It does not check the path: use CheckPDFEngine for that. It affects
 // only the built-in generator, not one set with SetPDFGenerator.
-func (gw *Goweasy) SetPDFEngine(path string) {
-	gw.builtinPDF.SetEnginePath(path)
+func (e *Engine) SetPDFEngine(path string) {
+	e.builtinPDF.SetEnginePath(path)
 }
 
 // SetPDFFetchLimits sets how much the built-in generator fetches for images,
@@ -120,75 +120,75 @@ func (gw *Goweasy) SetPDFEngine(path string) {
 //
 // It is safe to call at any time and affects only the built-in generator, not
 // one set with SetPDFGenerator.
-func (gw *Goweasy) SetPDFFetchLimits(l PDFFetchLimits) {
-	gw.builtinPDF.SetFetchLimits(l)
+func (e *Engine) SetPDFFetchLimits(l PDFFetchLimits) {
+	e.builtinPDF.SetFetchLimits(l)
 }
 
 // RegisterDataSource registers a named data source.
-func (gw *Goweasy) RegisterDataSource(name string, source DataSource) {
-	gw.dataSourceRegistry.Register(name, source)
+func (e *Engine) RegisterDataSource(name string, source DataSource) {
+	e.dataSourceRegistry.Register(name, source)
 }
 
 // RegisterHelpers adds custom Handlebars helpers, available to computed field
 // expressions and raw mode templates. Later registrations override built-ins
 // with the same name.
-func (gw *Goweasy) RegisterHelpers(helpers map[string]interface{}) {
+func (e *Engine) RegisterHelpers(helpers map[string]interface{}) {
 	for name, helper := range helpers {
-		gw.helpers[name] = helper
+		e.helpers[name] = helper
 	}
 }
 
 // SetAssetStorage sets a custom asset storage implementation. If the given
 // storage exposes SetPublicBaseURL and a base URL was already set, it's
 // forwarded immediately.
-func (gw *Goweasy) SetAssetStorage(s AssetStorage) {
-	gw.assetStorage = s
-	gw.propagateBaseURL()
+func (e *Engine) SetAssetStorage(s AssetStorage) {
+	e.assetStorage = s
+	e.propagateBaseURL()
 }
 
 // SetFontStorage sets a custom font storage implementation.
-func (gw *Goweasy) SetFontStorage(s FontStorage) {
-	gw.fontStorage = s
+func (e *Engine) SetFontStorage(s FontStorage) {
+	e.fontStorage = s
 }
 
 // SetBaseURL sets the externally-reachable base URL for the mounted routes.
 // If the active AssetStorage implements SetPublicBaseURL(string) — as the
 // built-in LocalAssetStorage does — it's forwarded so the storage can build
 // HTTP preview URLs for Assets (business rule 3).
-func (gw *Goweasy) SetBaseURL(url string) {
-	gw.baseURL = url
-	gw.propagateBaseURL()
+func (e *Engine) SetBaseURL(url string) {
+	e.baseURL = url
+	e.propagateBaseURL()
 }
 
 // SetBasePath sets the URL path prefix under which Handler serves the
 // API and the designer SPA (e.g. "/designer"), letting a consumer serve
-// GoWeasy alongside its own routes without the SPA
+// makereport alongside its own routes without the SPA
 // catch-all swallowing unrelated paths. Must be called before Handler.
 // path must start with "/" (a leading slash is added if missing); a trailing
 // slash is trimmed. Leave unset (or "") to mount at the root, matching
 // pre-existing behavior.
-func (gw *Goweasy) SetBasePath(path string) {
+func (e *Engine) SetBasePath(path string) {
 	path = strings.TrimSuffix(path, "/")
 	if path != "" && !strings.HasPrefix(path, "/") {
 		path = "/" + path
 	}
-	gw.basePath = path
+	e.basePath = path
 }
 
 // BasePath returns the path prefix set by SetBasePath, normalized; "" when
-// goweasy is mounted at the root.
-func (gw *Goweasy) BasePath() string {
-	return gw.basePath
+// makereport is mounted at the root.
+func (e *Engine) BasePath() string {
+	return e.basePath
 }
 
 // SetMaxBodySize sets the largest request body, in bytes, that Handler
 // accepts; a bigger body is answered with 413. n <= 0 restores the default
 // of 4 MiB. Must be called before Handler.
-func (gw *Goweasy) SetMaxBodySize(n int64) {
+func (e *Engine) SetMaxBodySize(n int64) {
 	if n <= 0 {
 		n = defaultMaxBodySize
 	}
-	gw.maxBodySize = n
+	e.maxBodySize = n
 }
 
 // publicBaseURLSetter is the optional interface an AssetStorage implements to
@@ -197,37 +197,37 @@ type publicBaseURLSetter interface {
 	SetPublicBaseURL(url string)
 }
 
-func (gw *Goweasy) propagateBaseURL() {
-	if s, ok := gw.assetStorage.(publicBaseURLSetter); ok {
-		s.SetPublicBaseURL(gw.baseURL)
+func (e *Engine) propagateBaseURL() {
+	if s, ok := e.assetStorage.(publicBaseURLSetter); ok {
+		s.SetPublicBaseURL(e.baseURL)
 	}
 }
 
 // RenderHTML renders a ReportConfig with the given data into a complete HTML
 // document (used for browser preview).
-func (gw *Goweasy) RenderHTML(ctx context.Context, config *ReportConfig, data interface{}) (string, error) {
-	return gw.render(ctx, config, data, false)
+func (e *Engine) RenderHTML(ctx context.Context, config *ReportConfig, data interface{}) (string, error) {
+	return e.render(ctx, config, data, false)
 }
 
 // RenderPDF renders a ReportConfig with the given data into PDF bytes.
-func (gw *Goweasy) RenderPDF(ctx context.Context, config *ReportConfig, data interface{}) ([]byte, error) {
+func (e *Engine) RenderPDF(ctx context.Context, config *ReportConfig, data interface{}) ([]byte, error) {
 	urls := &urlCollector{}
-	html, err := gw.renderTracked(ctx, config, data, true, urls)
+	html, err := e.renderTracked(ctx, config, data, true, urls)
 	if err != nil {
 		return nil, err
 	}
-	gw.pdfMu.RLock()
-	gen := gw.pdfGenerator
-	gw.pdfMu.RUnlock()
+	e.pdfMu.RLock()
+	gen := e.pdfGenerator
+	e.pdfMu.RUnlock()
 	if g, ok := gen.(PolicyAwarePDFGenerator); ok {
-		policy := FetchPolicy{AllowedHosts: gw.allowedHosts, AllowedURLs: urls.list()}
+		policy := FetchPolicy{AllowedHosts: e.allowedHosts, AllowedURLs: urls.list()}
 		return g.GenerateWithPolicy(ctx, []byte(html), policy)
 	}
 	return gen.Generate(ctx, []byte(html))
 }
 
 // ValidateExpression checks that a Handlebars expression parses.
-func (gw *Goweasy) ValidateExpression(_ context.Context, expression string) error {
+func (e *Engine) ValidateExpression(_ context.Context, expression string) error {
 	if strings.TrimSpace(expression) == "" {
 		return PublicError(errors.New("expression is empty"))
 	}
@@ -238,26 +238,26 @@ func (gw *Goweasy) ValidateExpression(_ context.Context, expression string) erro
 }
 
 // render is the shared render pipeline: normalise data, then render raw.
-func (gw *Goweasy) render(ctx context.Context, config *ReportConfig, data interface{}, forPDF bool) (string, error) {
-	return gw.renderTracked(ctx, config, data, forPDF, nil)
+func (e *Engine) render(ctx context.Context, config *ReportConfig, data interface{}, forPDF bool) (string, error) {
+	return e.renderTracked(ctx, config, data, forPDF, nil)
 }
 
-// renderTracked is render plus a collector that records every URL goweasy
+// renderTracked is render plus a collector that records every URL makereport
 // itself emits into the document (assets, font faces). The PDF fetch policy
 // allows exactly those URLs. urls may be nil.
-func (gw *Goweasy) renderTracked(
+func (e *Engine) renderTracked(
 	ctx context.Context, config *ReportConfig, data interface{}, forPDF bool, urls *urlCollector,
 ) (string, error) {
 	if config == nil {
-		return "", errors.New("goweasy: config is nil")
+		return "", errors.New("makereport: config is nil")
 	}
 
 	normalized, err := normalizeData(data)
 	if err != nil {
-		return "", fmt.Errorf("goweasy: normalize data: %w", err)
+		return "", fmt.Errorf("makereport: normalize data: %w", err)
 	}
 
-	return gw.renderRaw(ctx, config, normalized, forPDF, urls)
+	return e.renderRaw(ctx, config, normalized, forPDF, urls)
 }
 
 // renderRaw renders the RawHTML Handlebars template and wraps it in a full
@@ -265,26 +265,26 @@ func (gw *Goweasy) renderTracked(
 // are threaded through to the asset resolver (ADR 0001) and font-face
 // resolution (ADR 0002) so the same template yields file:// references for
 // the PDF pass and HTTP/data: references for the browser preview pass.
-func (gw *Goweasy) renderRaw(
+func (e *Engine) renderRaw(
 	ctx context.Context, config *ReportConfig, data interface{}, forPDF bool, urls *urlCollector,
 ) (string, error) {
 	tplCtx := wrapTemplateContext(data)
 
-	passHelpers := mergeHelpers(gw.helpers, handlebars.AssetHelpers(gw.assetResolver(ctx, forPDF, urls)))
+	passHelpers := mergeHelpers(e.helpers, handlebars.AssetHelpers(e.assetResolver(ctx, forPDF, urls)))
 
-	headerHTML, headerCSS, err := gw.renderRawHeaderFooter(config.RawHeaderHTML, tplCtx, "header", passHelpers, forPDF)
+	headerHTML, headerCSS, err := e.renderRawHeaderFooter(config.RawHeaderHTML, tplCtx, "header", passHelpers, forPDF)
 	if err != nil {
-		return "", newTemplateError(fmt.Errorf("goweasy: render raw header: %w", err))
+		return "", newTemplateError(fmt.Errorf("makereport: render raw header: %w", err))
 	}
 
-	footerHTML, footerCSS, err := gw.renderRawHeaderFooter(config.RawFooterHTML, tplCtx, "footer", passHelpers, forPDF)
+	footerHTML, footerCSS, err := e.renderRawHeaderFooter(config.RawFooterHTML, tplCtx, "footer", passHelpers, forPDF)
 	if err != nil {
-		return "", newTemplateError(fmt.Errorf("goweasy: render raw footer: %w", err))
+		return "", newTemplateError(fmt.Errorf("makereport: render raw footer: %w", err))
 	}
 
-	body, err := gw.renderRawTemplateWithHelpers(config.RawHTML, tplCtx, passHelpers)
+	body, err := e.renderRawTemplateWithHelpers(config.RawHTML, tplCtx, passHelpers)
 	if err != nil {
-		return "", newTemplateError(fmt.Errorf("goweasy: render raw template: %w", err))
+		return "", newTemplateError(fmt.Errorf("makereport: render raw template: %w", err))
 	}
 
 	// Header/footer must appear before the (possibly multi-page) body in
@@ -299,7 +299,7 @@ func (gw *Goweasy) renderRaw(
 	sb.WriteString(footerHTML)
 	sb.WriteString(body)
 
-	faces := gw.resolveFontFaces(ctx, forPDF, urls)
+	faces := e.resolveFontFaces(ctx, forPDF, urls)
 	css := renderer.BuildFullCSS(config.Layout.toRenderer(), faces) + headerCSS + footerCSS + config.RawCSS
 	return renderer.WrapHTMLDocument(sb.String(), css), nil
 }
@@ -327,12 +327,12 @@ func (c *urlCollector) list() []string {
 // pass, closing over ctx + forPDF + the active AssetStorage. Returns "" on a
 // nil AssetStorage or an unknown/error ID (business rule 7) rather than
 // failing the whole render.
-func (gw *Goweasy) assetResolver(ctx context.Context, forPDF bool, urls *urlCollector) func(string) string {
+func (e *Engine) assetResolver(ctx context.Context, forPDF bool, urls *urlCollector) func(string) string {
 	return func(id string) string {
-		if gw.assetStorage == nil {
+		if e.assetStorage == nil {
 			return ""
 		}
-		url, err := gw.assetStorage.ResolveURL(ctx, id, forPDF)
+		url, err := e.assetStorage.ResolveURL(ctx, id, forPDF)
 		if err != nil {
 			return ""
 		}
@@ -346,12 +346,12 @@ func (gw *Goweasy) assetResolver(ctx context.Context, forPDF bool, urls *urlColl
 // all registered fonts are emitted on every render, regardless of whether
 // the template references the family. Returns nil when no FontStorage or
 // AssetStorage is wired; a face whose ResolveURL errors is skipped.
-func (gw *Goweasy) resolveFontFaces(ctx context.Context, forPDF bool, urls *urlCollector) []renderer.FontFaceRule {
-	if gw.fontStorage == nil || gw.assetStorage == nil {
+func (e *Engine) resolveFontFaces(ctx context.Context, forPDF bool, urls *urlCollector) []renderer.FontFaceRule {
+	if e.fontStorage == nil || e.assetStorage == nil {
 		return nil
 	}
 
-	fonts, err := gw.fontStorage.ListFonts(ctx)
+	fonts, err := e.fontStorage.ListFonts(ctx)
 	if err != nil {
 		return nil
 	}
@@ -380,7 +380,7 @@ func (gw *Goweasy) resolveFontFaces(ctx context.Context, forPDF bool, urls *urlC
 			if face.assetID == nil {
 				continue
 			}
-			url, err := gw.assetStorage.ResolveURL(ctx, *face.assetID, forPDF)
+			url, err := e.assetStorage.ResolveURL(ctx, *face.assetID, forPDF)
 			if err != nil {
 				continue
 			}
@@ -409,7 +409,7 @@ func (gw *Goweasy) resolveFontFaces(ctx context.Context, forPDF bool, urls *urlC
 //
 // Templates without the helper leave the capture empty and render a single
 // div.
-func (gw *Goweasy) renderRawHeaderFooter(
+func (e *Engine) renderRawHeaderFooter(
 	tplStr string, ctx interface{}, class string, baseHelpers map[string]interface{}, forPDF bool,
 ) (html, css string, err error) {
 	if strings.TrimSpace(tplStr) == "" {
@@ -418,7 +418,7 @@ func (gw *Goweasy) renderRawHeaderFooter(
 
 	var notice strings.Builder
 	helpers := captureContinuationNoticeHelpers(baseHelpers, &notice)
-	mainContent, err := gw.renderRawTemplateWithHelpers(tplStr, ctx, helpers)
+	mainContent, err := e.renderRawTemplateWithHelpers(tplStr, ctx, helpers)
 	if err != nil {
 		return "", "", err
 	}
@@ -473,7 +473,7 @@ func captureContinuationNoticeHelpers(base map[string]interface{}, notice *strin
 // string with an explicit helper set, letting callers override individual
 // helpers (e.g. continuationNotice) for a single render pass. Returns an
 // empty string when the input is empty, allowing optional header/footer.
-func (gw *Goweasy) renderRawTemplateWithHelpers(
+func (e *Engine) renderRawTemplateWithHelpers(
 	tplStr string, ctx interface{}, helpers map[string]interface{},
 ) (string, error) {
 	if strings.TrimSpace(tplStr) == "" {

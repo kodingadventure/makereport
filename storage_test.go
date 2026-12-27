@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"context"
@@ -164,7 +164,7 @@ func (f *faultyStorage) Update(ctx context.Context, t *Template) error {
 
 func newFaultyApp() (*faultyStorage, *testApp) {
 	store := &faultyStorage{MemoryStorage: NewMemoryStorage()}
-	gw := New()
-	gw.SetStorage(store)
-	return store, newTestApp(gw)
+	engine := New()
+	engine.SetStorage(store)
+	return store, newTestApp(engine)
 }

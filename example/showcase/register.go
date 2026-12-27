@@ -4,23 +4,23 @@ import (
 	"context"
 	"log"
 
-	"github.com/kodingadventure/goweasy"
+	"github.com/kodingadventure/makereport"
 )
 
-// Register adds the showcase data sources to gw.
-func Register(gw *goweasy.Goweasy) {
-	gw.RegisterDataSource("users", users())
-	gw.RegisterDataSource("orders", orders())
-	gw.RegisterDataSource("invoice-lines", invoiceLines())
-	gw.RegisterDataSource("company-profile", companyProfile())
-	gw.RegisterDataSource("employees", employees())
-	gw.RegisterDataSource("invoice", invoice())
-	gw.RegisterDataSource("products", products())
+// Register adds the showcase data sources to engine.
+func Register(engine *makereport.Engine) {
+	engine.RegisterDataSource("users", users())
+	engine.RegisterDataSource("orders", orders())
+	engine.RegisterDataSource("invoice-lines", invoiceLines())
+	engine.RegisterDataSource("company-profile", companyProfile())
+	engine.RegisterDataSource("employees", employees())
+	engine.RegisterDataSource("invoice", invoice())
+	engine.RegisterDataSource("products", products())
 }
 
 // Seed adds each showcase template whose name is not in store yet. It is safe
 // to call repeatedly, and tops up a store that already holds other templates.
-func Seed(store goweasy.Storage) {
+func Seed(store makereport.Storage) {
 	ctx := context.Background()
 
 	have, err := templateNames(ctx, store)
@@ -29,7 +29,7 @@ func Seed(store goweasy.Storage) {
 		return
 	}
 
-	templates := []*goweasy.Template{
+	templates := []*makereport.Template{
 		seedContinuationNoticeDemo(),
 		seedConditionalCSSDemo(),
 		seedFontShowcaseDemo(),
@@ -50,7 +50,7 @@ func Seed(store goweasy.Storage) {
 
 // templateNames pages through store.List, since a storage may cap the page
 // size when no limit is given.
-func templateNames(ctx context.Context, store goweasy.Storage) (map[string]bool, error) {
+func templateNames(ctx context.Context, store makereport.Storage) (map[string]bool, error) {
 	const pageSize = 100
 	names := make(map[string]bool)
 	for skip := 0; ; skip += pageSize {

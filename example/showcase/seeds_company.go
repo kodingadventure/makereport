@@ -1,9 +1,9 @@
 package showcase
 
-import "github.com/kodingadventure/goweasy"
+import "github.com/kodingadventure/makereport"
 
-func seedCompanyProfileDemo() *goweasy.Template {
-	tpl := goweasy.NewTemplate("Company Profile (nested data)", "company-profile")
+func seedCompanyProfileDemo() *makereport.Template {
+	tpl := makereport.NewTemplate("Company Profile (nested data)", "company-profile")
 	tpl.Description = "Single-object datasource with nested objects and arrays — company info, departments with members."
 
 	tpl.Config.RawCSS = companyProfileCSS()

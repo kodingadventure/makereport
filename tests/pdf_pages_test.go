@@ -13,7 +13,7 @@ import (
 	"github.com/ledongthuc/pdf"
 	"github.com/stretchr/testify/require"
 
-	"github.com/kodingadventure/goweasy"
+	"github.com/kodingadventure/makereport"
 )
 
 // extractPDFPageTexts renders a generated PDF's plain text per page. Assembled
@@ -49,7 +49,7 @@ func extractPDFPageTexts(t *testing.T, pdfBytes []byte) []string {
 func TestRawModePDFContinuationNoticeAndFooterAcrossPages(t *testing.T) {
 	skipWithoutPDFEngine(t)
 
-	gw := goweasy.New()
+	engine := makereport.New()
 
 	const rowsPerPage = 10
 	const totalRows = 25
@@ -61,7 +61,7 @@ func TestRawModePDFContinuationNoticeAndFooterAcrossPages(t *testing.T) {
 		})
 	}
 
-	config := &goweasy.ReportConfig{
+	config := &makereport.ReportConfig{
 		RawHeaderHTML: `<div class="hdr">Invoice` +
 			`{{#continuationNotice}} (continued from previous page){{/continuationNotice}}</div>`,
 		RawFooterHTML: `<div class="ftr">Page {{#page}} of {{#totalPages}}</div>`,
@@ -69,12 +69,12 @@ func TestRawModePDFContinuationNoticeAndFooterAcrossPages(t *testing.T) {
 			`{{#each rows}}<tr><td>Line {{this.line}}</td></tr>` +
 			`{{#if this.pageBreak}}</tbody></table><div class="page-break"></div><table><tbody>{{/if}}` +
 			`{{/each}}</tbody></table>`,
-		Layout: goweasy.LayoutConfig{
-			Page: &goweasy.PageSettings{Size: "A4", Margin: "20mm 15mm"},
+		Layout: makereport.LayoutConfig{
+			Page: &makereport.PageSettings{Size: "A4", Margin: "20mm 15mm"},
 		},
 	}
 
-	pdfBytes, err := gw.RenderPDF(context.Background(), config, map[string]interface{}{"rows": rows})
+	pdfBytes, err := engine.RenderPDF(context.Background(), config, map[string]interface{}{"rows": rows})
 	require.NoError(t, err)
 	require.True(t, bytes.HasPrefix(pdfBytes, []byte("%PDF")), "output should be a PDF document")
 
@@ -106,7 +106,7 @@ func TestRawModePDFContinuationNoticeInFooterKeepsFooterStyles(t *testing.T) {
 	config.RawFooterHTML = `<div>NUM[{{#page}}]</div>{{#continuationNotice}}CONTINUED{{/continuationNotice}}`
 	config.RawCSS = `.footer { padding-left: 100pt; }`
 
-	pdfBytes, err := goweasy.New().RenderPDF(context.Background(), config, nil)
+	pdfBytes, err := makereport.New().RenderPDF(context.Background(), config, nil)
 	require.NoError(t, err)
 
 	r, err := pdf.NewReader(bytes.NewReader(pdfBytes), int64(len(pdfBytes)))
@@ -136,18 +136,18 @@ func TestRawModePDFContinuationNoticeInFooterKeepsFooterStyles(t *testing.T) {
 func TestRawModeHeaderFooterAlignsWithBodyMargin(t *testing.T) {
 	skipWithoutPDFEngine(t)
 
-	gw := goweasy.New()
+	engine := makereport.New()
 
-	config := &goweasy.ReportConfig{
+	config := &makereport.ReportConfig{
 		RawHeaderHTML: `<div class="hdr">HEADERTEXT</div>`,
 		RawFooterHTML: `<div class="ftr">FOOTERTEXT</div>`,
 		RawHTML:       `<div class="body-marker">BODYTEXT</div>`,
-		Layout: goweasy.LayoutConfig{
-			Page: &goweasy.PageSettings{Size: "A4", Margin: "20mm"},
+		Layout: makereport.LayoutConfig{
+			Page: &makereport.PageSettings{Size: "A4", Margin: "20mm"},
 		},
 	}
 
-	pdfBytes, err := gw.RenderPDF(context.Background(), config, nil)
+	pdfBytes, err := engine.RenderPDF(context.Background(), config, nil)
 	require.NoError(t, err)
 
 	r, err := pdf.NewReader(bytes.NewReader(pdfBytes), int64(len(pdfBytes)))
@@ -211,19 +211,19 @@ func pdfLines(content pdf.Content) []pdfLine {
 func TestRawModeHeaderMarginOverrideIsAbsoluteFromPageEdge(t *testing.T) {
 	skipWithoutPDFEngine(t)
 
-	gw := goweasy.New()
+	engine := makereport.New()
 
-	config := &goweasy.ReportConfig{
+	config := &makereport.ReportConfig{
 		RawHeaderHTML: `<div class="hdr">HDRFLUSH</div>`,
 		RawFooterHTML: `<div class="ftr">FTRDEFAULT</div>`,
 		RawHTML:       `<div class="body-marker">BODYCONTENT</div>`,
-		Layout: goweasy.LayoutConfig{
-			Page:         &goweasy.PageSettings{Size: "A4", Margin: "20mm"},
+		Layout: makereport.LayoutConfig{
+			Page:         &makereport.PageSettings{Size: "A4", Margin: "20mm"},
 			HeaderMargin: "0 0",
 		},
 	}
 
-	pdfBytes, err := gw.RenderPDF(context.Background(), config, nil)
+	pdfBytes, err := engine.RenderPDF(context.Background(), config, nil)
 	require.NoError(t, err)
 
 	r, err := pdf.NewReader(bytes.NewReader(pdfBytes), int64(len(pdfBytes)))
@@ -258,18 +258,18 @@ func TestRawModeHeaderMarginOverrideIsAbsoluteFromPageEdge(t *testing.T) {
 func TestRawModeTallHeaderStaysOnPage(t *testing.T) {
 	skipWithoutPDFEngine(t)
 
-	gw := goweasy.New()
+	engine := makereport.New()
 
-	config := &goweasy.ReportConfig{
+	config := &makereport.ReportConfig{
 		RawHeaderHTML: `<div class="hdr" style="font-size:20pt; line-height:1.4;">` +
 			`L1TALL<br>L2TALL<br>L3TALL<br>L4TALL<br>L5TALL</div>`,
 		RawHTML: `<div class="body-marker">BODYMARK</div>`,
-		Layout: goweasy.LayoutConfig{
-			Page: &goweasy.PageSettings{Size: "A4", Margin: "20mm"},
+		Layout: makereport.LayoutConfig{
+			Page: &makereport.PageSettings{Size: "A4", Margin: "20mm"},
 		},
 	}
 
-	pdfBytes, err := gw.RenderPDF(context.Background(), config, nil)
+	pdfBytes, err := engine.RenderPDF(context.Background(), config, nil)
 	require.NoError(t, err)
 
 	r, err := pdf.NewReader(bytes.NewReader(pdfBytes), int64(len(pdfBytes)))
@@ -304,12 +304,12 @@ func TestRawModeTallFooterStaysOnPage(t *testing.T) {
 	// that contains "FTR" above the bottom edge, per page, top to bottom.
 	lineY := func(t *testing.T, footer string) [][]float64 {
 		t.Helper()
-		pdfBytes, err := goweasy.New().RenderPDF(context.Background(), &goweasy.ReportConfig{
+		pdfBytes, err := makereport.New().RenderPDF(context.Background(), &makereport.ReportConfig{
 			RawFooterHTML: `<div style="font-size:20pt; line-height:1.4;">` + footer +
 				`{{#continuationNotice}}<span></span>{{/continuationNotice}}</div>`,
 			RawHTML: `<p>one</p><div class="page-break"></div><p>two</p>`,
-			Layout: goweasy.LayoutConfig{
-				Page: &goweasy.PageSettings{Size: "A4", Margin: "20mm"},
+			Layout: makereport.LayoutConfig{
+				Page: &makereport.PageSettings{Size: "A4", Margin: "20mm"},
 			},
 		}, nil)
 		require.NoError(t, err)
@@ -342,14 +342,14 @@ func TestRawModeTallFooterStaysOnPage(t *testing.T) {
 
 // pageTokenConfig is a 3-page raw report with a page token in both the header
 // and the footer.
-func pageTokenConfig() *goweasy.ReportConfig {
-	return &goweasy.ReportConfig{
+func pageTokenConfig() *makereport.ReportConfig {
+	return &makereport.ReportConfig{
 		RawHeaderHTML: `<div>TOTAL[{{#totalPages}}]</div>`,
 		RawFooterHTML: `<div>NUM[{{#page}}]</div>`,
 		RawHTML: `<p>one</p><div class="page-break"></div><p>two</p>` +
 			`<div class="page-break"></div><p>three</p>`,
-		Layout: goweasy.LayoutConfig{
-			Page: &goweasy.PageSettings{Size: "A4", Margin: "20mm"},
+		Layout: makereport.LayoutConfig{
+			Page: &makereport.PageSettings{Size: "A4", Margin: "20mm"},
 		},
 	}
 }
@@ -360,7 +360,7 @@ func TestRawModePageTokensDoNotShareIDs(t *testing.T) {
 	config := pageTokenConfig()
 	config.RawHTML = `<p>{{#page}}/{{#totalPages}}</p>`
 
-	html, err := goweasy.New().RenderHTML(context.Background(), config, nil)
+	html, err := makereport.New().RenderHTML(context.Background(), config, nil)
 	require.NoError(t, err)
 
 	require.NotContains(t, html, "pn-raw-1")
@@ -373,7 +373,7 @@ func TestRawModePageTokensDoNotShareIDs(t *testing.T) {
 func TestRawModePDFPageTokensInHeaderAndFooter(t *testing.T) {
 	skipWithoutPDFEngine(t)
 
-	pdfBytes, err := goweasy.New().RenderPDF(context.Background(), pageTokenConfig(), nil)
+	pdfBytes, err := makereport.New().RenderPDF(context.Background(), pageTokenConfig(), nil)
 	require.NoError(t, err)
 
 	pages := extractPDFPageTexts(t, pdfBytes)

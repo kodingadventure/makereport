@@ -20,8 +20,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/kodingadventure/goweasy"
-	"github.com/kodingadventure/goweasy/fiberadapter"
+	"github.com/kodingadventure/makereport"
+	"github.com/kodingadventure/makereport/fiberadapter"
 )
 
 // The tests in this file pin the HTTP contract of the REST API and the
@@ -32,15 +32,15 @@ type doFunc func(*http.Request) (*http.Response, error)
 
 type transport struct {
 	name  string
-	build func(gw *goweasy.Goweasy) doFunc
+	build func(engine *makereport.Engine) doFunc
 }
 
 var transports = []transport{
 	{
 		name: "fiber",
-		build: func(gw *goweasy.Goweasy) doFunc {
+		build: func(engine *makereport.Engine) doFunc {
 			app := fiber.New()
-			fiberadapter.RegisterRoutes(app, gw)
+			fiberadapter.RegisterRoutes(app, engine)
 			return func(req *http.Request) (*http.Response, error) {
 				return app.Test(req, fiber.TestConfig{Timeout: 0})
 			}
@@ -48,8 +48,8 @@ var transports = []transport{
 	},
 	{
 		name: "nethttp",
-		build: func(gw *goweasy.Goweasy) doFunc {
-			h := gw.Handler()
+		build: func(engine *makereport.Engine) doFunc {
+			h := engine.Handler()
 			return func(req *http.Request) (*http.Response, error) {
 				rec := httptest.NewRecorder()
 				h.ServeHTTP(rec, req)
@@ -133,16 +133,16 @@ func (c *client) multipartUpload(id, filename string, content []byte) *reply {
 	return c.send(http.MethodPost, "/api/assets", mw.FormDataContentType(), buf.Bytes())
 }
 
-// runContract runs fn once per transport against a fresh Goweasy configured by setup.
-func runContract(t *testing.T, setup func(gw *goweasy.Goweasy), fn func(t *testing.T, c *client)) {
+// runContract runs fn once per transport against a fresh Engine configured by setup.
+func runContract(t *testing.T, setup func(engine *makereport.Engine), fn func(t *testing.T, c *client)) {
 	t.Helper()
 	for _, tr := range transports {
 		t.Run(tr.name, func(t *testing.T) {
-			gw := goweasy.New()
+			engine := makereport.New()
 			if setup != nil {
-				setup(gw)
+				setup(engine)
 			}
-			fn(t, &client{t: t, do: tr.build(gw)})
+			fn(t, &client{t: t, do: tr.build(engine)})
 		})
 	}
 }
@@ -175,14 +175,14 @@ func (f *failDataSource) Fetch(_ context.Context, _ map[string]interface{}) (int
 func (f *failDataSource) TestConnection(_ context.Context) error { return nil }
 
 // failCreateStorage fails Create with a plain (non-public) error.
-type failCreateStorage struct{ goweasy.Storage }
+type failCreateStorage struct{ makereport.Storage }
 
-func (failCreateStorage) Create(_ context.Context, _ *goweasy.Template) error {
+func (failCreateStorage) Create(_ context.Context, _ *makereport.Template) error {
 	return errors.New("db password is hunter2")
 }
 
-func withOrders(gw *goweasy.Goweasy) {
-	gw.RegisterDataSource("orders", newTestDataSource())
+func withOrders(engine *makereport.Engine) {
+	engine.RegisterDataSource("orders", newTestDataSource())
 }
 
 var pngBytes = func() []byte {
@@ -290,7 +290,7 @@ func TestContract_UpdateAndDeleteTemplate(t *testing.T) {
 func TestContract_UnknownAPIRoute(t *testing.T) {
 	for _, base := range []string{"", "/designer"} {
 		t.Run("base="+base, func(t *testing.T) {
-			setup := func(gw *goweasy.Goweasy) { gw.SetBasePath(base) }
+			setup := func(engine *makereport.Engine) { engine.SetBasePath(base) }
 			runContract(t, setup, func(t *testing.T, c *client) {
 				for _, m := range []string{"GET", "POST", "PUT", "PATCH", "DELETE"} {
 					assertError(t, c.send(m, base+"/api/does-not-exist", "", nil), 404, "route not found")
@@ -337,7 +337,7 @@ func TestContract_RenderPreview(t *testing.T) {
 }
 
 func TestContract_RenderPDF(t *testing.T) {
-	setup := func(gw *goweasy.Goweasy) { gw.SetPDFGenerator(&fakePDF{out: []byte(pdfSignature)}) }
+	setup := func(engine *makereport.Engine) { engine.SetPDFGenerator(&fakePDF{out: []byte(pdfSignature)}) }
 	runContract(t, setup, func(t *testing.T, c *client) {
 		r := c.jsonReq("POST", "/api/render/pdf", map[string]any{
 			"config": map[string]any{"rawHTML": "<p>x</p>"}, "data": map[string]any{},
@@ -360,9 +360,9 @@ func seedSlugTemplate(t *testing.T, c *client) {
 }
 
 func TestContract_RenderBySlug(t *testing.T) {
-	setup := func(gw *goweasy.Goweasy) {
-		gw.SetPDFGenerator(&fakePDF{out: []byte(pdfSignature)})
-		gw.RegisterDataSource("orders", &mockObjectDataSource{obj: map[string]interface{}{"name": "Acme"}})
+	setup := func(engine *makereport.Engine) {
+		engine.SetPDFGenerator(&fakePDF{out: []byte(pdfSignature)})
+		engine.RegisterDataSource("orders", &mockObjectDataSource{obj: map[string]interface{}{"name": "Acme"}})
 	}
 	runContract(t, setup, func(t *testing.T, c *client) {
 		seedSlugTemplate(t, c)
@@ -390,8 +390,8 @@ func TestContract_RenderBySlug(t *testing.T) {
 }
 
 func TestContract_RenderBySlugEmptyBody(t *testing.T) {
-	setup := func(gw *goweasy.Goweasy) {
-		gw.RegisterDataSource("orders", &mockObjectDataSource{obj: map[string]interface{}{"name": "Acme"}})
+	setup := func(engine *makereport.Engine) {
+		engine.RegisterDataSource("orders", &mockObjectDataSource{obj: map[string]interface{}{"name": "Acme"}})
 	}
 	runContract(t, setup, func(t *testing.T, c *client) {
 		seedSlugTemplate(t, c)
@@ -402,9 +402,9 @@ func TestContract_RenderBySlugEmptyBody(t *testing.T) {
 }
 
 func TestContract_RenderBySlugClientDataForbidden(t *testing.T) {
-	setup := func(gw *goweasy.Goweasy) {
-		gw.SetAllowSlugClientData(false)
-		gw.RegisterDataSource("orders", &mockObjectDataSource{obj: map[string]interface{}{"name": "Acme"}})
+	setup := func(engine *makereport.Engine) {
+		engine.SetAllowSlugClientData(false)
+		engine.RegisterDataSource("orders", &mockObjectDataSource{obj: map[string]interface{}{"name": "Acme"}})
 	}
 	runContract(t, setup, func(t *testing.T, c *client) {
 		seedSlugTemplate(t, c)
@@ -435,10 +435,10 @@ func TestContract_ValidateExpression(t *testing.T) {
 // --- data sources ----------------------------------------------------------
 
 func TestContract_DataSources(t *testing.T) {
-	setup := func(gw *goweasy.Goweasy) {
-		withOrders(gw)
-		gw.RegisterDataSource("secret", &failDataSource{err: errors.New("dial tcp 10.0.0.1: refused")})
-		gw.RegisterDataSource("public", &failDataSource{err: goweasy.PublicError(errors.New("quota exceeded"))})
+	setup := func(engine *makereport.Engine) {
+		withOrders(engine)
+		engine.RegisterDataSource("secret", &failDataSource{err: errors.New("dial tcp 10.0.0.1: refused")})
+		engine.RegisterDataSource("public", &failDataSource{err: makereport.PublicError(errors.New("quota exceeded"))})
 	}
 	runContract(t, setup, func(t *testing.T, c *client) {
 		r := c.get("/api/data-sources")
@@ -463,12 +463,12 @@ func TestContract_DataSources(t *testing.T) {
 // --- assets ----------------------------------------------------------------
 
 // withLocalAssets gives every transport its own empty asset directory.
-func withLocalAssets(t *testing.T) func(gw *goweasy.Goweasy) {
-	return func(gw *goweasy.Goweasy) {
-		s, err := goweasy.NewLocalAssetStorage(t.TempDir())
+func withLocalAssets(t *testing.T) func(engine *makereport.Engine) {
+	return func(engine *makereport.Engine) {
+		s, err := makereport.NewLocalAssetStorage(t.TempDir())
 		require.NoError(t, err)
-		gw.SetAssetStorage(s)
-		gw.SetFontStorage(s)
+		engine.SetAssetStorage(s)
+		engine.SetFontStorage(s)
 	}
 }
 
@@ -524,12 +524,12 @@ func TestContract_AssetContentListDelete(t *testing.T) {
 }
 
 func TestContract_Rescan(t *testing.T) {
-	setup := func(gw *goweasy.Goweasy) {
-		s, err := goweasy.NewLocalAssetStorage(t.TempDir())
+	setup := func(engine *makereport.Engine) {
+		s, err := makereport.NewLocalAssetStorage(t.TempDir())
 		require.NoError(t, err)
 		s.SetFontDirectory(t.TempDir())
 		s.SetImageDirectory(t.TempDir())
-		gw.SetAssetStorage(s)
+		engine.SetAssetStorage(s)
 	}
 	runContract(t, setup, func(t *testing.T, c *client) {
 		for _, p := range []string{"/api/fonts/rescan", "/api/images/rescan"} {
@@ -557,9 +557,9 @@ func TestContract_NoAssetStorage(t *testing.T) {
 
 func TestContract_WithheldErrorIsLogged(t *testing.T) {
 	var logs bytes.Buffer
-	setup := func(gw *goweasy.Goweasy) {
-		gw.SetStorage(failCreateStorage{Storage: goweasy.NewMemoryStorage()})
-		gw.SetLogger(slog.New(slog.NewJSONHandler(&logs, nil)))
+	setup := func(engine *makereport.Engine) {
+		engine.SetStorage(failCreateStorage{Storage: makereport.NewMemoryStorage()})
+		engine.SetLogger(slog.New(slog.NewJSONHandler(&logs, nil)))
 	}
 	runContract(t, setup, func(t *testing.T, c *client) {
 		logs.Reset()
@@ -581,7 +581,7 @@ func TestContract_WithheldErrorIsLogged(t *testing.T) {
 func TestContract_UI(t *testing.T) {
 	for _, base := range []string{"", "/designer"} {
 		t.Run("base="+base, func(t *testing.T) {
-			setup := func(gw *goweasy.Goweasy) { gw.SetBasePath(base) }
+			setup := func(engine *makereport.Engine) { engine.SetBasePath(base) }
 			runContract(t, setup, func(t *testing.T, c *client) {
 				assertWidget(t, c, base)
 				assertShell(t, c, base)
@@ -644,11 +644,11 @@ func TestContract_BodyOverDefaultLimit(t *testing.T) {
 	})
 }
 
-func netHTTPClient(t *testing.T, gw *goweasy.Goweasy) *client {
+func netHTTPClient(t *testing.T, engine *makereport.Engine) *client {
 	t.Helper()
 	for _, tr := range transports {
 		if tr.name == "nethttp" {
-			return &client{t: t, do: tr.build(gw)}
+			return &client{t: t, do: tr.build(engine)}
 		}
 	}
 	t.Fatal("nethttp transport missing")
@@ -656,12 +656,12 @@ func netHTTPClient(t *testing.T, gw *goweasy.Goweasy) *client {
 }
 
 func TestNetHTTP_CustomBodyLimit(t *testing.T) {
-	gw := goweasy.New()
-	gw.SetMaxBodySize(1024)
-	s, err := goweasy.NewLocalAssetStorage(t.TempDir())
+	engine := makereport.New()
+	engine.SetMaxBodySize(1024)
+	s, err := makereport.NewLocalAssetStorage(t.TempDir())
 	require.NoError(t, err)
-	gw.SetAssetStorage(s)
-	c := netHTTPClient(t, gw)
+	engine.SetAssetStorage(s)
+	c := netHTTPClient(t, engine)
 
 	assertJSON(t, c.jsonReq("POST", "/api/templates", map[string]any{"name": "S", "slug": "inv"}), 201)
 
@@ -676,10 +676,10 @@ func TestNetHTTP_CustomBodyLimit(t *testing.T) {
 }
 
 func TestNetHTTP_SetMaxBodySizeNonPositiveRestoresDefault(t *testing.T) {
-	gw := goweasy.New()
-	gw.SetMaxBodySize(1024)
-	gw.SetMaxBodySize(0)
-	c := netHTTPClient(t, gw)
+	engine := makereport.New()
+	engine.SetMaxBodySize(1024)
+	engine.SetMaxBodySize(0)
+	c := netHTTPClient(t, engine)
 
 	body := `{"name":"` + strings.Repeat("a", 2048) + `"}`
 	assertJSON(t, c.rawJSON("POST", "/api/templates", body), 201)
@@ -687,7 +687,7 @@ func TestNetHTTP_SetMaxBodySizeNonPositiveRestoresDefault(t *testing.T) {
 
 // The net/http transport hands handlers a decoded path parameter.
 func TestNetHTTP_EncodedSlug(t *testing.T) {
-	c := netHTTPClient(t, goweasy.New())
+	c := netHTTPClient(t, makereport.New())
 	assertJSON(t, c.jsonReq("POST", "/api/templates", map[string]any{"name": "A", "slug": "my slug"}), 201)
 
 	r := c.get("/api/templates/by-slug/my%20slug")
@@ -706,9 +706,9 @@ func (nanDataSource) TestConnection(_ context.Context) error { return nil }
 
 func TestContract_UnencodableResponseIsLogged(t *testing.T) {
 	var logs bytes.Buffer
-	setup := func(gw *goweasy.Goweasy) {
-		gw.RegisterDataSource("nan", nanDataSource{})
-		gw.SetLogger(slog.New(slog.NewJSONHandler(&logs, nil)))
+	setup := func(engine *makereport.Engine) {
+		engine.RegisterDataSource("nan", nanDataSource{})
+		engine.SetLogger(slog.New(slog.NewJSONHandler(&logs, nil)))
 	}
 	runContract(t, setup, func(t *testing.T, c *client) {
 		logs.Reset()
@@ -718,8 +718,8 @@ func TestContract_UnencodableResponseIsLogged(t *testing.T) {
 }
 
 func TestBasePathIsNormalized(t *testing.T) {
-	gw := goweasy.New()
-	assert.Equal(t, "", gw.BasePath())
-	gw.SetBasePath("designer/")
-	assert.Equal(t, "/designer", gw.BasePath())
+	engine := makereport.New()
+	assert.Equal(t, "", engine.BasePath())
+	engine.SetBasePath("designer/")
+	assert.Equal(t, "/designer", engine.BasePath())
 }

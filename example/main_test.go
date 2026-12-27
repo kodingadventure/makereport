@@ -13,15 +13,15 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
-	"github.com/kodingadventure/goweasy"
-	"github.com/kodingadventure/goweasy/example/db"
-	"github.com/kodingadventure/goweasy/example/db/dbtest"
-	"github.com/kodingadventure/goweasy/example/handlers"
-	"github.com/kodingadventure/goweasy/example/seeds"
+	"github.com/kodingadventure/makereport"
+	"github.com/kodingadventure/makereport/example/db"
+	"github.com/kodingadventure/makereport/example/db/dbtest"
+	"github.com/kodingadventure/makereport/example/handlers"
+	"github.com/kodingadventure/makereport/example/seeds"
 )
 
 func pdfEngineAvailable() bool {
-	info, err := goweasy.CheckPDFEngine(context.Background(), "")
+	info, err := makereport.CheckPDFEngine(context.Background(), "")
 	return err == nil && info.Ready()
 }
 
@@ -73,7 +73,7 @@ func createTestInvoice(t *testing.T, app *fiber.App) handlers.Invoice {
 }
 
 // getInvoiceTemplateBySlug fetches the full stored template by its stable slug.
-func getInvoiceTemplateBySlug(t *testing.T, app *fiber.App) goweasy.Template {
+func getInvoiceTemplateBySlug(t *testing.T, app *fiber.App) makereport.Template {
 	t.Helper()
 	req := httptest.NewRequest("GET", "/designer/api/templates/by-slug/invoice-default", nil)
 	resp, err := app.Test(req, fiber.TestConfig{Timeout: 10 * time.Second, FailOnTimeout: true})
@@ -83,7 +83,7 @@ func getInvoiceTemplateBySlug(t *testing.T, app *fiber.App) goweasy.Template {
 	if resp.StatusCode != fiber.StatusOK {
 		t.Fatalf("get template by slug status: want 200, got %d", resp.StatusCode)
 	}
-	return decode[goweasy.Template](t, resp)
+	return decode[makereport.Template](t, resp)
 }
 
 // TestPrintFlow_CreateInvoicePreviewAndDownloadPDF drives the same flow the
@@ -95,9 +95,9 @@ func TestPrintFlow_CreateInvoicePreviewAndDownloadPDF(t *testing.T) {
 	invoice := createTestInvoice(t, app)
 	template := getInvoiceTemplateBySlug(t, app)
 
-	renderReq := goweasy.RenderRequest{
+	renderReq := makereport.RenderRequest{
 		Config: template.Config,
-		DataSource: &goweasy.DataSourceConfig{
+		DataSource: &makereport.DataSourceConfig{
 			Type:         "invoice-detail",
 			StaticParams: map[string]any{"id": float64(invoice.ID)},
 		},
@@ -113,7 +113,7 @@ func TestPrintFlow_CreateInvoicePreviewAndDownloadPDF(t *testing.T) {
 	if resp.StatusCode != fiber.StatusOK {
 		t.Fatalf("render preview status: want 200, got %d", resp.StatusCode)
 	}
-	preview := decode[goweasy.PreviewResponse](t, resp)
+	preview := decode[makereport.PreviewResponse](t, resp)
 	if !strings.Contains(preview.HTML, invoice.Number) {
 		t.Errorf("preview HTML missing invoice number %q", invoice.Number)
 	}
@@ -158,7 +158,7 @@ func TestSetupApp_ListsExampleAndShowcaseTemplates(t *testing.T) {
 		t.Fatalf("list templates: %v", err)
 	}
 	list := decode[struct {
-		Data []goweasy.Template `json:"data"`
+		Data []makereport.Template `json:"data"`
 	}](t, resp)
 
 	names := map[string]bool{}

@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"io"
@@ -12,8 +12,8 @@ import (
 // keeps routes exactly where they were before SetBasePath existed:
 // API at /api/*, SPA catch-all at the root.
 func TestRegisterRoutes_NoBasePath(t *testing.T) {
-	gw := New()
-	app := newTestApp(gw)
+	engine := New()
+	app := newTestApp(engine)
 
 	resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/data-sources", nil))
 	if err != nil {
@@ -36,9 +36,9 @@ func TestRegisterRoutes_NoBasePath(t *testing.T) {
 // without a leading slash is normalized to one, so RegisterRoutes always
 // mounts under absolute route patterns.
 func TestSetBasePath_AddsMissingLeadingSlash(t *testing.T) {
-	gw := New()
-	gw.SetBasePath("designer")
-	app := newTestApp(gw)
+	engine := New()
+	engine.SetBasePath("designer")
+	app := newTestApp(engine)
 
 	resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/designer/api/data-sources", nil))
 	if err != nil {
@@ -53,9 +53,9 @@ func TestSetBasePath_AddsMissingLeadingSlash(t *testing.T) {
 // both the API and the SPA catch-all under it, and does not swallow
 // unrelated routes outside the prefix.
 func TestRegisterRoutes_WithBasePath(t *testing.T) {
-	gw := New()
-	gw.SetBasePath("/designer")
-	app := newTestApp(gw)
+	engine := New()
+	engine.SetBasePath("/designer")
+	app := newTestApp(engine)
 
 	// API reachable under the prefix.
 	resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/designer/api/data-sources", nil))
@@ -103,9 +103,9 @@ func TestRegisterRoutes_WithBasePath(t *testing.T) {
 // path, and that the full-page shell references widget.js under that
 // same base path and mounts <goweasy-designer>.
 func TestServeUI_PrefixesWidgetJSForBasePath(t *testing.T) {
-	gw := New()
-	gw.SetBasePath("/designer")
-	app := newTestApp(gw)
+	engine := New()
+	engine.SetBasePath("/designer")
+	app := newTestApp(engine)
 
 	resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/designer/widget.js", nil))
 	if err != nil {
@@ -141,8 +141,8 @@ func TestServeUI_PrefixesWidgetJSForBasePath(t *testing.T) {
 // (no SetBasePath) case: widget.js and the shell are served unprefixed,
 // with an empty base path global.
 func TestServeUI_NoBasePathServesRootWidgetJS(t *testing.T) {
-	gw := New()
-	app := newTestApp(gw)
+	engine := New()
+	app := newTestApp(engine)
 
 	resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/widget.js", nil))
 	if err != nil {

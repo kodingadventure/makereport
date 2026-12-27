@@ -80,10 +80,10 @@ type EngineInfo struct {
 // Ready reports whether the engine can render.
 func (i EngineInfo) Ready() bool { return i.Problem == nil }
 
-// DefaultEnginePath returns the GOWEASY_PDF_ENGINE environment variable, or
+// DefaultEnginePath returns the MAKEREPORT_PDF_ENGINE environment variable, or
 // "fagus" when it is empty. It reads the environment on every call.
 func DefaultEnginePath() string {
-	if p := os.Getenv("GOWEASY_PDF_ENGINE"); p != "" {
+	if p := os.Getenv("MAKEREPORT_PDF_ENGINE"); p != "" {
 		return p
 	}
 	return defaultEngine

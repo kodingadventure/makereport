@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"context"
@@ -6,9 +6,9 @@ import (
 )
 
 func TestFindUnresolvedFields_FlagsMissingPlainPath(t *testing.T) {
-	gw := New()
+	engine := New()
 
-	got, err := gw.FindUnresolvedFields(context.Background(), &ReportConfig{
+	got, err := engine.FindUnresolvedFields(context.Background(), &ReportConfig{
 		RawHTML: `<p>{{this.company.name}}</p><p>{{this.company.email}}</p>`,
 	}, map[string]interface{}{
 		"company": map[string]interface{}{"name": "Acme"},
@@ -22,9 +22,9 @@ func TestFindUnresolvedFields_FlagsMissingPlainPath(t *testing.T) {
 }
 
 func TestFindUnresolvedFields_DoesNotFlagLegitimatelyEmptyValue(t *testing.T) {
-	gw := New()
+	engine := New()
 
-	got, err := gw.FindUnresolvedFields(context.Background(), &ReportConfig{
+	got, err := engine.FindUnresolvedFields(context.Background(), &ReportConfig{
 		RawHTML: `<p>{{this.invoice.notes}}</p>`,
 	}, map[string]interface{}{
 		"invoice": map[string]interface{}{"notes": ""},
@@ -38,11 +38,11 @@ func TestFindUnresolvedFields_DoesNotFlagLegitimatelyEmptyValue(t *testing.T) {
 }
 
 func TestFindUnresolvedFields_SkipsBareSingleWordPath(t *testing.T) {
-	gw := New()
+	engine := New()
 
 	// {{name}} (no "this." prefix, single part) is ambiguous with a
 	// zero-arg helper call — must not be flagged even when missing.
-	got, err := gw.FindUnresolvedFields(context.Background(), &ReportConfig{
+	got, err := engine.FindUnresolvedFields(context.Background(), &ReportConfig{
 		RawHTML: `<p>{{name}}</p>`,
 	}, map[string]interface{}{})
 	if err != nil {
@@ -54,9 +54,9 @@ func TestFindUnresolvedFields_SkipsBareSingleWordPath(t *testing.T) {
 }
 
 func TestFindUnresolvedFields_SkipsHelperCallsAndConditionals(t *testing.T) {
-	gw := New()
+	engine := New()
 
-	got, err := gw.FindUnresolvedFields(context.Background(), &ReportConfig{
+	got, err := engine.FindUnresolvedFields(context.Background(), &ReportConfig{
 		RawHTML: `{{uppercase this.missing.field}}{{#if this.missing.flag}}x{{/if}}`,
 	}, map[string]interface{}{})
 	if err != nil {
@@ -68,9 +68,9 @@ func TestFindUnresolvedFields_SkipsHelperCallsAndConditionals(t *testing.T) {
 }
 
 func TestFindUnresolvedFields_ChecksEachBlockItemsBestEffort(t *testing.T) {
-	gw := New()
+	engine := New()
 
-	got, err := gw.FindUnresolvedFields(context.Background(), &ReportConfig{
+	got, err := engine.FindUnresolvedFields(context.Background(), &ReportConfig{
 		RawHTML: `{{#each this.items}}{{this.sku}} {{this.qty}}{{/each}}`,
 	}, map[string]interface{}{
 		"items": []interface{}{
@@ -87,11 +87,11 @@ func TestFindUnresolvedFields_ChecksEachBlockItemsBestEffort(t *testing.T) {
 }
 
 func TestFindUnresolvedFields_ChecksEachOverBareThisOnObject(t *testing.T) {
-	gw := New()
+	engine := New()
 
 	// {{#each this}} over a plain (non-array) root object iterates its
 	// top-level values, per raymond's #each-on-object semantics.
-	got, err := gw.FindUnresolvedFields(context.Background(), &ReportConfig{
+	got, err := engine.FindUnresolvedFields(context.Background(), &ReportConfig{
 		RawHTML: `{{#each this}}{{this.name}} {{this.tax_foo}}{{/each}}`,
 	}, map[string]interface{}{
 		"company": map[string]interface{}{"name": "Acme"},
@@ -105,13 +105,13 @@ func TestFindUnresolvedFields_ChecksEachOverBareThisOnObject(t *testing.T) {
 }
 
 func TestFindUnresolvedFields_ChecksEachOverWrappedRows(t *testing.T) {
-	gw := New()
+	engine := New()
 
 	// Array-shaped top-level data gets wrapped as {rows: [...]} (see
 	// wrapTemplateContext) — the correctly-authored pattern for iterating
 	// it is {{#each this.rows}}, not the bare {{#each this}} (which would
 	// iterate the wrapper object itself, not each row).
-	got, err := gw.FindUnresolvedFields(context.Background(), &ReportConfig{
+	got, err := engine.FindUnresolvedFields(context.Background(), &ReportConfig{
 		RawHTML: `{{#each this.rows}}{{this.name}} {{this.tax_foo}}{{/each}}`,
 	}, []interface{}{
 		map[string]interface{}{"name": "Acme"},
@@ -125,9 +125,9 @@ func TestFindUnresolvedFields_ChecksEachOverWrappedRows(t *testing.T) {
 }
 
 func TestFindUnresolvedFields_SkipsEachWhenSourceUnresolved(t *testing.T) {
-	gw := New()
+	engine := New()
 
-	got, err := gw.FindUnresolvedFields(context.Background(), &ReportConfig{
+	got, err := engine.FindUnresolvedFields(context.Background(), &ReportConfig{
 		RawHTML: `{{#each this.missingList}}{{this.missingField}}{{/each}}`,
 	}, map[string]interface{}{})
 	if err != nil {
@@ -139,9 +139,9 @@ func TestFindUnresolvedFields_SkipsEachWhenSourceUnresolved(t *testing.T) {
 }
 
 func TestFindUnresolvedFields_ChecksHeaderAndFooterToo(t *testing.T) {
-	gw := New()
+	engine := New()
 
-	got, err := gw.FindUnresolvedFields(context.Background(), &ReportConfig{
+	got, err := engine.FindUnresolvedFields(context.Background(), &ReportConfig{
 		RawHeaderHTML: `{{this.header.missing}}`,
 		RawHTML:       `<p>ok</p>`,
 		RawFooterHTML: `{{this.footer.missing}}`,
@@ -155,9 +155,9 @@ func TestFindUnresolvedFields_ChecksHeaderAndFooterToo(t *testing.T) {
 }
 
 func TestFindUnresolvedFields_DeduplicatesRepeatedPath(t *testing.T) {
-	gw := New()
+	engine := New()
 
-	got, err := gw.FindUnresolvedFields(context.Background(), &ReportConfig{
+	got, err := engine.FindUnresolvedFields(context.Background(), &ReportConfig{
 		RawHTML: `{{this.company.name}} {{this.company.name}}`,
 	}, map[string]interface{}{})
 	if err != nil {
@@ -169,9 +169,9 @@ func TestFindUnresolvedFields_DeduplicatesRepeatedPath(t *testing.T) {
 }
 
 func TestFindUnresolvedFields_NilConfig(t *testing.T) {
-	gw := New()
+	engine := New()
 
-	got, err := gw.FindUnresolvedFields(context.Background(), nil, nil)
+	got, err := engine.FindUnresolvedFields(context.Background(), nil, nil)
 	if err != nil {
 		t.Fatalf("FindUnresolvedFields failed: %v", err)
 	}

@@ -1,7 +1,7 @@
 // Package embed exposes the React embed contract
 // (goweasy-designer.tsx + goweasy-designer-elements.d.ts +
 // goweasy-designer-labels.ts) as embedded
-// bytes, so cmd/goweasy-sync can copy them into a consumer app without
+// bytes, so cmd/makereport-sync can copy them into a consumer app without
 // the consumer needing an npm package or a manual copy-paste.
 package embed
 

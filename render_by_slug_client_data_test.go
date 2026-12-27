@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"bytes"
@@ -23,9 +23,9 @@ func (paramEchoSource) TestConnection(context.Context) error { return nil }
 
 func newSlugClientDataApp(t *testing.T, allow bool) *testApp {
 	t.Helper()
-	gw, app := newRenderBySlugTestApp()
-	gw.RegisterDataSource("echo", paramEchoSource{})
-	gw.SetAllowSlugClientData(allow)
+	engine, app := newRenderBySlugTestApp()
+	engine.RegisterDataSource("echo", paramEchoSource{})
+	engine.SetAllowSlugClientData(allow)
 
 	body, _ := json.Marshal(map[string]interface{}{
 		"name":   "Official",

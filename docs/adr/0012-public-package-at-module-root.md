@@ -1,5 +1,7 @@
 # Public package at the module root
 
+The project was called goweasy when this was written; see [ADR 0022](./0022-rename-to-makereport.md).
+
 The public API lived in `pkg/goweasy`, so consumers imported `github.com/kodingadventure/goweasy/pkg/goweasy`. We moved it to the module root: the import path is now `github.com/kodingadventure/goweasy`, and the data source helpers are `github.com/kodingadventure/goweasy/datasource`. The `pkg/` folder is gone.
 
 An import path cannot change after the first release without breaking every consumer, so this had to happen before the module was published. The root path is also what users expect from a library named after its module.

@@ -1,13 +1,13 @@
-module github.com/kodingadventure/goweasy/example
+module github.com/kodingadventure/makereport/example
 
 go 1.26.0
 
-replace github.com/kodingadventure/goweasy => ../
+replace github.com/kodingadventure/makereport => ../
 
 require (
 	github.com/gofiber/fiber/v3 v3.8.0
 	github.com/joho/godotenv v1.5.1
-	github.com/kodingadventure/goweasy v0.0.0-00010101000000-000000000000
+	github.com/kodingadventure/makereport v0.0.0-00010101000000-000000000000
 	modernc.org/sqlite v1.64.0
 )
 

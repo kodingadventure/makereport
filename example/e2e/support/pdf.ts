@@ -18,8 +18,8 @@ export async function expectPdfDownload(download: Download, filename: string): P
 }
 
 export function pdfEngineAvailable(): boolean {
-  // Like the Go side, an empty GOWEASY_PDF_ENGINE means "fagus" on PATH.
-  const engine = process.env.GOWEASY_PDF_ENGINE || "fagus";
+  // Like the Go side, an empty MAKEREPORT_PDF_ENGINE means "fagus" on PATH.
+  const engine = process.env.MAKEREPORT_PDF_ENGINE || "fagus";
   try {
     const out = execFileSync(engine, ["--version"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
     return /^fagus \d/m.test(out);

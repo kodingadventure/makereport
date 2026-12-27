@@ -1,14 +1,14 @@
 package showcase
 
-import "github.com/kodingadventure/goweasy"
+import "github.com/kodingadventure/makereport"
 
 // seedProductReviewsDemo exists to manually verify an {{#each}} nested
 // inside another {{#each}} two levels deep. Each product's "reviews" field is
 // itself an array of objects, so this is a real-world nested-array schema: the
 // field autocomplete must offer each review's own fields inside the inner
 // {{#each}}.
-func seedProductReviewsDemo() *goweasy.Template {
-	tpl := goweasy.NewTemplate("Product Reviews (nested array test)", "products")
+func seedProductReviewsDemo() *makereport.Template {
+	tpl := makereport.NewTemplate("Product Reviews (nested array test)", "products")
 	tpl.Description = "Nested array-in-array — each product's reviews, two levels of {{#each}} deep."
 
 	tpl.Config.RawCSS = productReviewsCSS()

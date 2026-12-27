@@ -2,7 +2,7 @@ package renderer
 
 import "strings"
 
-// LayoutConfig holds global page and font settings. The root goweasy package
+// LayoutConfig holds global page and font settings. The root makereport package
 // owns the public type and passes the renderer a copy of it.
 type LayoutConfig struct {
 	Page *PageSettings         `json:"page,omitempty"`

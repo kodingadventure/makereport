@@ -8,10 +8,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/kodingadventure/goweasy"
+	"github.com/kodingadventure/makereport"
 )
 
-// SQLiteStorage implements goweasy.Storage backed by a report_templates table.
+// SQLiteStorage implements makereport.Storage backed by a report_templates table.
 type SQLiteStorage struct {
 	db *sql.DB
 }
@@ -21,7 +21,7 @@ func NewSQLiteStorage(db *sql.DB) *SQLiteStorage {
 	return &SQLiteStorage{db: db}
 }
 
-func (s *SQLiteStorage) Create(ctx context.Context, t *goweasy.Template) error {
+func (s *SQLiteStorage) Create(ctx context.Context, t *makereport.Template) error {
 	configJSON, err := json.Marshal(t.Config)
 	if err != nil {
 		return fmt.Errorf("marshal config: %w", err)
@@ -39,8 +39,8 @@ func (s *SQLiteStorage) Create(ctx context.Context, t *goweasy.Template) error {
 	return nil
 }
 
-func (s *SQLiteStorage) Get(ctx context.Context, id string) (*goweasy.Template, error) {
-	var t goweasy.Template
+func (s *SQLiteStorage) Get(ctx context.Context, id string) (*makereport.Template, error) {
+	var t makereport.Template
 	var configJSON []byte
 
 	err := s.db.QueryRowContext(ctx,
@@ -51,7 +51,7 @@ func (s *SQLiteStorage) Get(ctx context.Context, id string) (*goweasy.Template, 
 		&configJSON, &t.CreatedAt, &t.UpdatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, fmt.Errorf("template %s: %w", id, goweasy.ErrNotFound)
+		return nil, fmt.Errorf("template %s: %w", id, makereport.ErrNotFound)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("query template: %w", err)
@@ -64,8 +64,8 @@ func (s *SQLiteStorage) Get(ctx context.Context, id string) (*goweasy.Template, 
 	return &t, nil
 }
 
-func (s *SQLiteStorage) GetBySlug(ctx context.Context, slug string) (*goweasy.Template, error) {
-	var t goweasy.Template
+func (s *SQLiteStorage) GetBySlug(ctx context.Context, slug string) (*makereport.Template, error) {
+	var t makereport.Template
 	var configJSON []byte
 
 	err := s.db.QueryRowContext(ctx,
@@ -76,7 +76,7 @@ func (s *SQLiteStorage) GetBySlug(ctx context.Context, slug string) (*goweasy.Te
 		&configJSON, &t.CreatedAt, &t.UpdatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, fmt.Errorf("template with slug %q: %w", slug, goweasy.ErrNotFound)
+		return nil, fmt.Errorf("template with slug %q: %w", slug, makereport.ErrNotFound)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("query template: %w", err)
@@ -89,7 +89,7 @@ func (s *SQLiteStorage) GetBySlug(ctx context.Context, slug string) (*goweasy.Te
 	return &t, nil
 }
 
-func (s *SQLiteStorage) Update(ctx context.Context, t *goweasy.Template) error {
+func (s *SQLiteStorage) Update(ctx context.Context, t *makereport.Template) error {
 	configJSON, err := json.Marshal(t.Config)
 	if err != nil {
 		return fmt.Errorf("marshal config: %w", err)
@@ -111,7 +111,7 @@ func (s *SQLiteStorage) Update(ctx context.Context, t *goweasy.Template) error {
 		return fmt.Errorf("rows affected: %w", err)
 	}
 	if affected == 0 {
-		return fmt.Errorf("template %s: %w", t.ID, goweasy.ErrNotFound)
+		return fmt.Errorf("template %s: %w", t.ID, makereport.ErrNotFound)
 	}
 	return nil
 }
@@ -121,10 +121,10 @@ func (s *SQLiteStorage) Update(ctx context.Context, t *goweasy.Template) error {
 const slugConflictMsg = "UNIQUE constraint failed: report_templates.slug"
 
 // writeError wraps a failed Create or Update. A write that breaks the unique
-// slug index becomes goweasy.ErrSlugInUse, which the API answers with 409.
+// slug index becomes makereport.ErrSlugInUse, which the API answers with 409.
 func writeError(op, slug string, err error) error {
 	if strings.Contains(err.Error(), slugConflictMsg) {
-		return fmt.Errorf("%s: slug %q: %w", op, slug, goweasy.ErrSlugInUse)
+		return fmt.Errorf("%s: slug %q: %w", op, slug, makereport.ErrSlugInUse)
 	}
 	return fmt.Errorf("%s: %w", op, err)
 }
@@ -142,12 +142,12 @@ func (s *SQLiteStorage) Delete(ctx context.Context, id string) error {
 		return fmt.Errorf("rows affected: %w", err)
 	}
 	if affected == 0 {
-		return fmt.Errorf("template %s: %w", id, goweasy.ErrNotFound)
+		return fmt.Errorf("template %s: %w", id, makereport.ErrNotFound)
 	}
 	return nil
 }
 
-func (s *SQLiteStorage) List(ctx context.Context, skip, limit int) ([]*goweasy.Template, error) {
+func (s *SQLiteStorage) List(ctx context.Context, skip, limit int) ([]*makereport.Template, error) {
 	if limit <= 0 {
 		limit = 50
 	}
@@ -162,9 +162,9 @@ func (s *SQLiteStorage) List(ctx context.Context, skip, limit int) ([]*goweasy.T
 	}
 	defer func() { _ = rows.Close() }()
 
-	var templates []*goweasy.Template
+	var templates []*makereport.Template
 	for rows.Next() {
-		var t goweasy.Template
+		var t makereport.Template
 		var configJSON []byte
 		if err := rows.Scan(
 			&t.ID, &t.Name, &t.Description, &t.Slug, &t.DataSource.Type,
@@ -182,7 +182,7 @@ func (s *SQLiteStorage) List(ctx context.Context, skip, limit int) ([]*goweasy.T
 	}
 
 	if templates == nil {
-		templates = []*goweasy.Template{}
+		templates = []*makereport.Template{}
 	}
 	return templates, nil
 }

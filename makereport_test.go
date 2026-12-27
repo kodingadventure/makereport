@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"context"
@@ -8,9 +8,9 @@ import (
 )
 
 func TestRenderHTML_RawWithFullCSS(t *testing.T) {
-	gw := New()
+	engine := New()
 
-	html, err := gw.RenderHTML(context.Background(), &ReportConfig{
+	html, err := engine.RenderHTML(context.Background(), &ReportConfig{
 		RawHTML: "<p>Hello {{name}}</p>",
 		RawCSS:  ".custom { color: red; }",
 		Layout: LayoutConfig{
@@ -65,9 +65,9 @@ func TestRenderHTML_RawWithFullCSS(t *testing.T) {
 }
 
 func TestRenderHTML_RawWithFontSettings(t *testing.T) {
-	gw := New()
+	engine := New()
 
-	html, err := gw.RenderHTML(context.Background(), &ReportConfig{
+	html, err := engine.RenderHTML(context.Background(), &ReportConfig{
 		RawHTML: "<p>Test</p>",
 		Layout: LayoutConfig{
 			Font: &DocumentFontSettings{
@@ -94,9 +94,9 @@ func TestRenderHTML_RawWithFontSettings(t *testing.T) {
 }
 
 func TestRenderHTML_RawMinimalConfig(t *testing.T) {
-	gw := New()
+	engine := New()
 
-	html, err := gw.RenderHTML(context.Background(), &ReportConfig{
+	html, err := engine.RenderHTML(context.Background(), &ReportConfig{
 		RawHTML: "Hello",
 	}, nil)
 	if err != nil {
@@ -113,10 +113,10 @@ func TestRenderHTML_RawMinimalConfig(t *testing.T) {
 }
 
 func TestRenderHTML_RawError(t *testing.T) {
-	gw := New()
+	engine := New()
 
 	// Invalid template syntax should produce an error
-	_, err := gw.RenderHTML(context.Background(), &ReportConfig{
+	_, err := engine.RenderHTML(context.Background(), &ReportConfig{
 		RawHTML: "{{#invalid",
 	}, nil)
 	if err == nil {
@@ -125,10 +125,10 @@ func TestRenderHTML_RawError(t *testing.T) {
 }
 
 func TestRenderHTML_RawWithArrayData(t *testing.T) {
-	gw := New()
+	engine := New()
 
 	// Array data should be wrapped in {rows: ...}
-	html, err := gw.RenderHTML(context.Background(), &ReportConfig{
+	html, err := engine.RenderHTML(context.Background(), &ReportConfig{
 		RawHTML: "{{#each rows}}{{name}}{{/each}}",
 	}, []interface{}{
 		map[string]interface{}{"name": "Alice"},
@@ -144,19 +144,20 @@ func TestRenderHTML_RawWithArrayData(t *testing.T) {
 }
 
 func TestSetAllowedHosts(t *testing.T) {
-	gw := New()
-	if err := gw.SetAllowedHosts(" CDN.Example.com ", "*.foo.com", ""); err != nil {
+	engine := New()
+	if err := engine.SetAllowedHosts(" CDN.Example.com ", "*.foo.com", ""); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if len(gw.allowedHosts) != 2 || gw.allowedHosts[0] != "cdn.example.com" || gw.allowedHosts[1] != "*.foo.com" {
-		t.Errorf("unexpected hosts: %v", gw.allowedHosts)
+	if len(engine.allowedHosts) != 2 ||
+		engine.allowedHosts[0] != "cdn.example.com" || engine.allowedHosts[1] != "*.foo.com" {
+		t.Errorf("unexpected hosts: %v", engine.allowedHosts)
 	}
 
-	if err := gw.SetAllowedHosts("https://evil.com"); err == nil {
+	if err := engine.SetAllowedHosts("https://evil.com"); err == nil {
 		t.Error("expected error for URL entry")
 	}
-	if len(gw.allowedHosts) != 2 {
-		t.Errorf("rejected call must not change hosts: %v", gw.allowedHosts)
+	if len(engine.allowedHosts) != 2 {
+		t.Errorf("rejected call must not change hosts: %v", engine.allowedHosts)
 	}
 }
 
@@ -215,7 +216,7 @@ func TestRenderHTML_NumberHelpers(t *testing.T) {
 }
 
 func TestRenderHTML_LayoutPageFontAndMargins(t *testing.T) {
-	gw := New()
+	engine := New()
 
 	config := &ReportConfig{
 		RawHTML: "<p>Test</p>",
@@ -237,7 +238,7 @@ func TestRenderHTML_LayoutPageFontAndMargins(t *testing.T) {
 	pageBefore := *config.Layout.Page
 	fontBefore := *config.Layout.Font
 
-	html, err := gw.RenderHTML(context.Background(), config, nil)
+	html, err := engine.RenderHTML(context.Background(), config, nil)
 	if err != nil {
 		t.Fatalf("RenderHTML failed: %v", err)
 	}
@@ -268,10 +269,10 @@ func TestRenderHTML_LayoutPageFontAndMargins(t *testing.T) {
 }
 
 func TestRenderHTML_DisableBuiltInStyles(t *testing.T) {
-	gw := New()
+	engine := New()
 
 	render := func(disable bool) string {
-		html, err := gw.RenderHTML(context.Background(), &ReportConfig{
+		html, err := engine.RenderHTML(context.Background(), &ReportConfig{
 			RawHTML: "<table><tr><td>x</td></tr></table>",
 			Layout:  LayoutConfig{DisableBuiltInStyles: disable},
 		}, nil)
@@ -298,11 +299,11 @@ func TestRenderHTML_DisableBuiltInStyles(t *testing.T) {
 // TestContinuationNotice_PreviewShowsHeaderOnce guards the preview: the copy
 // of the header that a PDF needs from page 2 onward must not reach it.
 func TestContinuationNotice_PreviewShowsHeaderOnce(t *testing.T) {
-	gw := New()
+	engine := New()
 	config := &ReportConfig{RawHeaderHTML: `HDRTEXT{{#continuationNotice}}NOTICE{{/continuationNotice}}`}
 
 	for forPDF, headers := range map[bool]int{false: 1, true: 2} {
-		html, err := gw.render(context.Background(), config, nil, forPDF)
+		html, err := engine.render(context.Background(), config, nil, forPDF)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -6,8 +6,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/kodingadventure/goweasy/example/db"
-	"github.com/kodingadventure/goweasy/example/seeds"
+	"github.com/kodingadventure/makereport/example/db"
+	"github.com/kodingadventure/makereport/example/seeds"
 )
 
 func main() {

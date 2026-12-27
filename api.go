@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"context"
@@ -17,13 +17,13 @@ import (
 // The handler matches the full request path, base path included: mount it
 // without http.StripPrefix. A base path containing "{" or "}" makes the
 // underlying http.ServeMux panic.
-func (gw *Goweasy) Handler() http.Handler {
+func (e *Engine) Handler() http.Handler {
 	mux := http.NewServeMux()
-	gw.registerAPI(mux)
-	gw.registerAPINotFound(mux)
-	gw.serveUI(mux)
+	e.registerAPI(mux)
+	e.registerAPINotFound(mux)
+	e.serveUI(mux)
 
-	limit := gw.maxBodySize
+	limit := e.maxBodySize
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Body == nil {
 			r.Body = http.NoBody
@@ -34,54 +34,54 @@ func (gw *Goweasy) Handler() http.Handler {
 }
 
 // registerAPI adds the REST routes under basePath + "/api".
-func (gw *Goweasy) registerAPI(mux *http.ServeMux) {
-	api := gw.basePath + "/api"
+func (e *Engine) registerAPI(mux *http.ServeMux) {
+	api := e.basePath + "/api"
 
 	// Template CRUD (optional — rendering never requires stored templates)
-	mux.HandleFunc("POST "+api+"/templates", gw.createTemplateHandler)
-	mux.HandleFunc("GET "+api+"/templates", gw.listTemplatesHandler)
-	mux.HandleFunc("GET "+api+"/templates/by-slug/{slug}", gw.getTemplateBySlugHandler)
+	mux.HandleFunc("POST "+api+"/templates", e.createTemplateHandler)
+	mux.HandleFunc("GET "+api+"/templates", e.listTemplatesHandler)
+	mux.HandleFunc("GET "+api+"/templates/by-slug/{slug}", e.getTemplateBySlugHandler)
 	// The empty slug is answered 400 by the handler instead of falling through to the UI shell.
-	mux.HandleFunc("GET "+api+"/templates/by-slug/{$}", gw.getTemplateBySlugHandler)
-	mux.HandleFunc("GET "+api+"/templates/{id}", gw.getTemplateHandler)
-	mux.HandleFunc("PUT "+api+"/templates/{id}", gw.updateTemplateHandler)
-	mux.HandleFunc("DELETE "+api+"/templates/{id}", gw.deleteTemplateHandler)
+	mux.HandleFunc("GET "+api+"/templates/by-slug/{$}", e.getTemplateBySlugHandler)
+	mux.HandleFunc("GET "+api+"/templates/{id}", e.getTemplateHandler)
+	mux.HandleFunc("PUT "+api+"/templates/{id}", e.updateTemplateHandler)
+	mux.HandleFunc("DELETE "+api+"/templates/{id}", e.deleteTemplateHandler)
 
 	// Data sources
-	mux.HandleFunc("GET "+api+"/data-sources", gw.listDataSourcesHandler)
-	mux.HandleFunc("POST "+api+"/data-sources/{type}/test-fetch", gw.testDataSourceHandler)
+	mux.HandleFunc("GET "+api+"/data-sources", e.listDataSourcesHandler)
+	mux.HandleFunc("POST "+api+"/data-sources/{type}/test-fetch", e.testDataSourceHandler)
 
 	// Assets & fonts
-	mux.HandleFunc("POST "+api+"/assets", gw.uploadAssetHandler)
-	mux.HandleFunc("GET "+api+"/assets", gw.listAssetsHandler)
-	mux.HandleFunc("GET "+api+"/assets/{id}/content", gw.assetContentHandler)
-	mux.HandleFunc("DELETE "+api+"/assets/{id}", gw.deleteAssetHandler)
-	mux.HandleFunc("GET "+api+"/fonts", gw.listFontsHandler)
-	mux.HandleFunc("POST "+api+"/fonts/rescan", gw.rescanFontsHandler)
-	mux.HandleFunc("GET "+api+"/images", gw.listImagesHandler)
-	mux.HandleFunc("POST "+api+"/images/rescan", gw.rescanImagesHandler)
+	mux.HandleFunc("POST "+api+"/assets", e.uploadAssetHandler)
+	mux.HandleFunc("GET "+api+"/assets", e.listAssetsHandler)
+	mux.HandleFunc("GET "+api+"/assets/{id}/content", e.assetContentHandler)
+	mux.HandleFunc("DELETE "+api+"/assets/{id}", e.deleteAssetHandler)
+	mux.HandleFunc("GET "+api+"/fonts", e.listFontsHandler)
+	mux.HandleFunc("POST "+api+"/fonts/rescan", e.rescanFontsHandler)
+	mux.HandleFunc("GET "+api+"/images", e.listImagesHandler)
+	mux.HandleFunc("POST "+api+"/images/rescan", e.rescanImagesHandler)
 
 	// Rendering — config + data are provided inline in the request body
-	mux.HandleFunc("POST "+api+"/render/preview", gw.renderPreviewHandler)
-	mux.HandleFunc("POST "+api+"/render/pdf", gw.renderPDFHandler)
-	mux.HandleFunc("POST "+api+"/render/preview-by-slug/{slug}", gw.renderPreviewBySlugHandler)
-	mux.HandleFunc("POST "+api+"/render/pdf-by-slug/{slug}", gw.renderPDFBySlugHandler)
-	mux.HandleFunc("POST "+api+"/render/validate-expression", gw.validateExpressionHandler)
+	mux.HandleFunc("POST "+api+"/render/preview", e.renderPreviewHandler)
+	mux.HandleFunc("POST "+api+"/render/pdf", e.renderPDFHandler)
+	mux.HandleFunc("POST "+api+"/render/preview-by-slug/{slug}", e.renderPreviewBySlugHandler)
+	mux.HandleFunc("POST "+api+"/render/pdf-by-slug/{slug}", e.renderPDFBySlugHandler)
+	mux.HandleFunc("POST "+api+"/render/validate-expression", e.validateExpressionHandler)
 }
 
 // registerAPINotFound answers every request under basePath + "/api/" that
 // matches no API route with a JSON 404, so it never falls through to the UI
 // shell. A known path with the wrong method keeps the 405 (and Allow header)
 // ServeMux gives it.
-func (gw *Goweasy) registerAPINotFound(mux *http.ServeMux) {
+func (e *Engine) registerAPINotFound(mux *http.ServeMux) {
 	routes := http.NewServeMux()
-	gw.registerAPI(routes)
+	e.registerAPI(routes)
 
 	// One pattern per method: a method-less "/api/" would conflict with the
 	// UI shell's "GET /" in ServeMux.
 	notFound := func(w http.ResponseWriter, r *http.Request) {
 		if _, pattern := routes.Handler(r); pattern == "" && !pathHasRoute(routes, r) {
-			gw.codeJSON(w, http.StatusNotFound, "route-not-found", "route not found")
+			e.codeJSON(w, http.StatusNotFound, "route-not-found", "route not found")
 			return
 		}
 		// Reached for a known path with the wrong method (or a method-less
@@ -89,7 +89,7 @@ func (gw *Goweasy) registerAPINotFound(mux *http.ServeMux) {
 		routes.ServeHTTP(w, r)
 	}
 	for _, m := range apiMethods {
-		mux.HandleFunc(m+" "+gw.basePath+"/api/", notFound)
+		mux.HandleFunc(m+" "+e.basePath+"/api/", notFound)
 	}
 }
 
@@ -112,28 +112,28 @@ func pathHasRoute(routes *http.ServeMux, r *http.Request) bool {
 }
 
 // createTemplateHandler handles POST /api/templates
-func (gw *Goweasy) createTemplateHandler(w http.ResponseWriter, r *http.Request) {
+func (e *Engine) createTemplateHandler(w http.ResponseWriter, r *http.Request) {
 	req := &CreateTemplateRequest{}
-	if !gw.bindJSON(w, r, req) {
+	if !e.bindJSON(w, r, req) {
 		return
 	}
 	if req.Name == "" {
-		gw.codeJSON(w, http.StatusBadRequest, "name-required", "name is required")
+		e.codeJSON(w, http.StatusBadRequest, "name-required", "name is required")
 		return
 	}
-	if req.DataSource.Type != "" && !gw.dataSourceRegistry.Exists(req.DataSource.Type) {
-		gw.codeJSON(w, http.StatusBadRequest, "data-source-not-found",
+	if req.DataSource.Type != "" && !e.dataSourceRegistry.Exists(req.DataSource.Type) {
+		e.codeJSON(w, http.StatusBadRequest, "data-source-not-found",
 			fmt.Sprintf("data source not found: %s", req.DataSource.Type), "type", req.DataSource.Type)
 		return
 	}
 	if req.Slug != "" {
-		taken, err := gw.slugTaken(r.Context(), req.Slug, "")
+		taken, err := e.slugTaken(r.Context(), req.Slug, "")
 		if err != nil {
-			gw.errorJSON(w, r, http.StatusInternalServerError, err)
+			e.errorJSON(w, r, http.StatusInternalServerError, err)
 			return
 		}
 		if taken {
-			gw.slugInUseJSON(w, req.Slug)
+			e.slugInUseJSON(w, req.Slug)
 			return
 		}
 	}
@@ -150,29 +150,29 @@ func (gw *Goweasy) createTemplateHandler(w http.ResponseWriter, r *http.Request)
 		UpdatedAt:   now,
 	}
 
-	if err := gw.storage.Create(r.Context(), template); err != nil {
+	if err := e.storage.Create(r.Context(), template); err != nil {
 		if errors.Is(err, ErrSlugInUse) {
-			gw.slugInUseJSON(w, template.Slug)
+			e.slugInUseJSON(w, template.Slug)
 			return
 		}
-		gw.errorJSON(w, r, http.StatusInternalServerError, err)
+		e.errorJSON(w, r, http.StatusInternalServerError, err)
 		return
 	}
 
-	gw.writeJSON(w, http.StatusCreated, template)
+	e.writeJSON(w, http.StatusCreated, template)
 }
 
 // listTemplatesHandler handles GET /api/templates
-func (gw *Goweasy) listTemplatesHandler(w http.ResponseWriter, r *http.Request) {
+func (e *Engine) listTemplatesHandler(w http.ResponseWriter, r *http.Request) {
 	skip, limit := pageParams(r)
 
-	templates, err := gw.storage.List(r.Context(), skip, limit)
+	templates, err := e.storage.List(r.Context(), skip, limit)
 	if err != nil {
-		gw.errorJSON(w, r, http.StatusInternalServerError, err)
+		e.errorJSON(w, r, http.StatusInternalServerError, err)
 		return
 	}
 
-	gw.writeJSON(w, http.StatusOK, map[string]interface{}{
+	e.writeJSON(w, http.StatusOK, map[string]interface{}{
 		"data":  templates,
 		"skip":  skip,
 		"limit": limit,
@@ -180,43 +180,43 @@ func (gw *Goweasy) listTemplatesHandler(w http.ResponseWriter, r *http.Request) 
 }
 
 // getTemplateHandler handles GET /api/templates/{id}
-func (gw *Goweasy) getTemplateHandler(w http.ResponseWriter, r *http.Request) {
-	template, err := gw.storage.Get(r.Context(), r.PathValue("id"))
+func (e *Engine) getTemplateHandler(w http.ResponseWriter, r *http.Request) {
+	template, err := e.storage.Get(r.Context(), r.PathValue("id"))
 	if err != nil {
-		gw.storageLookupError(w, r, err)
+		e.storageLookupError(w, r, err)
 		return
 	}
-	gw.writeJSON(w, http.StatusOK, template)
+	e.writeJSON(w, http.StatusOK, template)
 }
 
 // getTemplateBySlugHandler handles GET /api/templates/by-slug/{slug}
-func (gw *Goweasy) getTemplateBySlugHandler(w http.ResponseWriter, r *http.Request) {
+func (e *Engine) getTemplateBySlugHandler(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
 	if slug == "" {
-		gw.codeJSON(w, http.StatusBadRequest, "slug-required", "slug is required")
+		e.codeJSON(w, http.StatusBadRequest, "slug-required", "slug is required")
 		return
 	}
-	template, err := gw.storage.GetBySlug(r.Context(), slug)
+	template, err := e.storage.GetBySlug(r.Context(), slug)
 	if err != nil {
-		gw.storageLookupError(w, r, err)
+		e.storageLookupError(w, r, err)
 		return
 	}
-	gw.writeJSON(w, http.StatusOK, template)
+	e.writeJSON(w, http.StatusOK, template)
 }
 
 // storageLookupError answers a failed Storage lookup: 404 when err wraps
 // ErrNotFound, otherwise 500 (the error is logged, not shown).
-func (gw *Goweasy) storageLookupError(w http.ResponseWriter, r *http.Request, err error) {
+func (e *Engine) storageLookupError(w http.ResponseWriter, r *http.Request, err error) {
 	if errors.Is(err, ErrNotFound) {
-		gw.codeJSON(w, http.StatusNotFound, "template-not-found", "Template not found")
+		e.codeJSON(w, http.StatusNotFound, "template-not-found", "Template not found")
 		return
 	}
-	gw.errorJSON(w, r, http.StatusInternalServerError, err)
+	e.errorJSON(w, r, http.StatusInternalServerError, err)
 }
 
 // slugInUseJSON answers 409 slug-in-use.
-func (gw *Goweasy) slugInUseJSON(w http.ResponseWriter, slug string) {
-	gw.codeJSON(w, http.StatusConflict, "slug-in-use",
+func (e *Engine) slugInUseJSON(w http.ResponseWriter, slug string) {
+	e.codeJSON(w, http.StatusConflict, "slug-in-use",
 		fmt.Sprintf("slug already in use: %s", slug), "slug", slug)
 }
 
@@ -225,8 +225,8 @@ func (gw *Goweasy) slugInUseJSON(w http.ResponseWriter, slug string) {
 // unknown slug is (false, nil); any other storage error is returned, so a
 // failing store is never mistaken for a free slug. This check is a fast path;
 // the storage's ErrSlugInUse is what settles a race.
-func (gw *Goweasy) slugTaken(ctx context.Context, slug, excludeID string) (bool, error) {
-	existing, err := gw.storage.GetBySlug(ctx, slug)
+func (e *Engine) slugTaken(ctx context.Context, slug, excludeID string) (bool, error) {
+	existing, err := e.storage.GetBySlug(ctx, slug)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
 			return false, nil
@@ -237,15 +237,15 @@ func (gw *Goweasy) slugTaken(ctx context.Context, slug, excludeID string) (bool,
 }
 
 // updateTemplateHandler handles PUT /api/templates/{id}
-func (gw *Goweasy) updateTemplateHandler(w http.ResponseWriter, r *http.Request) {
+func (e *Engine) updateTemplateHandler(w http.ResponseWriter, r *http.Request) {
 	req := &UpdateTemplateRequest{}
-	if !gw.bindJSON(w, r, req) {
+	if !e.bindJSON(w, r, req) {
 		return
 	}
 
-	template, err := gw.storage.Get(r.Context(), r.PathValue("id"))
+	template, err := e.storage.Get(r.Context(), r.PathValue("id"))
 	if err != nil {
-		gw.storageLookupError(w, r, err)
+		e.storageLookupError(w, r, err)
 		return
 	}
 
@@ -257,21 +257,21 @@ func (gw *Goweasy) updateTemplateHandler(w http.ResponseWriter, r *http.Request)
 	}
 	if req.Slug != nil {
 		if *req.Slug != "" {
-			taken, err := gw.slugTaken(r.Context(), *req.Slug, template.ID)
+			taken, err := e.slugTaken(r.Context(), *req.Slug, template.ID)
 			if err != nil {
-				gw.errorJSON(w, r, http.StatusInternalServerError, err)
+				e.errorJSON(w, r, http.StatusInternalServerError, err)
 				return
 			}
 			if taken {
-				gw.slugInUseJSON(w, *req.Slug)
+				e.slugInUseJSON(w, *req.Slug)
 				return
 			}
 		}
 		template.Slug = *req.Slug
 	}
 	if req.DataSource != nil {
-		if req.DataSource.Type != "" && !gw.dataSourceRegistry.Exists(req.DataSource.Type) {
-			gw.codeJSON(w, http.StatusBadRequest, "data-source-not-found",
+		if req.DataSource.Type != "" && !e.dataSourceRegistry.Exists(req.DataSource.Type) {
+			e.codeJSON(w, http.StatusBadRequest, "data-source-not-found",
 				fmt.Sprintf("data source not found: %s", req.DataSource.Type), "type", req.DataSource.Type)
 			return
 		}
@@ -282,70 +282,70 @@ func (gw *Goweasy) updateTemplateHandler(w http.ResponseWriter, r *http.Request)
 	}
 	template.UpdatedAt = time.Now()
 
-	if err := gw.storage.Update(r.Context(), template); err != nil {
+	if err := e.storage.Update(r.Context(), template); err != nil {
 		if errors.Is(err, ErrSlugInUse) {
-			gw.slugInUseJSON(w, template.Slug)
+			e.slugInUseJSON(w, template.Slug)
 			return
 		}
-		gw.storageLookupError(w, r, err)
+		e.storageLookupError(w, r, err)
 		return
 	}
 
-	gw.writeJSON(w, http.StatusOK, template)
+	e.writeJSON(w, http.StatusOK, template)
 }
 
 // deleteTemplateHandler handles DELETE /api/templates/{id}
-func (gw *Goweasy) deleteTemplateHandler(w http.ResponseWriter, r *http.Request) {
-	if err := gw.storage.Delete(r.Context(), r.PathValue("id")); err != nil {
+func (e *Engine) deleteTemplateHandler(w http.ResponseWriter, r *http.Request) {
+	if err := e.storage.Delete(r.Context(), r.PathValue("id")); err != nil {
 		if errors.Is(err, ErrNotFound) {
-			gw.codeJSON(w, http.StatusNotFound, "template-not-found", "Template not found")
+			e.codeJSON(w, http.StatusNotFound, "template-not-found", "Template not found")
 			return
 		}
-		gw.errorJSON(w, r, http.StatusInternalServerError, err)
+		e.errorJSON(w, r, http.StatusInternalServerError, err)
 		return
 	}
 	writeNoContent(w)
 }
 
 // listDataSourcesHandler handles GET /api/data-sources
-func (gw *Goweasy) listDataSourcesHandler(w http.ResponseWriter, r *http.Request) {
-	gw.writeJSON(w, http.StatusOK, map[string]interface{}{"data": gw.dataSourceRegistry.Names()})
+func (e *Engine) listDataSourcesHandler(w http.ResponseWriter, r *http.Request) {
+	e.writeJSON(w, http.StatusOK, map[string]interface{}{"data": e.dataSourceRegistry.Names()})
 }
 
 // testDataSourceHandler handles POST /api/data-sources/{type}/test-fetch
-func (gw *Goweasy) testDataSourceHandler(w http.ResponseWriter, r *http.Request) {
+func (e *Engine) testDataSourceHandler(w http.ResponseWriter, r *http.Request) {
 	sourceType := r.PathValue("type")
 	req := &TestDataSourceRequest{}
-	if !gw.bindJSON(w, r, req) {
+	if !e.bindJSON(w, r, req) {
 		return
 	}
 
-	source := gw.dataSourceRegistry.Get(sourceType)
+	source := e.dataSourceRegistry.Get(sourceType)
 	if source == nil {
-		gw.codeJSON(w, http.StatusNotFound, "data-source-not-found",
+		e.codeJSON(w, http.StatusNotFound, "data-source-not-found",
 			fmt.Sprintf("Data source not found: %s", sourceType), "type", sourceType)
 		return
 	}
 
 	if err := source.TestConnection(r.Context()); err != nil {
-		gw.stageError(w, r, http.StatusInternalServerError, "Connection failed", err)
+		e.stageError(w, r, http.StatusInternalServerError, "Connection failed", err)
 		return
 	}
 
 	raw, err := source.Fetch(r.Context(), req.Params)
 	if err != nil {
-		gw.stageError(w, r, http.StatusInternalServerError, "Fetch failed", err)
+		e.stageError(w, r, http.StatusInternalServerError, "Fetch failed", err)
 		return
 	}
 	data, err := normalizeFetchResult(raw)
 	if err != nil {
-		gw.errorJSON(w, r, http.StatusInternalServerError, err)
+		e.errorJSON(w, r, http.StatusInternalServerError, err)
 		return
 	}
 
 	schemaTree := InferSchema(data)
 
-	gw.writeJSON(w, http.StatusOK, &TestDataSourceResponse{
+	e.writeJSON(w, http.StatusOK, &TestDataSourceResponse{
 		Success:    true,
 		SampleData: data,
 		SchemaTree: schemaTree,
@@ -374,14 +374,14 @@ func normalizeFetchResult(data interface{}) (interface{}, error) {
 
 // resolveRenderData returns the data for a render request: inline data wins;
 // otherwise data is fetched from the referenced registered data source.
-func (gw *Goweasy) resolveRenderData(ctx context.Context, req *RenderRequest) (interface{}, error) {
+func (e *Engine) resolveRenderData(ctx context.Context, req *RenderRequest) (interface{}, error) {
 	if req.Data != nil {
 		return req.Data, nil
 	}
 	if req.DataSource == nil || req.DataSource.Type == "" {
 		return nil, nil
 	}
-	source := gw.dataSourceRegistry.Get(req.DataSource.Type)
+	source := e.dataSourceRegistry.Get(req.DataSource.Type)
 	if source == nil {
 		return nil, PublicError(withCode("data-source-not-found",
 			fmt.Errorf("data source not found: %s", req.DataSource.Type), "type", req.DataSource.Type))
@@ -394,47 +394,47 @@ func (gw *Goweasy) resolveRenderData(ctx context.Context, req *RenderRequest) (i
 }
 
 // renderPreviewHandler handles POST /api/render/preview
-func (gw *Goweasy) renderPreviewHandler(w http.ResponseWriter, r *http.Request) {
+func (e *Engine) renderPreviewHandler(w http.ResponseWriter, r *http.Request) {
 	req := &RenderRequest{}
-	if !gw.bindJSON(w, r, req) {
+	if !e.bindJSON(w, r, req) {
 		return
 	}
 
-	data, err := gw.resolveRenderData(r.Context(), req)
+	data, err := e.resolveRenderData(r.Context(), req)
 	if err != nil {
-		gw.errorJSON(w, r, http.StatusBadRequest, err)
+		e.errorJSON(w, r, http.StatusBadRequest, err)
 		return
 	}
 
-	resp, err := gw.buildPreviewResponse(r.Context(), &req.Config, data)
+	resp, err := e.buildPreviewResponse(r.Context(), &req.Config, data)
 	if err != nil {
-		gw.errorJSON(w, r, renderErrorStatus(err), err)
+		e.errorJSON(w, r, renderErrorStatus(err), err)
 		return
 	}
 
-	gw.writeJSON(w, http.StatusOK, resp)
+	e.writeJSON(w, http.StatusOK, resp)
 }
 
 // buildPreviewResponse renders config+data to HTML and, alongside it, walks
 // the template for unresolved field paths (business rule: preview render
 // warns on likely typo'd/renamed data source fields — see
-// Goweasy.FindUnresolvedFields). Shared by both preview render entry points
+// Engine.FindUnresolvedFields). Shared by both preview render entry points
 // so they report unresolved fields consistently.
-func (gw *Goweasy) buildPreviewResponse(
+func (e *Engine) buildPreviewResponse(
 	ctx context.Context, config *ReportConfig, data interface{},
 ) (*PreviewResponse, error) {
-	html, err := gw.RenderHTML(ctx, config, data)
+	html, err := e.RenderHTML(ctx, config, data)
 	if err != nil {
 		return nil, err
 	}
 
-	unresolved, err := gw.FindUnresolvedFields(ctx, config, data)
+	unresolved, err := e.FindUnresolvedFields(ctx, config, data)
 	if err != nil {
 		return nil, err
 	}
 
-	csp := previewCSP(gw.baseURL, gw.allowedHosts)
-	blocked := findBlockedURLs(html, previewPolicy(gw.baseURL, gw.allowedHosts))
+	csp := previewCSP(e.baseURL, e.allowedHosts)
+	blocked := findBlockedURLs(html, previewPolicy(e.baseURL, e.allowedHosts))
 
 	return &PreviewResponse{
 		HTML:             injectPreviewCSP(html, csp),
@@ -444,21 +444,21 @@ func (gw *Goweasy) buildPreviewResponse(
 }
 
 // renderPDFHandler handles POST /api/render/pdf
-func (gw *Goweasy) renderPDFHandler(w http.ResponseWriter, r *http.Request) {
+func (e *Engine) renderPDFHandler(w http.ResponseWriter, r *http.Request) {
 	req := &RenderRequest{}
-	if !gw.bindJSON(w, r, req) {
+	if !e.bindJSON(w, r, req) {
 		return
 	}
 
-	data, err := gw.resolveRenderData(r.Context(), req)
+	data, err := e.resolveRenderData(r.Context(), req)
 	if err != nil {
-		gw.errorJSON(w, r, http.StatusBadRequest, err)
+		e.errorJSON(w, r, http.StatusBadRequest, err)
 		return
 	}
 
-	pdfData, err := gw.RenderPDF(r.Context(), &req.Config, data)
+	pdfData, err := e.RenderPDF(r.Context(), &req.Config, data)
 	if err != nil {
-		gw.errorJSON(w, r, renderErrorStatus(err), err)
+		e.errorJSON(w, r, renderErrorStatus(err), err)
 		return
 	}
 
@@ -469,13 +469,13 @@ func (gw *Goweasy) renderPDFHandler(w http.ResponseWriter, r *http.Request) {
 // resolveBySlug looks up a template by slug and builds a RenderRequest from
 // the stored template's config + data source combined with the client-provided
 // parameters. Returns the request and template, or an error.
-func (gw *Goweasy) resolveBySlug(r *http.Request) (*RenderRequest, *Template, error) {
+func (e *Engine) resolveBySlug(r *http.Request) (*RenderRequest, *Template, error) {
 	slug := r.PathValue("slug")
 	if slug == "" {
 		return nil, nil, errSlugRequired
 	}
 
-	template, err := gw.storage.GetBySlug(r.Context(), slug)
+	template, err := e.storage.GetBySlug(r.Context(), slug)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
 			return nil, nil, PublicError(withCode("template-not-found", fmt.Errorf("%w: %s", errSlugNotFound, slug)))
@@ -491,7 +491,7 @@ func (gw *Goweasy) resolveBySlug(r *http.Request) (*RenderRequest, *Template, er
 		return nil, nil, errInvalidBody
 	}
 
-	if !gw.allowSlugClientData && (req.Data != nil || len(req.StaticParams) > 0) {
+	if !e.allowSlugClientData && (req.Data != nil || len(req.StaticParams) > 0) {
 		return nil, nil, errSlugClientData
 	}
 
@@ -537,45 +537,45 @@ func slugErrorStatus(err error) int {
 }
 
 // renderPreviewBySlugHandler handles POST /api/render/preview-by-slug/{slug}
-func (gw *Goweasy) renderPreviewBySlugHandler(w http.ResponseWriter, r *http.Request) {
-	renderReq, _, err := gw.resolveBySlug(r)
+func (e *Engine) renderPreviewBySlugHandler(w http.ResponseWriter, r *http.Request) {
+	renderReq, _, err := e.resolveBySlug(r)
 	if err != nil {
-		gw.errorJSON(w, r, slugErrorStatus(err), err)
+		e.errorJSON(w, r, slugErrorStatus(err), err)
 		return
 	}
 
-	data, err := gw.resolveRenderData(r.Context(), renderReq)
+	data, err := e.resolveRenderData(r.Context(), renderReq)
 	if err != nil {
-		gw.errorJSON(w, r, http.StatusBadRequest, err)
+		e.errorJSON(w, r, http.StatusBadRequest, err)
 		return
 	}
 
-	resp, err := gw.buildPreviewResponse(r.Context(), &renderReq.Config, data)
+	resp, err := e.buildPreviewResponse(r.Context(), &renderReq.Config, data)
 	if err != nil {
-		gw.errorJSON(w, r, renderErrorStatus(err), err)
+		e.errorJSON(w, r, renderErrorStatus(err), err)
 		return
 	}
 
-	gw.writeJSON(w, http.StatusOK, resp)
+	e.writeJSON(w, http.StatusOK, resp)
 }
 
 // renderPDFBySlugHandler handles POST /api/render/pdf-by-slug/{slug}
-func (gw *Goweasy) renderPDFBySlugHandler(w http.ResponseWriter, r *http.Request) {
-	renderReq, _, err := gw.resolveBySlug(r)
+func (e *Engine) renderPDFBySlugHandler(w http.ResponseWriter, r *http.Request) {
+	renderReq, _, err := e.resolveBySlug(r)
 	if err != nil {
-		gw.errorJSON(w, r, slugErrorStatus(err), err)
+		e.errorJSON(w, r, slugErrorStatus(err), err)
 		return
 	}
 
-	data, err := gw.resolveRenderData(r.Context(), renderReq)
+	data, err := e.resolveRenderData(r.Context(), renderReq)
 	if err != nil {
-		gw.errorJSON(w, r, http.StatusBadRequest, err)
+		e.errorJSON(w, r, http.StatusBadRequest, err)
 		return
 	}
 
-	pdfData, err := gw.RenderPDF(r.Context(), &renderReq.Config, data)
+	pdfData, err := e.RenderPDF(r.Context(), &renderReq.Config, data)
 	if err != nil {
-		gw.errorJSON(w, r, renderErrorStatus(err), err)
+		e.errorJSON(w, r, renderErrorStatus(err), err)
 		return
 	}
 
@@ -584,15 +584,15 @@ func (gw *Goweasy) renderPDFBySlugHandler(w http.ResponseWriter, r *http.Request
 }
 
 // validateExpressionHandler handles POST /api/render/validate-expression
-func (gw *Goweasy) validateExpressionHandler(w http.ResponseWriter, r *http.Request) {
+func (e *Engine) validateExpressionHandler(w http.ResponseWriter, r *http.Request) {
 	req := &ValidateExpressionRequest{}
-	if !gw.bindJSON(w, r, req) {
+	if !e.bindJSON(w, r, req) {
 		return
 	}
 
-	if err := gw.ValidateExpression(r.Context(), req.Expression); err != nil {
-		gw.writeJSON(w, http.StatusOK, &ValidateExpressionResponse{Valid: false, Error: err.Error()})
+	if err := e.ValidateExpression(r.Context(), req.Expression); err != nil {
+		e.writeJSON(w, http.StatusOK, &ValidateExpressionResponse{Valid: false, Error: err.Error()})
 		return
 	}
-	gw.writeJSON(w, http.StatusOK, &ValidateExpressionResponse{Valid: true})
+	e.writeJSON(w, http.StatusOK, &ValidateExpressionResponse{Valid: true})
 }

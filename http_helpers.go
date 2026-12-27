@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"bytes"
@@ -13,10 +13,10 @@ import (
 // that cannot be encoded (NaN in sample data, say) still gets a clean 500
 // before any header is sent. json.Encoder is avoided on purpose: it appends a
 // newline that the API has never sent.
-func (gw *Goweasy) writeJSON(w http.ResponseWriter, status int, v interface{}) {
+func (e *Engine) writeJSON(w http.ResponseWriter, status int, v interface{}) {
 	raw, err := json.Marshal(v)
 	if err != nil {
-		gw.logger.Error("goweasy: encode response", "err", err)
+		e.logger.Error("makereport: encode response", "err", err)
 		raw = []byte(`{"error":"internal error","code":"internal-error"}`)
 		status = http.StatusInternalServerError
 	}
@@ -58,15 +58,15 @@ func readOptionalJSON(r *http.Request, out interface{}) error {
 
 // bindJSON decodes the JSON request body into out. On failure it answers 413
 // for an oversized body and 400 otherwise, and reports false.
-func (gw *Goweasy) bindJSON(w http.ResponseWriter, r *http.Request, out interface{}) bool {
+func (e *Engine) bindJSON(w http.ResponseWriter, r *http.Request, out interface{}) bool {
 	err := readJSON(r, out)
 	if err == nil {
 		return true
 	}
 	if errors.Is(err, errRequestTooLarge) {
-		gw.errorJSON(w, r, http.StatusRequestEntityTooLarge, err)
+		e.errorJSON(w, r, http.StatusRequestEntityTooLarge, err)
 	} else {
-		gw.codeJSON(w, http.StatusBadRequest, "invalid-body", "Invalid request body")
+		e.codeJSON(w, http.StatusBadRequest, "invalid-body", "Invalid request body")
 	}
 	return false
 }

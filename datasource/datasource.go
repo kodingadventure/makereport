@@ -1,4 +1,4 @@
-// Package datasource adapts plain Go functions into goweasy.DataSource implementations.
+// Package datasource adapts plain Go functions into makereport.DataSource implementations.
 package datasource
 
 import (
@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/kodingadventure/goweasy"
+	"github.com/kodingadventure/makereport"
 )
 
-// New adapts fetchFn into a goweasy.DataSource. T is inferred from fetchFn
+// New adapts fetchFn into a makereport.DataSource. T is inferred from fetchFn
 // and may be a single struct (Fetch returns it as one object) or a slice
 // (Fetch returns it as rows) — New tells the two apart at runtime via a
 // JSON round-trip of the result. params is passed to fetchFn unexamined;
@@ -18,7 +18,7 @@ import (
 func New[T any](
 	fetchFn func(ctx context.Context, params map[string]interface{}) (T, error),
 	opts ...Option,
-) goweasy.DataSource {
+) makereport.DataSource {
 	cfg := &config{}
 	for _, opt := range opts {
 		opt(cfg)
@@ -61,7 +61,7 @@ func (a *adapter[T]) TestConnection(ctx context.Context) error {
 	return a.testConnection(ctx)
 }
 
-// toFetchShape converts v into the shape goweasy.DataSource.Fetch requires:
+// toFetchShape converts v into the shape makereport.DataSource.Fetch requires:
 // []map[string]interface{} for rows, map[string]interface{} for a single
 // object. It round-trips v through encoding/json (matching what
 // earlier hand-written toMap/toSliceOfMaps helpers did) so that

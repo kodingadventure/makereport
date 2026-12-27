@@ -12,50 +12,50 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/joho/godotenv"
 
-	"github.com/kodingadventure/goweasy"
-	"github.com/kodingadventure/goweasy/example/datasources"
-	"github.com/kodingadventure/goweasy/example/db"
-	"github.com/kodingadventure/goweasy/example/handlers"
-	"github.com/kodingadventure/goweasy/example/showcase"
-	"github.com/kodingadventure/goweasy/fiberadapter"
+	"github.com/kodingadventure/makereport"
+	"github.com/kodingadventure/makereport/example/datasources"
+	"github.com/kodingadventure/makereport/example/db"
+	"github.com/kodingadventure/makereport/example/handlers"
+	"github.com/kodingadventure/makereport/example/showcase"
+	"github.com/kodingadventure/makereport/fiberadapter"
 )
 
 // setupApp wires the example's own API and the GoWeasy designer (mounted at
 // /designer) onto a single Fiber app, given an already-migrated database.
 // Extracted from main so tests can exercise the exact same route wiring.
 func setupApp(database *sql.DB) *fiber.App {
-	gw := goweasy.New()
-	gw.SetBasePath("/designer")
+	engine := makereport.New()
+	engine.SetBasePath("/designer")
 
 	store := handlers.NewStore(database)
 
-	gw.RegisterDataSource("invoices-list", datasources.InvoicesList(store))
-	gw.RegisterDataSource("invoice-detail", datasources.InvoiceDetail(store))
-	gw.RegisterDataSource("companies-list", datasources.CompaniesList(store))
-	gw.RegisterDataSource("company-detail", datasources.CompanyDetail(store))
-	gw.RegisterDataSource("payments-list", datasources.PaymentsList(store))
-	showcase.Register(gw)
+	engine.RegisterDataSource("invoices-list", datasources.InvoicesList(store))
+	engine.RegisterDataSource("invoice-detail", datasources.InvoiceDetail(store))
+	engine.RegisterDataSource("companies-list", datasources.CompaniesList(store))
+	engine.RegisterDataSource("company-detail", datasources.CompanyDetail(store))
+	engine.RegisterDataSource("payments-list", datasources.PaymentsList(store))
+	showcase.Register(engine)
 
 	storage := datasources.NewSQLiteStorage(database)
-	gw.SetStorage(storage)
+	engine.SetStorage(storage)
 	datasources.SeedTemplates(storage)
 	showcase.Seed(storage)
 
-	assets, err := goweasy.NewLocalAssetStorage(filepath.Join(projectDir(), "assets"))
+	assets, err := makereport.NewLocalAssetStorage(filepath.Join(projectDir(), "assets"))
 	if err != nil {
 		log.Fatalf("failed to create asset storage: %v", err)
 	}
-	gw.SetAssetStorage(assets)
-	gw.SetFontStorage(assets)
+	engine.SetAssetStorage(assets)
+	engine.SetFontStorage(assets)
 
 	assets.SetFontDirectory(filepath.Join(projectDir(), "fonts"))
 	if err := assets.RescanFonts(context.Background()); err != nil {
-		log.Printf("goweasy: initial font scan failed: %v", err)
+		log.Printf("makereport: initial font scan failed: %v", err)
 	}
 
 	assets.SetImageDirectory(filepath.Join(projectDir(), "images"))
 	if err := assets.RescanImages(context.Background()); err != nil {
-		log.Printf("goweasy: initial image scan failed: %v", err)
+		log.Printf("makereport: initial image scan failed: %v", err)
 	}
 
 	app := fiber.New(fiber.Config{
@@ -68,7 +68,7 @@ func setupApp(database *sql.DB) *fiber.App {
 		return c.JSON(fiber.Map{"status": "ok"})
 	})
 
-	fiberadapter.RegisterRoutes(app, gw)
+	fiberadapter.RegisterRoutes(app, engine)
 
 	return app
 }

@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"context"
@@ -69,7 +69,7 @@ func TestBuiltInListsAcceptNegativeSkip(t *testing.T) {
 }
 
 func TestListRoutesDoNotExposeAssetPaths(t *testing.T) {
-	app, gw := newAssetTestApp(t)
+	app, engine := newAssetTestApp(t)
 	dir := filepath.Join(t.TempDir(), "secret-image-folder")
 	if err := os.Mkdir(dir, 0o755); err != nil {
 		t.Fatalf("Mkdir: %v", err)
@@ -77,7 +77,7 @@ func TestListRoutesDoNotExposeAssetPaths(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "logo.png"), pngBytes(t, 2, 2), 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
-	storage := gw.assetStorage.(*LocalAssetStorage)
+	storage := engine.assetStorage.(*LocalAssetStorage)
 	storage.SetImageDirectory(dir)
 	if err := storage.RescanImages(context.Background()); err != nil {
 		t.Fatalf("RescanImages: %v", err)

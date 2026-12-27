@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"bytes"
@@ -11,10 +11,10 @@ import (
 	"testing"
 )
 
-func newTemplatesTestApp() (*Goweasy, *testApp) {
-	gw := New()
-	app := newTestApp(gw)
-	return gw, app
+func newTemplatesTestApp() (*Engine, *testApp) {
+	engine := New()
+	app := newTestApp(engine)
+	return engine, app
 }
 
 func createTemplateJSON(

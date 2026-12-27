@@ -1,5 +1,7 @@
 # Repository under kodingadventure
 
+The project was called goweasy when this was written; see [ADR 0022](./0022-rename-to-makereport.md).
+
 The goweasy module and repository move to `github.com/kodingadventure/goweasy`. The public history starts from a single import commit.
 
 `github.com/budiadiono/goweasy` is frozen. It keeps the `v0.1.x` tags for existing users.

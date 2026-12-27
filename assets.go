@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"context"
@@ -56,10 +56,10 @@ func ValidAssetID(id string) bool {
 }
 
 // ErrInvalidAssetID is returned by AssetStorage.Create when id fails ValidAssetID.
-var ErrInvalidAssetID = errors.New("goweasy: invalid asset id")
+var ErrInvalidAssetID = errors.New("makereport: invalid asset id")
 
 // ErrAssetIDExists is returned by AssetStorage.Create when id is already in use.
-var ErrAssetIDExists = errors.New("goweasy: asset id already exists")
+var ErrAssetIDExists = errors.New("makereport: asset id already exists")
 
 // AssetStorage persists uploaded binaries and resolves them to a render-time
 // reference. Mirrors Storage/DataSource: host app implements it, or uses the

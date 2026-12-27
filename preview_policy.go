@@ -1,11 +1,11 @@
-package goweasy
+package makereport
 
 import (
 	"html"
 	"net/url"
 	"strings"
 
-	"github.com/kodingadventure/goweasy/internal/pdf"
+	"github.com/kodingadventure/makereport/internal/pdf"
 )
 
 // previewCSP builds the Content-Security-Policy applied to preview HTML.

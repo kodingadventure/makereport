@@ -8,13 +8,13 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/kodingadventure/goweasy"
-	"github.com/kodingadventure/goweasy/datasource"
+	"github.com/kodingadventure/makereport"
+	"github.com/kodingadventure/makereport/datasource"
 )
 
 // --- Flat array data sources ---
 
-func users() goweasy.DataSource {
+func users() makereport.DataSource {
 	return datasource.New(func(_ context.Context, params map[string]interface{}) ([]map[string]interface{}, error) {
 		data := []map[string]interface{}{
 			{"id": 1, "name": "John Doe", "email": "john@example.com", "status": "active", "phone": "+1 555-0001"},
@@ -32,7 +32,7 @@ func users() goweasy.DataSource {
 	})
 }
 
-func orders() goweasy.DataSource {
+func orders() makereport.DataSource {
 	return datasource.New(func(_ context.Context, _ map[string]interface{}) ([]map[string]interface{}, error) {
 		return []map[string]interface{}{
 			{"id": "ORD-001", "customer": "John Doe", "amount": 1500.50, "qty": 3, "status": "completed", "date": "2024-01-15"},
@@ -45,7 +45,7 @@ func orders() goweasy.DataSource {
 	})
 }
 
-func invoiceLines() goweasy.DataSource {
+func invoiceLines() makereport.DataSource {
 	return datasource.New(func(_ context.Context, _ map[string]interface{}) ([]map[string]interface{}, error) {
 		const rowsPerPage = 12
 		const totalRows = 36
@@ -112,7 +112,7 @@ var sampleCompanyProfile = map[string]interface{}{
 	},
 }
 
-func companyProfile() goweasy.DataSource {
+func companyProfile() makereport.DataSource {
 	return datasource.New(func(_ context.Context, _ map[string]interface{}) (map[string]interface{}, error) {
 		return sampleCompanyProfile, nil
 	})
@@ -181,7 +181,7 @@ var sampleEmployees = []map[string]interface{}{
 	},
 }
 
-func employees() goweasy.DataSource {
+func employees() makereport.DataSource {
 	return datasource.New(func(_ context.Context, _ map[string]interface{}) ([]map[string]interface{}, error) {
 		return sampleEmployees, nil
 	})
@@ -256,7 +256,7 @@ var sampleInvoice = map[string]interface{}{
 	"notes":    "Please transfer to BCA account number 1234567890 a/n PT Maju Jaya.",
 }
 
-func invoice() goweasy.DataSource {
+func invoice() makereport.DataSource {
 	return datasource.New(func(_ context.Context, _ map[string]interface{}) (map[string]interface{}, error) {
 		return sampleInvoice, nil
 	})
@@ -269,7 +269,7 @@ var productsJSON []byte
 
 // products serves the embedded catalogue; each product carries a nested
 // "reviews" array of objects.
-func products() goweasy.DataSource {
+func products() makereport.DataSource {
 	return datasource.New(func(_ context.Context, _ map[string]interface{}) ([]map[string]interface{}, error) {
 		var rows []map[string]interface{}
 		if err := json.Unmarshal(productsJSON, &rows); err != nil {

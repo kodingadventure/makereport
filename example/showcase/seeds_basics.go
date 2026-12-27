@@ -1,9 +1,9 @@
 package showcase
 
-import "github.com/kodingadventure/goweasy"
+import "github.com/kodingadventure/makereport"
 
-func seedContinuationNoticeDemo() *goweasy.Template {
-	tpl := goweasy.NewTemplate("Continuation Notice Demo", "invoice-lines")
+func seedContinuationNoticeDemo() *makereport.Template {
+	tpl := makereport.NewTemplate("Continuation Notice Demo", "invoice-lines")
 	tpl.Description = "Demonstrates raw-mode's {{#continuationNotice}} header/footer marker across a multi-page invoice."
 	tpl.Config.Layout.HeaderMargin = "8mm 15mm 0 15mm"
 	tpl.Config.Layout.FooterMargin = "0 15mm 8mm 15mm"
@@ -24,8 +24,8 @@ func seedContinuationNoticeDemo() *goweasy.Template {
 	return tpl
 }
 
-func seedFontShowcaseDemo() *goweasy.Template {
-	tpl := goweasy.NewTemplate("Font Showcase", "users")
+func seedFontShowcaseDemo() *makereport.Template {
+	tpl := makereport.NewTemplate("Font Showcase", "users")
 	tpl.Description = "Demonstrates filesystem-registered fonts in a styled document."
 
 	tpl.Config.RawCSS = fontShowcaseCSS()
@@ -93,8 +93,8 @@ func fontShowcaseHTML() string {
 </div>`
 }
 
-func seedConditionalCSSDemo() *goweasy.Template {
-	tpl := goweasy.NewTemplate("Conditional CSS Formatting", "orders")
+func seedConditionalCSSDemo() *makereport.Template {
+	tpl := makereport.NewTemplate("Conditional CSS Formatting", "orders")
 	tpl.Description = "Demonstrates conditional CSS classes via {{#if}} helpers" +
 		" — status-based row coloring, amount-based font styling."
 

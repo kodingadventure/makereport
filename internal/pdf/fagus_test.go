@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const fakeFagusEnv = "GOWEASY_FAKE_FAGUS"
+const fakeFagusEnv = "MAKEREPORT_FAKE_FAGUS"
 
 // TestMain lets the test binary stand in for the fagus worker, whose binary
 // frames a shell script cannot speak.
@@ -94,7 +94,7 @@ func TestFagus_Render(t *testing.T) {
 func TestFagus_Failures(t *testing.T) {
 	for mode, want := range map[string]string{
 		"error":    "the document needs more memory",
-		"protocol": "worker protocol 2, goweasy needs 1",
+		"protocol": "worker protocol 2, makereport needs 1",
 		"crash":    "worker panicked",
 		"ask":      `unexpected fagus frame '?'`,
 		"garbage":  "invalid frame",

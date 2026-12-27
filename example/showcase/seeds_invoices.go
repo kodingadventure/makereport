@@ -1,9 +1,9 @@
 package showcase
 
-import "github.com/kodingadventure/goweasy"
+import "github.com/kodingadventure/makereport"
 
-func seedInvoiceLetterheadDemo() *goweasy.Template {
-	tpl := goweasy.NewTemplate("Invoice with Letterhead", "invoice")
+func seedInvoiceLetterheadDemo() *makereport.Template {
+	tpl := makereport.NewTemplate("Invoice with Letterhead", "invoice")
 	tpl.Description = "Complex invoice with letterhead — logo, company info, items with nested objects."
 
 	tpl.Config.RawCSS = invoiceLetterheadCSS()

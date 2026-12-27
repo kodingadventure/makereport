@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"bytes"
@@ -10,10 +10,10 @@ import (
 	"testing"
 )
 
-func newRenderBySlugTestApp() (*Goweasy, *testApp) {
-	gw := New()
-	app := newTestApp(gw)
-	return gw, app
+func newRenderBySlugTestApp() (*Engine, *testApp) {
+	engine := New()
+	app := newTestApp(engine)
+	return engine, app
 }
 
 func createTemplateForSlugTest(t *testing.T, app *testApp, slug string) map[string]interface{} {

@@ -1,4 +1,4 @@
-module github.com/kodingadventure/goweasy
+module github.com/kodingadventure/makereport
 
 go 1.26.0
 

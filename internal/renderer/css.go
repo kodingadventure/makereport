@@ -6,7 +6,7 @@ import (
 )
 
 // documentFontCSS emits the body-level font rules derived from document font settings.
-// FontID is treated as a CSS font-family value (goweasy has no font asset service).
+// FontID is treated as a CSS font-family value (makereport has no font asset service).
 func documentFontCSS(settings *DocumentFontSettings) string {
 	fontSize := "11pt"
 	if settings != nil && settings.FontSize != "" {

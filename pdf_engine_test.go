@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"context"
@@ -65,7 +65,7 @@ func (bytesPDFGenerator) Generate(context.Context, []byte) ([]byte, error) {
 }
 
 func TestSetPDFEngine_RacesWithRenderPDF(t *testing.T) {
-	gw := New()
+	engine := New()
 	path := fakePDFEngine(t, `echo "fagus 1.5.1"`)
 	cfg := &ReportConfig{RawHTML: "<p>x</p>"}
 
@@ -74,35 +74,35 @@ func TestSetPDFEngine_RacesWithRenderPDF(t *testing.T) {
 		wg.Add(4)
 		go func() {
 			defer wg.Done()
-			gw.SetPDFEngine(path)
+			engine.SetPDFEngine(path)
 		}()
 		go func() {
 			defer wg.Done()
-			gw.SetPDFFetchLimits(PDFFetchLimits{})
+			engine.SetPDFFetchLimits(PDFFetchLimits{})
 		}()
 		go func() {
 			defer wg.Done()
 			if i%2 == 0 {
-				gw.SetPDFGenerator(bytesPDFGenerator{})
+				engine.SetPDFGenerator(bytesPDFGenerator{})
 			} else {
-				gw.SetPDFGenerator(nil)
+				engine.SetPDFGenerator(nil)
 			}
 		}()
 		go func() {
 			defer wg.Done()
 			// The built-in generator may fail with a fake engine; only
 			// the absence of a race matters here.
-			_, _ = gw.RenderPDF(context.Background(), cfg, nil)
+			_, _ = engine.RenderPDF(context.Background(), cfg, nil)
 		}()
 	}
 	wg.Wait()
 }
 
 func TestSetPDFGenerator_NilRestoresBuiltin(t *testing.T) {
-	gw := New()
-	gw.SetPDFGenerator(bytesPDFGenerator{})
-	gw.SetPDFGenerator(nil)
-	if gw.pdfGenerator != PDFGenerator(gw.builtinPDF) {
-		t.Errorf("nil should restore the built-in generator, got %T", gw.pdfGenerator)
+	engine := New()
+	engine.SetPDFGenerator(bytesPDFGenerator{})
+	engine.SetPDFGenerator(nil)
+	if engine.pdfGenerator != PDFGenerator(engine.builtinPDF) {
+		t.Errorf("nil should restore the built-in generator, got %T", engine.pdfGenerator)
 	}
 }

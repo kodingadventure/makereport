@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"fmt"
@@ -43,10 +43,10 @@ func deriveImageID(filename string) (string, error) {
 	name = strings.Trim(name, "-")
 
 	if name == "" {
-		return "", fmt.Errorf("goweasy: cannot derive asset ID from filename %q", filename)
+		return "", fmt.Errorf("makereport: cannot derive asset ID from filename %q", filename)
 	}
 	if !ValidAssetID(name) {
-		return "", fmt.Errorf("goweasy: derived ID %q from filename %q is not valid", name, filename)
+		return "", fmt.Errorf("makereport: derived ID %q from filename %q is not valid", name, filename)
 	}
 	return name, nil
 }
@@ -82,7 +82,7 @@ func scanImageFiles(dir string) ([]imageFile, error) {
 
 		if existing, ok := seen[id]; ok {
 			return fmt.Errorf(
-				"goweasy: image ID collision: %q and %q both derive to %q",
+				"makereport: image ID collision: %q and %q both derive to %q",
 				existing, d.Name(), id,
 			)
 		}

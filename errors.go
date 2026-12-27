@@ -1,4 +1,4 @@
-package goweasy
+package makereport
 
 import (
 	"errors"
@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/kodingadventure/goweasy/internal/pdf"
+	"github.com/kodingadventure/makereport/internal/pdf"
 )
 
 // ErrNotFound is the error a Storage returns from Get, GetBySlug, Update and
@@ -34,7 +34,7 @@ func (e *publicError) Unwrap() error { return e.err }
 
 // PublicError marks err as safe to show to API callers: its message is sent
 // to the browser as-is. Errors not wrapped this way are logged (see
-// Goweasy.SetLogger) and answered with a generic message. Use it in a
+// Engine.SetLogger) and answered with a generic message. Use it in a
 // DataSource, Storage or AssetStorage for messages a template author should
 // see. PublicError(nil) returns nil.
 //
@@ -139,7 +139,7 @@ func engineErrorBody(ee *PDFEngineError) map[string]interface{} {
 	return errorBody("PDF engine unavailable: "+code, "pdf-engine-"+code, params)
 }
 
-// Errors goweasy raises itself for bad input; all are public.
+// Errors makereport raises itself for bad input; all are public.
 var (
 	errRequestTooLarge = publicCoded("request-too-large", "request body too large")
 	errSlugRequired    = publicCoded("slug-required", "slug is required")
@@ -160,22 +160,22 @@ func publicCoded(code, msg string) error {
 
 // SetLogger sets the logger that receives the details of errors withheld from
 // API callers. A nil logger restores slog.Default().
-func (gw *Goweasy) SetLogger(l *slog.Logger) {
+func (e *Engine) SetLogger(l *slog.Logger) {
 	if l == nil {
 		l = slog.Default()
 	}
-	gw.logger = l
+	e.logger = l
 }
 
 // logRequestError records an error withheld from the caller.
-func (gw *Goweasy) logRequestError(r *http.Request, status int, err error) {
-	gw.logger.ErrorContext(r.Context(), "goweasy: request failed",
+func (e *Engine) logRequestError(r *http.Request, status int, err error) {
+	e.logger.ErrorContext(r.Context(), "makereport: request failed",
 		"method", r.Method, "path", r.URL.Path, "status", status, "err", err)
 }
 
 // codeJSON answers with {"error": msg, "code": code, "params": {...}}.
-func (gw *Goweasy) codeJSON(w http.ResponseWriter, status int, code, msg string, params ...string) {
-	gw.writeJSON(w, status, errorBody(msg, code, withCodeParams(params)))
+func (e *Engine) codeJSON(w http.ResponseWriter, status int, code, msg string, params ...string) {
+	e.writeJSON(w, status, errorBody(msg, code, withCodeParams(params)))
 }
 
 func withCodeParams(params []string) map[string]string {
@@ -204,35 +204,35 @@ func errorBody(msg, code string, params map[string]string) map[string]interface{
 // is logged and answered with its own code (never its path). A PublicError's
 // message is sent as-is (with its code, if it has one); any other error is
 // logged and replaced by a generic message.
-func (gw *Goweasy) errorJSON(w http.ResponseWriter, r *http.Request, status int, err error) {
+func (e *Engine) errorJSON(w http.ResponseWriter, r *http.Request, status int, err error) {
 	var ee *PDFEngineError
 	if errors.As(err, &ee) {
-		gw.logRequestError(r, status, err)
-		gw.writeJSON(w, status, engineErrorBody(ee))
+		e.logRequestError(r, status, err)
+		e.writeJSON(w, status, engineErrorBody(ee))
 		return
 	}
 	if msg, ok := publicMessage(err); ok {
 		code, params := publicCode(err)
-		gw.writeJSON(w, status, errorBody(msg, code, params))
+		e.writeJSON(w, status, errorBody(msg, code, params))
 		return
 	}
-	gw.logRequestError(r, status, err)
-	gw.writeJSON(w, status, genericBody(status))
+	e.logRequestError(r, status, err)
+	e.writeJSON(w, status, genericBody(status))
 }
 
 // stageError is errorJSON for a named stage ("Connection failed"). A public
 // cause is appended to the stage; otherwise only the stage is sent.
-func (gw *Goweasy) stageError(w http.ResponseWriter, r *http.Request, status int, stage string, err error) {
+func (e *Engine) stageError(w http.ResponseWriter, r *http.Request, status int, stage string, err error) {
 	code := "data-source-fetch-failed"
 	if stage == "Connection failed" {
 		code = "data-source-connection-failed"
 	}
 	if msg, ok := publicMessage(err); ok {
-		gw.writeJSON(w, status, errorBody(stage+": "+msg, code, map[string]string{"detail": msg}))
+		e.writeJSON(w, status, errorBody(stage+": "+msg, code, map[string]string{"detail": msg}))
 		return
 	}
-	gw.logRequestError(r, status, err)
-	gw.writeJSON(w, status, errorBody(stage, code, nil))
+	e.logRequestError(r, status, err)
+	e.writeJSON(w, status, errorBody(stage, code, nil))
 }
 
 func genericBody(status int) map[string]interface{} {
