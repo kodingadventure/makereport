@@ -7,6 +7,7 @@ Run only the stacks a change touches. Always through `moon run`.
 - `moon run format-check` — gofmt clean (fix with `moon run format`)
 - `moon run lint` — golangci-lint (depends on `frontend:build-widget`)
 - `moon run test` — `go test -race -cover`; PDF tests skip when Fagus is missing
+- `moon run vet-windows` — `go vet` of `internal/pdf` for `GOOS=windows`
 
 ## Frontend (`frontend/**` `.ts .tsx .js .jsx .css`)
 

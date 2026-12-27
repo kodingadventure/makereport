@@ -77,6 +77,19 @@ func TestFindEnginesKeepsCandidateOrderOnEqualVersion(t *testing.T) {
 	assert.Equal(t, second, got[1].Path)
 }
 
+func TestFindEnginesLeavesOutNotExecutable(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("permission bits")
+	}
+	path := filepath.Join(t.TempDir(), "fagus")
+	require.NoError(t, os.WriteFile(path, []byte("#!/bin/sh\n"), 0o600))
+
+	t.Setenv("PATH", t.TempDir())
+	useCommonPatterns(t, path)
+
+	assert.Empty(t, FindEngines(t.Context()))
+}
+
 func TestFindEnginesNothingFound(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	useCommonPatterns(t)

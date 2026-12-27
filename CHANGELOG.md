@@ -34,7 +34,7 @@ The notes below are for code that used this library under its old name, goweasy 
 | `--goweasy-panel-rail-width`, `--goweasy-panel-rail-gap` | `--makereport-panel-rail-width`, `--makereport-panel-rail-gap` |
 | `goweasy-designer*.ts(x)` | `makereport-designer*.ts(x)` |
 
-- Install Fagus 1.5 or newer. See [PDF engine setup](https://github.com/kodingadventure/makereport/blob/main/docs/guide/pdf-engine.md).
+- Install Fagus 1.5 or newer, or carry it with [fagusbin](https://github.com/kodingadventure/fagusbin). See [PDF engine setup](https://github.com/kodingadventure/makereport/blob/main/docs/guide/pdf-engine.md).
 - `GOWEASY_PDF_ENGINE` is no longer read. Set `MAKEREPORT_PDF_ENGINE` only if `fagus` is not on `PATH`. A path you pass to `SetPDFEngine` must be the `fagus` program.
 - For builds of `main`, replace the old names:
 
@@ -47,5 +47,11 @@ The notes below are for code that used this library under its old name, goweasy 
 | `pdf-engine-python-too-old`, `pdf-engine-weasyprint-too-old`, `pdf-engine-fagus-too-old` | `pdf-engine-too-old` (`version`, `minimum`) |
 | `pdf-engine-weasyprint-missing` | removed |
 
-- If your app holds a copy of the embed contract, run `makereport-sync embed-types`, then delete the three old `goweasy-designer*` files (the command does not remove them) and update your imports. Also update your own `labels` for the new label key `error.pdf-engine-too-old`.
+- If your app holds a copy of the embed contract, run `makereport-sync embed-types`, then delete the three old `goweasy-designer*` files (the command does not remove them) and update your imports. Also update your own `labels` for the new label keys `error.pdf-engine-too-old` and `error.pdf-engine-not-executable`.
 - The designer forgets each user's saved light/dark choice once, because its storage key changed.
+
+### Added
+
+- The optional [fagusbin](https://github.com/kodingadventure/fagusbin) module carries the Fagus program in your application, so its users do not install it. See [Carry Fagus in your application](https://github.com/kodingadventure/makereport/blob/main/docs/guide/pdf-engine.md#carry-fagus-in-your-application).
+- The error code `pdf-engine-not-executable` (`PDFEngineNotExecutable`) reports an engine the system does not allow to run, with the designer label key `error.pdf-engine-not-executable`.
+- On Windows, makereport starts Fagus without opening a console window.

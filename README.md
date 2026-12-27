@@ -25,9 +25,10 @@ Fiber v3 is supported through the `fiberadapter` sub-package.
 
 - Go 1.26+
 - A PDF engine, for PDF generation: the [Fagus](https://github.com/nforst/fagus)
-  program, 1.5 or newer, which you install yourself. makereport runs `fagus` on
-  `PATH` unless the `MAKEREPORT_PDF_ENGINE` environment variable or `SetPDFEngine`
-  names another. See [PDF engine setup](./docs/guide/pdf-engine.md).
+  program, 1.5 or newer, which you install yourself or carry in your application
+  with [fagusbin](https://github.com/kodingadventure/fagusbin). makereport runs
+  `fagus` on `PATH` unless the `MAKEREPORT_PDF_ENGINE` environment variable or
+  `SetPDFEngine` names another. See [PDF engine setup](./docs/guide/pdf-engine.md).
 - A Go HTTP server to mount `engine.Handler()` on: `net/http`, chi, Gin, Echo, or
   [Fiber v3](https://github.com/gofiber/fiber) through `fiberadapter`
 - For the designer: Chrome or Edge 111+, Firefox 114+, or Safari 16.4+

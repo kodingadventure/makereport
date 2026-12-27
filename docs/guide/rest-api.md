@@ -184,6 +184,7 @@ Codes makereport raises itself (the list only grows; a code is never renamed):
 | `font-rescan-unsupported` | 501 | |
 | `image-rescan-unsupported` | 501 | |
 | `pdf-engine-not-found` | 503 | |
+| `pdf-engine-not-executable` | 503 | |
 | `pdf-engine-unrecognized` | 503 | |
 | `pdf-engine-too-old` | 503 | `version`, `minimum` |
 | `pdf-engine-failed` | 503 | |
