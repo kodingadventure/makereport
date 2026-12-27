@@ -12,6 +12,7 @@ interface ReportSettingsProps {
   selectedDataSource: string | null;
   onDataSourceChange: (_value: string | null) => void;
   sources: string[];
+  dataSourceError?: string | null;
 }
 
 export default function ReportSettings({
@@ -25,6 +26,7 @@ export default function ReportSettings({
   selectedDataSource,
   onDataSourceChange,
   sources,
+  dataSourceError,
 }: ReportSettingsProps) {
   const { t } = useLabels();
   return (
@@ -60,6 +62,7 @@ export default function ReportSettings({
           data={sources}
           value={selectedDataSource}
           onChange={onDataSourceChange}
+          error={dataSourceError}
           clearable
         />
       </Stack>

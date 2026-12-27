@@ -23,11 +23,21 @@ interface ReportListProps {
 }
 
 export default function ReportList({ onSelect, onCreate }: ReportListProps) {
-  const { templates, loading, error, listTemplates, deleteTemplate } = useTemplates();
+  const {
+    templates,
+    loading,
+    error,
+    listTemplates,
+    hasMore,
+    loadingMore,
+    loadMoreError,
+    loadMore,
+    deleteTemplate,
+  } = useTemplates();
   const { t, formatDate } = useLabels();
 
   useEffect(() => {
-    listTemplates(0, 50).catch(() => {});
+    listTemplates().catch(() => {});
   }, [listTemplates]);
 
   const [pendingDelete, setPendingDelete] = useState<Template | null>(null);
@@ -64,13 +74,13 @@ export default function ReportList({ onSelect, onCreate }: ReportListProps) {
             {t("list.errorTitle")}
           </Text>
           <Text size="sm">{error}</Text>
-          <Button onClick={() => listTemplates(0, 50)}>{t("list.tryAgain")}</Button>
+          <Button onClick={() => listTemplates()}>{t("list.tryAgain")}</Button>
         </Stack>
       </Card>
     );
   }
 
-  if (templates.length === 0) {
+  if (templates.length === 0 && !hasMore) {
     return (
       <Card withBorder p="lg">
         <Stack align="center" gap="md">
@@ -132,6 +142,18 @@ export default function ReportList({ onSelect, onCreate }: ReportListProps) {
           ))}
         </Table.Tbody>
       </Table>
+      {loadMoreError && (
+        <Text size="sm" c="red" role="alert">
+          {loadMoreError}
+        </Text>
+      )}
+      {hasMore && (
+        <Center>
+          <Button variant="light" onClick={loadMore} loading={loadingMore}>
+            {t("list.showMore")}
+          </Button>
+        </Center>
+      )}
       <ConfirmDialog
         opened={pendingDelete !== null}
         title={t("list.deleteTitle", { name: pendingDelete?.name ?? "" })}

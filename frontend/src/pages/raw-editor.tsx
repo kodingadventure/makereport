@@ -96,7 +96,7 @@ export default function RawEditor({
   } = useEditorPage(templateId, "code", onSaved);
 
   const { handleBack, discardDialog } = useDiscardGuard(dirty, savedName, onBack);
-  const schemaMap = useSchemaMap(dataSourceType, discoverSchema);
+  const { schemaMap, error: schemaError } = useSchemaMap(dataSourceType, discoverSchema);
 
   const assetLibrary = useEditorAssets(activeTab, ASSET_TABS);
 
@@ -142,6 +142,7 @@ export default function RawEditor({
             selectedDataSource={dataSourceType}
             onDataSourceChange={setDataSourceType}
             sources={sources}
+            dataSourceError={schemaError}
           />
         }
         fieldsPanel={<SchemaFieldList schemaMap={schemaMap} />}

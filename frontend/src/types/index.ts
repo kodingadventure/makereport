@@ -47,12 +47,6 @@ export interface SchemaNode {
   children?: SchemaNode[];
 }
 
-export interface Field {
-  name: string;
-  type: string;
-  label: string;
-}
-
 export interface DataSourceConfig {
   type: string;
   staticParams: Record<string, unknown>;
