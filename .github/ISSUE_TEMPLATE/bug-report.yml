@@ -36,10 +36,10 @@ body:
     validations:
       required: true
   - type: input
-    id: weasyprint-version
+    id: fagus-version
     attributes:
-      label: WeasyPrint version
-      description: Only needed for PDF problems. Output of `python3 -m weasyprint --version`.
+      label: Fagus version
+      description: Only needed for PDF problems. Output of `fagus --version`.
   - type: textarea
     id: logs
     attributes:

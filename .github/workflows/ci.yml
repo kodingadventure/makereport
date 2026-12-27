@@ -13,8 +13,8 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     env:
-      # PDF tests must fail, not skip, if the WeasyPrint install below breaks.
-      GOWEASY_REQUIRE_WEASYPRINT: "1"
+      # PDF tests must fail, not skip, if the Fagus install below breaks.
+      GOWEASY_REQUIRE_PDF_ENGINE: "1"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -26,15 +26,10 @@ jobs:
           moon-version: "2.6.1"
       # moon installs golangci-lint with `go install`, into the default GOBIN.
       - run: echo "$HOME/go/bin" >> "$GITHUB_PATH"
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-      - name: Install WeasyPrint
+      - name: Install Fagus
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
-          python3 -m pip install -r tests/requirements.txt
-          python3 -m weasyprint --version
+          bash scripts/install-fagus.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       # --force runs every task, so a docs-only commit still proves main is green.
       - run: moon ci --force
       - name: Check the committed widget matches the build

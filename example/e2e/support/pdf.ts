@@ -17,16 +17,13 @@ export async function expectPdfDownload(download: Download, filename: string): P
   return buf.length;
 }
 
-export function weasyprintAvailable(): boolean {
-  // The engine kind is unknown here: it is either the weasyprint command or a Python interpreter.
-  const engine = process.env.GOWEASY_PDF_ENGINE ?? "python3";
-  const attempts = [["--version"], ["-m", "weasyprint", "--version"]];
-  return attempts.some((args) => {
-    try {
-      const out = execFileSync(engine, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-      return out.includes("WeasyPrint version");
-    } catch {
-      return false;
-    }
-  });
+export function pdfEngineAvailable(): boolean {
+  // Like the Go side, an empty GOWEASY_PDF_ENGINE means "fagus" on PATH.
+  const engine = process.env.GOWEASY_PDF_ENGINE || "fagus";
+  try {
+    const out = execFileSync(engine, ["--version"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    return /^fagus \d/m.test(out);
+  } catch {
+    return false;
+  }
 }

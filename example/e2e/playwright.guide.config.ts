@@ -7,7 +7,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1, // one server, one database
   retries: 0,
-  timeout: 60_000, // the first WeasyPrint render is slow
+  timeout: 60_000,
   expect: { timeout: 10_000 },
   reporter: [["list"]],
   use: {

@@ -27,12 +27,6 @@ updates:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
 
-  # The WeasyPrint version CI tests against. Bumps run the PDF tests before merge.
-  - package-ecosystem: pip
-    directory: "/tests"
-    schedule:
-      interval: weekly
-
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
