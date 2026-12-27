@@ -66,21 +66,24 @@ export default function DesignerHeader({
             loading={rendering}
           />
         )}
-        {showSaveState && (
-          <Text size="sm" c="dimmed" role="status">
-            {saveState}
-          </Text>
-        )}
-        {saveButton !== false && (
-          <Button
-            {...{
-              children: t("header.saveReport"),
-              onClick: onSave,
-              ...saveButton,
-            }}
-            loading={saving}
-          />
-        )}
+        {/* The empty status stays for screen readers, without a gap of its own. */}
+        <Group gap={saveState ? "md" : 0}>
+          {showSaveState && (
+            <Text size="sm" c="dimmed" role="status">
+              {saveState}
+            </Text>
+          )}
+          {saveButton !== false && (
+            <Button
+              {...{
+                children: t("header.saveReport"),
+                onClick: onSave,
+                ...saveButton,
+              }}
+              loading={saving}
+            />
+          )}
+        </Group>
       </Group>
     </Group>
   );
