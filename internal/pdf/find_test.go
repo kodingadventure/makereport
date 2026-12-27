@@ -31,22 +31,19 @@ func TestFindEngines(t *testing.T) {
 	pathDir := t.TempDir()
 	otherDir := t.TempDir()
 
-	// On PATH: weasyprint 70.0 (ready) and a python3 without WeasyPrint.
-	wp := writeScript(t, pathDir, "weasyprint", `echo "WeasyPrint version 70.0"`)
-	noWP := `echo "No module named weasyprint" >&2; exit 1`
-	py := writeScript(t, pathDir, "python3", pythonScript("Python 3.12.1", noWP))
-	// A symlink to the PATH weasyprint must be dropped as a duplicate.
-	require.NoError(t, os.Symlink(wp, filepath.Join(otherDir, "weasyprint-link")))
+	onPath := writeScript(t, pathDir, "fagus", `echo "fagus 1.5.1"`)
+	// A symlink to the PATH engine must be dropped as a duplicate.
+	require.NoError(t, os.Symlink(onPath, filepath.Join(otherDir, "fagus-link")))
 	// A newer ready engine in a common location outranks the PATH one.
-	newer := writeScript(t, otherDir, "weasyprint-new", `echo "WeasyPrint version 71.2"`)
-	// Something that does not run is excluded.
-	writeScript(t, otherDir, "broken", `exit 0`)
+	newer := writeScript(t, otherDir, "fagus-new", `echo "fagus 1.7.0"`)
+	old := writeScript(t, otherDir, "fagus-old", `echo "fagus 1.4.1"`)
 	require.NoError(t, os.WriteFile(filepath.Join(otherDir, "notexec"), []byte("x"), 0o600))
 
 	t.Setenv("PATH", pathDir)
 	useCommonPatterns(t,
-		filepath.Join(otherDir, "weasyprint-link"),
-		filepath.Join(otherDir, "weasyprint-new"),
+		filepath.Join(otherDir, "fagus-old"),
+		filepath.Join(otherDir, "fagus-link"),
+		filepath.Join(otherDir, "fagus-new"),
 		filepath.Join(otherDir, "notexec"),
 		filepath.Join(otherDir, "missing-*"),
 	)
@@ -57,19 +54,19 @@ func TestFindEngines(t *testing.T) {
 	for _, info := range got {
 		paths = append(paths, info.Path)
 	}
-	// Ready first (newest version first), then the not-ready python3.
-	assert.Equal(t, []string{newer, wp, py}, paths)
+	// Ready first (newest version first), then the engine that is too old.
+	assert.Equal(t, []string{newer, onPath, old}, paths)
 	assert.True(t, got[0].Ready())
 	assert.True(t, got[1].Ready())
 	require.NotNil(t, got[2].Problem)
-	assert.Equal(t, CodeWeasyPrintMissing, got[2].Problem.Code)
+	assert.Equal(t, CodeTooOld, got[2].Problem.Code)
 }
 
 func TestFindEnginesKeepsCandidateOrderOnEqualVersion(t *testing.T) {
 	pathDir := t.TempDir()
 	otherDir := t.TempDir()
-	first := writeScript(t, pathDir, "weasyprint", `echo "WeasyPrint version 70.0"`)
-	second := writeScript(t, otherDir, "wp2", `echo "WeasyPrint version 70.0"`)
+	first := writeScript(t, pathDir, "fagus", `echo "fagus 1.5.1"`)
+	second := writeScript(t, otherDir, "fagus2", `echo "fagus 1.5.1"`)
 
 	t.Setenv("PATH", pathDir)
 	useCommonPatterns(t, second)

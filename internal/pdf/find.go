@@ -20,34 +20,22 @@ const (
 var commonEnginePatterns = defaultEnginePatterns
 
 func defaultEnginePatterns() []string {
-	home, _ := os.UserHomeDir()
-	var patterns []string
-	switch runtime.GOOS {
-	case "windows":
-		if dir := os.Getenv("LOCALAPPDATA"); dir != "" {
-			patterns = append(patterns, filepath.Join(dir, "Programs", "Python", "Python3*", "python.exe"))
-		}
-	case "darwin":
-		patterns = append(patterns,
-			"/opt/homebrew/bin/weasyprint", "/opt/homebrew/bin/python3",
-			"/usr/local/bin/weasyprint", "/usr/local/bin/python3",
-		)
-		fallthrough
-	default:
-		if home != "" {
-			patterns = append(patterns,
-				filepath.Join(home, ".pyenv", "versions", "*", "bin", "python3"),
-				filepath.Join(home, ".local", "bin", "weasyprint"),
-			)
-		}
-		patterns = append(patterns, "/usr/bin/python3")
+	if runtime.GOOS == "windows" {
+		return nil // PATH only
 	}
-	return patterns
+	var patterns []string
+	if home, _ := os.UserHomeDir(); home != "" {
+		patterns = append(patterns,
+			filepath.Join(home, ".local", "bin", "fagus"),
+			filepath.Join(home, ".cargo", "bin", "fagus"),
+		)
+	}
+	return append(patterns, "/opt/homebrew/bin/fagus", "/usr/local/bin/fagus")
 }
 
 // FindEngines looks for PDF engines on PATH and in common install locations
 // and probes each one. It returns every candidate that exists, ready ones
-// first, then by highest WeasyPrint version, then in candidate order.
+// first, then by highest version, then in candidate order.
 // Candidates that cannot be run are left out.
 func FindEngines(ctx context.Context) []EngineInfo {
 	candidates := engineCandidates()
@@ -84,8 +72,8 @@ func FindEngines(ctx context.Context) []EngineInfo {
 		if x.Ready() != y.Ready() {
 			return x.Ready()
 		}
-		xv, xok := parseMajorMinor(x.WeasyPrintVersion)
-		yv, yok := parseMajorMinor(y.WeasyPrintVersion)
+		xv, xok := parseMajorMinor(x.Version)
+		yv, yok := parseMajorMinor(y.Version)
 		if xok != yok {
 			return xok
 		}
@@ -105,16 +93,9 @@ func FindEngines(ctx context.Context) []EngineInfo {
 // engineCandidates returns the paths to probe in priority order, without
 // duplicates (by resolved symlink target).
 func engineCandidates() []string {
-	names := []string{"weasyprint", "python3", "python"}
-	if runtime.GOOS == "windows" {
-		names = append(names, "py")
-	}
-
 	var paths []string
-	for _, name := range names {
-		if p, err := exec.LookPath(name); err == nil {
-			paths = append(paths, p)
-		}
+	if p, err := exec.LookPath(defaultEngine); err == nil {
+		paths = append(paths, p)
 	}
 	for _, pattern := range commonEnginePatterns() {
 		matches, err := filepath.Glob(pattern)

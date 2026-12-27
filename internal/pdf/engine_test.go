@@ -24,104 +24,47 @@ func fakeEngine(t *testing.T, body string) string {
 	return path
 }
 
-// pythonScript fakes an interpreter: `--version` prints pyOut and
-// `-m weasyprint --version` runs wpBody.
-func pythonScript(pyOut, wpBody string) string {
-	return `if [ "$1" = "-m" ]; then ` + wpBody + `; exit $?; fi
-echo "` + pyOut + `"`
-}
-
 type probeCase struct {
 	name        string
 	script      string
 	kind        EngineKind
 	code        EngineCode // empty = ready
-	found       string
-	pythonVer   string
-	weasyPrint  string
-	fagus       string
+	version     string
 	errContains string
 }
 
 func probeCases() []probeCase {
-	return append(pythonProbeCases(), otherProbeCases()...)
-}
-
-func pythonProbeCases() []probeCase {
 	return []probeCase{
 		{
-			name:       "python with weasyprint",
-			script:     pythonScript("Python 3.12.0", `echo "WeasyPrint version 70.1"`),
-			kind:       KindPython,
-			pythonVer:  "3.12.0",
-			weasyPrint: "70.1",
+			name:    "fagus",
+			script:  `echo "fagus 1.5.1"`,
+			kind:    KindFagus,
+			version: "1.5.1",
 		},
 		{
-			name:      "python too old",
-			script:    pythonScript("Python 3.9.1", `echo "WeasyPrint version 70.1"`),
-			kind:      KindPython,
-			code:      CodePythonTooOld,
-			found:     "3.9.1",
-			pythonVer: "3.9.1",
+			name:    "fagus prints to stderr",
+			script:  `echo "fagus 2.0.0" >&2`,
+			kind:    KindFagus,
+			version: "2.0.0",
 		},
 		{
-			name:        "python 2 prints to stderr",
-			script:      `echo "Python 2.7.18" >&2`,
-			kind:        KindPython,
-			code:        CodePythonTooOld,
-			found:       "2.7.18",
-			pythonVer:   "2.7.18",
-			errContains: "",
+			name:    "fagus too old",
+			script:  `echo "fagus 1.4.1"`,
+			kind:    KindFagus,
+			code:    CodeTooOld,
+			version: "1.4.1",
 		},
 		{
-			name:        "weasyprint module missing",
-			script:      pythonScript("Python 3.12.0", `echo "No module named weasyprint" >&2; exit 1`),
-			kind:        KindPython,
-			code:        CodeWeasyPrintMissing,
-			pythonVer:   "3.12.0",
-			errContains: "No module named weasyprint",
+			name:        "python is unrecognized",
+			script:      `echo "Python 3.12.0"`,
+			code:        CodeUnrecognized,
+			errContains: "Python 3.12.0",
 		},
 		{
-			name:       "python with old weasyprint",
-			script:     pythonScript("Python 3.12.0", `echo "WeasyPrint version 69.0"`),
-			kind:       KindPython,
-			code:       CodeWeasyPrintTooOld,
-			found:      "69.0",
-			pythonVer:  "3.12.0",
-			weasyPrint: "69.0",
-		},
-	}
-}
-
-func otherProbeCases() []probeCase {
-	return []probeCase{
-		{
-			name:       "weasyprint command",
-			script:     `echo "WeasyPrint version 71.0"`,
-			kind:       KindWeasyPrint,
-			weasyPrint: "71.0",
-		},
-		{
-			name:       "weasyprint command too old",
-			script:     `echo "WeasyPrint version 69.0"`,
-			kind:       KindWeasyPrint,
-			code:       CodeWeasyPrintTooOld,
-			found:      "69.0",
-			weasyPrint: "69.0",
-		},
-		{
-			name:   "fagus",
-			script: `echo "fagus 1.5.1"`,
-			kind:   KindFagus,
-			fagus:  "1.5.1",
-		},
-		{
-			name:   "fagus too old",
-			script: `echo "fagus 1.4.1"`,
-			kind:   KindFagus,
-			code:   CodeFagusTooOld,
-			found:  "1.4.1",
-			fagus:  "1.4.1",
+			name:        "weasyprint is unrecognized",
+			script:      `echo "WeasyPrint version 70.0"`,
+			code:        CodeUnrecognized,
+			errContains: "WeasyPrint version 70.0",
 		},
 		{
 			name:        "unrecognized output",
@@ -145,9 +88,7 @@ func TestProbe(t *testing.T) {
 
 			assert.Equal(t, path, info.Path)
 			assert.Equal(t, tc.kind, info.Kind)
-			assert.Equal(t, tc.pythonVer, info.PythonVersion)
-			assert.Equal(t, tc.weasyPrint, info.WeasyPrintVersion)
-			assert.Equal(t, tc.fagus, info.FagusVersion)
+			assert.Equal(t, tc.version, info.Version)
 			if tc.code == "" {
 				assert.True(t, info.Ready())
 				assert.Nil(t, info.Problem)
@@ -157,7 +98,11 @@ func TestProbe(t *testing.T) {
 			require.NotNil(t, info.Problem)
 			assert.Equal(t, tc.code, info.Problem.Code)
 			assert.Equal(t, path, info.Problem.Path)
-			assert.Equal(t, tc.found, info.Problem.Version)
+			found := ""
+			if tc.code == CodeTooOld {
+				found = tc.version
+			}
+			assert.Equal(t, found, info.Problem.Version)
 			if tc.errContains != "" {
 				assert.Contains(t, info.Problem.Error(), tc.errContains)
 			}
@@ -189,7 +134,7 @@ func TestProbe_NotExecutable(t *testing.T) {
 }
 
 func TestProbe_CancelledContext(t *testing.T) {
-	path := fakeEngine(t, `echo "WeasyPrint version 70.0"`)
+	path := fakeEngine(t, `echo "fagus 1.5.1"`)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
@@ -201,7 +146,7 @@ func TestProbe_CancelledContext(t *testing.T) {
 }
 
 func TestProbe_EmptyPathUsesEnv(t *testing.T) {
-	path := fakeEngine(t, `echo "WeasyPrint version 70.0"`)
+	path := fakeEngine(t, `echo "fagus 1.5.1"`)
 	t.Setenv("GOWEASY_PDF_ENGINE", path)
 
 	assert.Equal(t, path, DefaultEnginePath())
@@ -209,89 +154,37 @@ func TestProbe_EmptyPathUsesEnv(t *testing.T) {
 
 	assert.True(t, info.Ready())
 	assert.Equal(t, path, info.Path)
-	assert.Equal(t, KindWeasyPrint, info.Kind)
+	assert.Equal(t, KindFagus, info.Kind)
 }
 
-func TestDefaultEnginePath_FallsBackToPython3(t *testing.T) {
+func TestDefaultEnginePath_FallsBackToFagus(t *testing.T) {
 	t.Setenv("GOWEASY_PDF_ENGINE", "")
 
-	assert.Equal(t, "python3", DefaultEnginePath())
+	assert.Equal(t, "fagus", DefaultEnginePath())
 }
 
 func TestEngineError_Error(t *testing.T) {
-	e := &EngineError{Code: CodePythonTooOld, Path: "/usr/bin/python3", Version: "3.9.1", Err: errors.New("boom")}
-	assert.Equal(t, "pdf engine /usr/bin/python3: python-too-old (found 3.9.1): boom", e.Error())
+	e := &EngineError{Code: CodeTooOld, Path: "/usr/bin/fagus", Version: "1.4.1", Err: errors.New("boom")}
+	assert.Equal(t, "pdf engine /usr/bin/fagus: too-old (found 1.4.1): boom", e.Error())
 
 	e = &EngineError{Code: CodeNotFound, Path: "x"}
 	assert.Equal(t, "pdf engine x: not-found", e.Error())
 }
 
 func TestVersionLess(t *testing.T) {
-	assert.True(t, versionLess("3.9.1", "3.10"))
-	assert.False(t, versionLess("3.10.0", "3.10"))
-	assert.False(t, versionLess("3.12", "3.10"))
-	assert.True(t, versionLess("69.9", "70.0"))
-	assert.False(t, versionLess("70.0", "70.0"))
-	assert.False(t, versionLess("71.0.dev1", "70.0"))
-	assert.True(t, versionLess("garbage", "70.0"))
-}
-
-// renderingEngine fakes a weasyprint command that records its arguments and
-// stdin next to itself and writes a stub PDF to its last argument.
-func renderingEngine(t *testing.T) (path, argsFile, stdinFile string) {
-	t.Helper()
-	dir := t.TempDir()
-	argsFile = filepath.Join(dir, "args")
-	stdinFile = filepath.Join(dir, "stdin")
-	path = fakeEngine(t, `if [ "$1" = "--version" ]; then echo "WeasyPrint version 70.0"; exit 0; fi
-echo "$@" > "`+argsFile+`"
-cat > "`+stdinFile+`"
-for last; do :; done
-printf '%%PDF-stub' > "$last"`)
-	return path, argsFile, stdinFile
-}
-
-func TestGenerate_WeasyPrintCommand(t *testing.T) {
-	path, argsFile, stdinFile := renderingEngine(t)
-	g := NewWeasyPrintGenerator()
-	g.SetEnginePath(path)
-
-	out, err := g.Generate(context.Background(), []byte("<p>héllo</p>"))
-
-	require.NoError(t, err)
-	assert.Equal(t, "%PDF-stub", string(out))
-	args, err := os.ReadFile(argsFile)
-	require.NoError(t, err)
-	assert.True(t, strings.HasPrefix(string(args), "--allowed-protocols data -p -e utf-8 -q - "), string(args))
-	stdin, err := os.ReadFile(stdinFile)
-	require.NoError(t, err)
-	assert.Equal(t, "<p>héllo</p>", string(stdin))
-}
-
-func TestGenerate_PythonEngineUsesModule(t *testing.T) {
-	dir := t.TempDir()
-	argsFile := filepath.Join(dir, "args")
-	path := fakeEngine(t, `if [ "$1" = "--version" ]; then echo "Python 3.12.0"; exit 0; fi
-if [ "$3" = "--version" ]; then echo "WeasyPrint version 70.0"; exit 0; fi
-echo "$@" > "`+argsFile+`"
-for last; do :; done
-printf '%%PDF-stub' > "$last"`)
-	g := NewWeasyPrintGenerator()
-	g.SetEnginePath(path)
-
-	_, err := g.Generate(context.Background(), []byte("<p>x</p>"))
-
-	require.NoError(t, err)
-	args, err := os.ReadFile(argsFile)
-	require.NoError(t, err)
-	assert.True(t, strings.HasPrefix(string(args), "-m weasyprint --allowed-protocols data "), string(args))
+	assert.True(t, versionLess("1.4.9", "1.5"))
+	assert.False(t, versionLess("1.5.0", "1.5"))
+	assert.False(t, versionLess("1.12", "1.5"))
+	assert.True(t, versionLess("0.9", "1.5"))
+	assert.False(t, versionLess("2.0.dev1", "1.5"))
+	assert.True(t, versionLess("garbage", "1.5"))
 }
 
 func TestGenerate_UnreadyEngineRunsNothing(t *testing.T) {
 	marker := filepath.Join(t.TempDir(), "ran")
-	path := fakeEngine(t, `if [ "$1" = "--version" ]; then echo "WeasyPrint version 69.0"; exit 0; fi
+	path := fakeEngine(t, `if [ "$1" = "--version" ]; then echo "fagus 1.4.1"; exit 0; fi
 touch "`+marker+`"`)
-	g := NewWeasyPrintGenerator()
+	g := NewGenerator()
 	g.SetEnginePath(path)
 
 	out, err := g.Generate(context.Background(), []byte("<p>x</p>"))
@@ -299,24 +192,24 @@ touch "`+marker+`"`)
 	assert.Nil(t, out)
 	var ee *EngineError
 	require.ErrorAs(t, err, &ee)
-	assert.Equal(t, CodeWeasyPrintTooOld, ee.Code)
+	assert.Equal(t, CodeTooOld, ee.Code)
 	assert.NoFileExists(t, marker)
 }
 
 func TestGenerate_DefaultPathReadFromEnvEachRender(t *testing.T) {
-	g := NewWeasyPrintGenerator()
+	g := NewGenerator()
 	t.Setenv("GOWEASY_PDF_ENGINE", filepath.Join(t.TempDir(), "missing"))
 	_, err := g.Generate(context.Background(), []byte("<p>x</p>"))
 	var ee *EngineError
 	require.ErrorAs(t, err, &ee)
 	assert.Equal(t, CodeNotFound, ee.Code)
 
-	path, _, _ := renderingEngine(t)
+	path := fakeEngine(t, fakeFagusScript("1.5.1", "echo", filepath.Join(t.TempDir(), "pid")))
 	t.Setenv("GOWEASY_PDF_ENGINE", path)
 	out, err := g.Generate(context.Background(), []byte("<p>x</p>"))
 
 	require.NoError(t, err)
-	assert.Equal(t, "%PDF-stub", string(out))
+	assert.Equal(t, "%PDF-<p>x</p>", string(out))
 	assert.Empty(t, g.EnginePath())
 }
 
@@ -324,23 +217,16 @@ func TestSetEnginePath_ClearsCache(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "engine")
 	write := func(version string) {
-		require.NoError(t, os.WriteFile(path, []byte(`#!/bin/sh
-if [ "$1" = "--version" ]; then echo "WeasyPrint version `+version+`"; exit 0; fi
-for last; do :; done
-printf '%%PDF-stub' > "$last"
-`), 0o700))
+		writeScript(t, dir, "engine", fakeFagusScript(version, "echo", filepath.Join(dir, "pid")))
 	}
-	if runtime.GOOS == "windows" {
-		t.Skip("fake engines are shell scripts")
-	}
-	write("70.0")
-	g := NewWeasyPrintGenerator()
+	write("1.5.1")
+	g := NewGenerator()
 	g.SetEnginePath(path)
 	_, err := g.Generate(context.Background(), []byte("<p>x</p>"))
 	require.NoError(t, err)
 
 	// The probe result is cached, so the downgrade goes unnoticed...
-	write("69.0")
+	write("1.4.1")
 	_, err = g.Generate(context.Background(), []byte("<p>x</p>"))
 	require.NoError(t, err)
 
@@ -350,16 +236,16 @@ printf '%%PDF-stub' > "$last"
 	_, err = g.Generate(context.Background(), []byte("<p>x</p>"))
 	var ee *EngineError
 	require.ErrorAs(t, err, &ee)
-	assert.Equal(t, CodeWeasyPrintTooOld, ee.Code)
+	assert.Equal(t, CodeTooOld, ee.Code)
 }
 
 func TestGenerate_NotReadyEngineIsReprobed(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("fake engines are shell scripts")
 	}
-	path := filepath.Join(t.TempDir(), "engine")
-	g := NewWeasyPrintGenerator()
-	g.SetEnginePath(path)
+	dir := t.TempDir()
+	g := NewGenerator()
+	g.SetEnginePath(filepath.Join(dir, "engine"))
 
 	// Not installed yet...
 	_, err := g.Generate(context.Background(), []byte("<p>x</p>"))
@@ -368,24 +254,19 @@ func TestGenerate_NotReadyEngineIsReprobed(t *testing.T) {
 	assert.Equal(t, CodeNotFound, ee.Code)
 
 	// ...installed afterwards: the next render sees it without SetEnginePath.
-	require.NoError(t, os.WriteFile(path, []byte(`#!/bin/sh
-if [ "$1" = "--version" ]; then echo "WeasyPrint version 70.0"; exit 0; fi
-for last; do :; done
-printf '%%PDF-stub' > "$last"
-`), 0o700))
+	writeScript(t, dir, "engine", fakeFagusScript("1.5.1", "echo", filepath.Join(dir, "pid")))
 	out, err := g.Generate(context.Background(), []byte("<p>x</p>"))
 	require.NoError(t, err)
-	assert.Equal(t, "%PDF-stub", string(out))
+	assert.Equal(t, "%PDF-<p>x</p>", string(out))
 }
 
 func TestGenerate_RenderFailureIsFailedAndReprobes(t *testing.T) {
-	dir := t.TempDir()
-	probes := filepath.Join(dir, "probes")
+	probes := filepath.Join(t.TempDir(), "probes")
 	path := fakeEngine(t, `if [ "$1" = "--version" ]; then
-echo p >> "`+probes+`"; echo "WeasyPrint version 70.0"; exit 0; fi
+echo p >> "`+probes+`"; echo "fagus 1.5.1"; exit 0; fi
 echo "render exploded" >&2
 exit 1`)
-	g := NewWeasyPrintGenerator()
+	g := NewGenerator()
 	g.SetEnginePath(path)
 
 	_, err := g.Generate(context.Background(), []byte("<p>x</p>"))
@@ -403,9 +284,7 @@ exit 1`)
 }
 
 func TestGenerate_CancelledContext(t *testing.T) {
-	path, _, _ := renderingEngine(t)
-	g := NewWeasyPrintGenerator()
-	g.SetEnginePath(path)
+	g, _ := fakeFagus(t, "echo")
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 

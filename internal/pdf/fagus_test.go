@@ -62,17 +62,22 @@ func fakeFagusWorker(mode string) {
 	}
 }
 
+// fakeFagusScript is a fagus program of the given version whose worker is the
+// fake one in the given mode. The worker writes its process id to pidFile.
+func fakeFagusScript(version, mode, pidFile string) string {
+	return `if [ "$1" = "--version" ]; then echo "fagus ` + version + `"; exit 0; fi
+[ "$*" = "worker --system-fonts" ] || exit 9
+echo $$ > "` + pidFile + `"
+` + fakeFagusEnv + `=` + mode + ` exec "` + os.Args[0] + `"`
+}
+
 // fakeFagus returns a generator that runs the fake worker in the given mode,
 // and the file the worker writes its process id to.
-func fakeFagus(t *testing.T, mode string) (g *WeasyPrintGenerator, pidFile string) {
+func fakeFagus(t *testing.T, mode string) (g *Generator, pidFile string) {
 	t.Helper()
 	pidFile = filepath.Join(t.TempDir(), "pid")
-	path := fakeEngine(t, `if [ "$1" = "--version" ]; then echo "fagus 1.5.1"; exit 0; fi
-[ "$*" = "worker --system-fonts" ] || exit 9
-echo $$ > "`+pidFile+`"
-`+fakeFagusEnv+`=`+mode+` exec "`+os.Args[0]+`"`)
-	g = NewWeasyPrintGenerator()
-	g.SetEnginePath(path)
+	g = NewGenerator()
+	g.SetEnginePath(fakeEngine(t, fakeFagusScript("1.5.1", mode, pidFile)))
 	return g, pidFile
 }
 

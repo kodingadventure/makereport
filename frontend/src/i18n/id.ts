@@ -207,13 +207,9 @@ export const labelsId: GoWeasyLabels = {
   "error.data-source-fetch-failed-detail": "Pengambilan data gagal: {detail}",
   "error.template-error": "Template tidak valid: {detail}",
   "error.pdf-engine-not-found":
-    "Mesin PDF tidak ditemukan: pasang WeasyPrint 70.0 atau lebih baru, atau atur path mesinnya",
-  "error.pdf-engine-unrecognized": "Path mesin PDF bukan Python maupun WeasyPrint",
-  "error.pdf-engine-python-too-old":
-    "Python {version} terlalu tua untuk mesin PDF; butuh {minimum} atau lebih baru",
-  "error.pdf-engine-weasyprint-missing": "WeasyPrint belum terpasang di Python ini",
-  "error.pdf-engine-weasyprint-too-old":
-    "WeasyPrint {version} terlalu tua; butuh {minimum} atau lebih baru",
+    "Mesin PDF tidak ditemukan: pasang Fagus 1.5 atau lebih baru, atau atur path mesinnya",
+  "error.pdf-engine-unrecognized": "Path mesin PDF bukan Fagus",
+  "error.pdf-engine-too-old": "Fagus {version} terlalu tua; butuh {minimum} atau lebih baru",
   "error.pdf-engine-failed": "Mesin PDF gagal merender dokumen ini",
   "error.asset-id-required": "ID wajib diisi",
   "error.asset-id-invalid":

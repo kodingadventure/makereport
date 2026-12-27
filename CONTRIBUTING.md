@@ -11,11 +11,13 @@ The first run takes a minute or two.
 
 ```sh
 moon run install
-moon run install-weasyprint        # needs python3; only for PDF output and PDF tests
+moon run install-fagus             # only for PDF output and PDF tests
 ```
 
-WeasyPrint also needs Pango; see its
-[installation guide](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html).
+`install-fagus` supports macOS and glibc Linux (arm64 and x86_64). It puts
+`fagus` in `~/.local/bin`, or in `FAGUS_INSTALL_DIR`; that folder must be on
+your `PATH`. On other systems, see
+[PDF engine setup](docs/guide/pdf-engine.md).
 
 ## Commands
 
@@ -38,13 +40,13 @@ projects need theirs, such as `frontend:test`.
 `moon run example:reset` wipes `example/data/`, including whatever you created
 in the example app.
 
-The browser test needs WeasyPrint and downloads Chromium on its first run. It
+The browser test needs Fagus and downloads Chromium on its first run. It
 uses its own data dir (`example/e2e/.data/`) and ports `18080` and `15174`, so
 it never touches `example/data/`. It is not part of `moon ci`; CI runs it as a
 separate step.
 
-PDF tests skip when WeasyPrint is missing. CI sets
-`GOWEASY_REQUIRE_WEASYPRINT=1`, which turns that skip into a failure.
+PDF tests skip when Fagus is missing. CI sets
+`GOWEASY_REQUIRE_PDF_ENGINE=1`, which turns that skip into a failure.
 
 ## Running the example app
 
@@ -62,9 +64,8 @@ moon run example:seed      # sample companies, invoices, and payments (the app s
 moon run dev               # the designer dev server (:5173) against the example backend
 ```
 
-PDF output needs WeasyPrint (`moon run install-weasyprint`). The example
-runs `python3` unless `GOWEASY_PDF_ENGINE` names another engine (see
-`example/.env.example`).
+PDF output needs Fagus (`moon run install-fagus`). The example runs `fagus`
+unless `GOWEASY_PDF_ENGINE` names another path (see `example/.env.example`).
 
 ## User guide
 
@@ -157,7 +158,7 @@ testdata/            Fixtures shared by the tests.
 internal/renderer/   Shared CSS and document-wrapper pipeline (BuildFullCSS,
                      WrapHTMLDocument) for raw-mode rendering.
 internal/handlebars/ Built-in raymond helpers for raw-mode templates.
-internal/pdf/        WeasyPrint PDF generator: engine detection, and the Go
+internal/pdf/        Fagus PDF generator: engine detection, and the Go
                      resource inliner that enforces the Fetch Policy.
 frontend/            React 19 + Mantine + Vite designer UI. The built bundle
                      frontend/build/widget.js is committed and embedded at
@@ -171,9 +172,9 @@ example/             Separate Go module: the example app (showcase/ holds the
                      seeded templates and data sources, frontend/ the React
                      app). example_test.go at the root holds the godoc examples.
 tests/               Renderer unit + integration tests (PDF tests skip when
-                     WeasyPrint isn't installed; CI makes that a failure).
-                     requirements.txt pins the WeasyPrint version CI uses.
-scripts/             Maintenance scripts.
+                     Fagus isn't installed; CI makes that a failure).
+scripts/             Maintenance scripts; install-fagus.sh pins the Fagus
+                     version CI uses.
 docs/                ADRs and agent docs.
 ```
 

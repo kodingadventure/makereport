@@ -97,19 +97,14 @@ func splitMarginShorthand(value string) (top, right, bottom, left string) {
 //
 // @top-left/@bottom-left get an explicit vertical-align: the margin box's
 // height is always exactly the page's margin-top/margin-bottom — there's no
-// way to grow it to fit taller content — and WeasyPrint's default is to
-// vertically *center* content within that box. For header/footer content
-// taller than the configured page margin, centering makes it overflow in
-// both directions: part bleeds above the physical page (invisible), part
-// collides with the body content below/above it — silently, with no visual
-// cue pointing at the cause. Anchoring header content to the top and footer
-// content to the bottom makes any overflow one-directional (down into the
-// body for a header, up into the body for a footer) and matches ordinary
-// report conventions where header/footer sit flush to their page edge
-// (verified empirically: a 5-line header against a 20mm margin overflowed
-// to y=-55.5px before this change — invisible above the page — and stayed
-// fully on-page, only colliding downward with body content, after it).
-
+// way to grow it to fit taller content — and the CSS default is to vertically
+// *center* content within that box. Header content is anchored to the top and
+// footer content to the bottom, so that both sit flush to their page edge as
+// report headers and footers conventionally do.
+//
+// The alignment only applies to content that fits. Fagus lays taller content
+// out from the top of the box downward. A header then runs into the body; a
+// footer would run off the page, so headerFooterCSS moves it up.
 func pageCSS(layout LayoutConfig) string {
 	layout.Unwrap()
 	pageWidth, pageHeight := pageSizePixels("A4")
@@ -191,11 +186,11 @@ body {
 // running element's content, given an optional override shorthand.
 //
 // The @top-left/@bottom-left page margin box (see pageCSS) is already
-// positioned and sized to match the page's content box: WeasyPrint reserves
-// the page's margin-left/margin-right width for the (unstyled) corner boxes,
-// leaving the edge box's own containing width equal to the content area
-// (verified empirically: with no CSS on .header/.footer at all, it already
-// lines up with, and wraps at the same width as, the body content).
+// positioned and sized to match the page's content box: the corner boxes take
+// the page's margin-left/margin-right width, leaving the edge box's own
+// containing width equal to the content area (verified with Fagus: with no CSS
+// on .header/.footer at all, it lines up with, and wraps at the same width as,
+// the body content).
 //
 // So left/right overrides can't be applied as padding — padding only ever
 // pushes content further *in* from that already-aligned position, it can
@@ -220,6 +215,12 @@ func headerMarginCSS(override string) string {
 }
 
 // headerFooterCSS positions .header/.footer as running elements.
+//
+// The transform moves a footer taller than the bottom margin up by the excess,
+// into the body, so that its last lines are not lost below the page edge (see
+// pageCSS). 100% is the footer's own height, so a footer that fits stays put.
+// Browsers do not support running elements: in the preview the footer is an
+// ordinary block that must not move.
 func headerFooterCSS(layout LayoutConfig) string {
 	return fmt.Sprintf(`
 /* Header and footer positioning */
@@ -231,6 +232,12 @@ func headerFooterCSS(layout LayoutConfig) string {
 .footer {
   position: running(page-footer);
   %s
+}
+
+@supports (position: running(page-footer)) {
+  .footer {
+    transform: translateY(min(0px, calc(var(--page-margin-bottom) - 100%%)));
+  }
 }
 `, headerMarginCSS(layout.HeaderMargin), headerMarginCSS(layout.FooterMargin))
 }

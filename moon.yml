@@ -70,9 +70,10 @@ tasks:
     options:
       cache: false
 
-  install-weasyprint:
-    command: "python3 -m pip install --upgrade \"weasyprint>=70.0\""
+  install-fagus:
+    command: "bash scripts/install-fagus.sh"
     options:
+      cache: false
       runInCI: false
 
   install:

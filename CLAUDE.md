@@ -22,12 +22,12 @@ goweasy (`github.com/kodingadventure/goweasy`) is an embeddable report designer 
 - `fiberadapter/` — Fiber v3 adapter (`fiberadapter.RegisterRoutes`); the only package that imports Fiber.
 - `internal/renderer/` — shared CSS and document-wrapper functions for raw mode. Compiles all page/font/layout CSS (`@page`, base, section, field, table, pagination) and wraps HTML with a complete `<!DOCTYPE html>` document.
 - `internal/handlebars/` — built-in raymond helpers used by computed fields and raw mode.
-- `internal/pdf/` — WeasyPrint generator (runs Python `-m weasyprint` or the `weasyprint` command; Go inlines the URLs the Fetch Policy from ADR 0006 allows as `data:` and WeasyPrint runs with `--allowed-protocols data`; `GOWEASY_PDF_ENGINE` env selects the engine).
+- `internal/pdf/` — Fagus generator (one `fagus worker` process per PDF, ADR 0021; Go inlines the URLs the Fetch Policy from ADR 0006 allows as `data:` and Fagus gets no base directory and cannot ask for resources; `GOWEASY_PDF_ENGINE` env selects the program, default `fagus`).
 - `frontend/` — React 19 + Mantine v9.9.1 + Vite designer UI, built into `frontend/build/widget.js` (committed) and embedded at compile time.
 - `datasource/` — generic `DataSource` adapter (`datasource.New`); `cmd/goweasy-sync/` — CLI that syncs the embed contract into consumer apps.
 - `example/` — separate Go module (`github.com/kodingadventure/goweasy/example`) with the example app: `example/showcase/` (seeded templates and data sources) and `example/frontend/` (React app). `example/e2e/` (moon project `example-e2e`) is the Playwright browser test. `example_test.go` at the root holds the runnable godoc examples.
 - Tool versions (Node, Go, golangci-lint) are pinned in `.moon/toolchains.yml`; do not install them by hand.
-- `tests/` — renderer unit tests + integration tests (PDF tests skip when WeasyPrint is missing).
+- `tests/` — renderer unit tests + integration tests (PDF tests skip when Fagus is missing; `moon run install-fagus` installs it).
 
 ## Template Rendering
 

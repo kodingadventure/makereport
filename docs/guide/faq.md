@@ -2,9 +2,15 @@
 
 This page answers one question: what do you do when something does not work?
 
-## Download PDF fails, or WeasyPrint is not found
+## Download PDF fails, or Fagus is not found
 
-goweasy runs WeasyPrint through a PDF engine: `python3` unless the `GOWEASY_PDF_ENGINE` environment variable or `SetPDFEngine` names another path. The designer shows why the engine cannot run, such as not found, Python or WeasyPrint too old, or WeasyPrint missing. Install Python 3.10 or newer with WeasyPrint 70.0 or newer, or the `weasyprint` command, and point goweasy at it. See [PDF engine setup](./pdf-engine.md) and [Requirements](https://github.com/kodingadventure/goweasy/blob/main/README.md#requirements). The preview does not need WeasyPrint, so it keeps working.
+goweasy makes PDFs with the Fagus program: `fagus` on `PATH` unless the `GOWEASY_PDF_ENGINE` environment variable or `SetPDFEngine` names another. The designer shows why it cannot run: not found, not Fagus, too old, or failed while rendering. Install Fagus 1.5 or newer and point goweasy at it. See [PDF engine setup](./pdf-engine.md) and [Requirements](https://github.com/kodingadventure/goweasy/blob/main/README.md#requirements). The preview does not need Fagus, so it keeps working.
+
+## Content or a table border is cut off at the right edge of the PDF
+
+The PDF cuts off whatever reaches outside the page's printable area. The usual cause is an element with `width: 100%` and a left margin, which is then wider than the page by that margin. Reduce the width by the same amount, for example `margin-left: 12pt; width: calc(100% - 12pt);`.
+
+goweasy also keeps 1px free on the right of `body` in print, so that the right border of a full-width table is not thinned. If your CSS sets `padding` on `body`, it replaces that pixel.
 
 ## My report is gone after a restart
 
@@ -12,7 +18,7 @@ The default storage keeps reports in memory. Give goweasy your own storage with 
 
 ## An image is blocked, or missing from the PDF
 
-A URL on another website is blocked in both the preview and the PDF until you allow its host with `SetAllowedHosts`. The preview lists the blocked URLs. See [Security](./security.md#outside-urls-are-blocked). If an allowed image shows in the preview but not in the PDF, check the notes under [Remote images and fonts](./security.md#remote-images-and-fonts): the PDF does not follow redirects, skips a source over its limits and does not load `srcset`.
+A URL on another website is blocked in both the preview and the PDF until you allow its host with `SetAllowedHosts`. The preview lists the blocked URLs. See [Security](./security.md#outside-urls-are-blocked). If an allowed image shows in the preview but not in the PDF, check the notes under [Remote images and fonts](./security.md#remote-images-and-fonts): the PDF does not follow redirects, skips a source over its limits and uses `src`, not `srcset`.
 
 ## The designer does not load under a path
 

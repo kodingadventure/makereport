@@ -216,13 +216,9 @@ export const goweasyLabelsEn = {
   "error.data-source-fetch-failed-detail": "Fetch failed: {detail}",
   "error.template-error": "{detail}",
   "error.pdf-engine-not-found":
-    "PDF engine not found: install WeasyPrint 70.0 or newer, or set the engine path",
-  "error.pdf-engine-unrecognized": "The PDF engine path is neither Python nor WeasyPrint",
-  "error.pdf-engine-python-too-old":
-    "Python {version} is too old for the PDF engine; {minimum} or newer is required",
-  "error.pdf-engine-weasyprint-missing": "WeasyPrint is not installed for this Python",
-  "error.pdf-engine-weasyprint-too-old":
-    "WeasyPrint {version} is too old; {minimum} or newer is required",
+    "PDF engine not found: install Fagus 1.5 or newer, or set the engine path",
+  "error.pdf-engine-unrecognized": "The PDF engine path is not Fagus",
+  "error.pdf-engine-too-old": "Fagus {version} is too old; {minimum} or newer is required",
   "error.pdf-engine-failed": "The PDF engine failed to render this document",
   "error.asset-id-required": "id is required",
   "error.asset-id-invalid": "id must be lowercase alphanumeric segments separated by hyphens",

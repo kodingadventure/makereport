@@ -1,6 +1,6 @@
 # goweasy
 
-Embeddable Go report designer + rendering library. Templates are Handlebars HTML/CSS ("raw mode") rendered to preview HTML and PDF (via WeasyPrint).
+Embeddable Go report designer + rendering library. Templates are Handlebars HTML/CSS ("raw mode") rendered to preview HTML and PDF (via Fagus).
 
 ## Language
 
@@ -13,7 +13,7 @@ The pluggable interface a host application implements to persist, list, and reso
 _Avoid_: File storage, blob store, asset repository.
 
 **forPDF**:
-The render-time flag distinguishing a WeasyPrint PDF pass (runs as a local subprocess, no HTTP context) from a browser preview pass (rendered in a sandboxed iframe). `AssetStorage` resolution branches on this flag to produce a `file://` path, an HTTP(S) URL, or a `data:` URI.
+The render-time flag distinguishing a PDF pass (Fagus runs as a local subprocess, no HTTP context) from a browser preview pass (rendered in a sandboxed iframe). `AssetStorage` resolution branches on this flag to produce a `file://` path, an HTTP(S) URL, or a `data:` URI.
 
 **Asset Reference**:
 The stable identifier embedded in template content that resolves to an actual `src`/`url()` at render time, instead of a path baked in once. In raw-mode HTML this is a Handlebars helper call, e.g. `{{asset "logo-id"}}`.
@@ -30,12 +30,12 @@ The filesystem path a host app configures (`LocalAssetStorage.SetFontDirectory`)
 _Avoid_: Font upload, font registration endpoint.
 
 **Fetch Policy**:
-The per-render rule set deciding which URLs a render may load: `data:` and the exact URLs goweasy emitted in that render are always allowed, `http`/`https` only to an Allowed Host, everything else blocked. Enforced in the PDF pass by goweasy itself before WeasyPrint runs, and in the preview by a CSP. See [ADR 0006](./docs/adr/0006-url-fetch-policy.md) and [ADR 0018](./docs/adr/0018-fetch-policy-enforced-in-go.md).
+The per-render rule set deciding which URLs a render may load: `data:` and the exact URLs goweasy emitted in that render are always allowed, `http`/`https` only to an Allowed Host, everything else blocked. Enforced in the PDF pass by goweasy itself before Fagus runs, and in the preview by a CSP. See [ADR 0006](./docs/adr/0006-url-fetch-policy.md) and [ADR 0018](./docs/adr/0018-fetch-policy-enforced-in-go.md).
 _Avoid_: URL whitelist, sandbox rules.
 
 **PDF Engine**:
-The program a host points goweasy at to produce PDFs: a Python interpreter with WeasyPrint installed, or the standalone `weasyprint` command. Given as one path; goweasy recognizes which kind it is. See [ADR 0018](./docs/adr/0018-fetch-policy-enforced-in-go.md).
-_Avoid_: PDF renderer, Python path, WeasyPrint path.
+The `fagus` program a host points goweasy at to produce PDFs, given as one command name or path. See [ADR 0021](./docs/adr/0021-fagus-is-the-built-in-pdf-engine.md).
+_Avoid_: PDF renderer, Fagus path.
 
 **Allowed Host**:
 One entry registered with `Goweasy.SetAllowedHosts` — `host`, `host:port`, or `*.domain` (subdomains only, not the apex) — that a template may fetch remote images, stylesheets and fonts from. Matched on the parsed hostname, case-insensitively.

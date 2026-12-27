@@ -62,7 +62,7 @@ func (m *mockBadDataSource) TestConnection(_ context.Context) error {
 	return nil
 }
 
-func weasyPrintAvailable() bool {
+func pdfEngineAvailable() bool {
 	info, err := goweasy.CheckPDFEngine(context.Background(), "")
 	return err == nil && info.Ready()
 }
@@ -347,7 +347,7 @@ func TestAPIValidateExpression(t *testing.T) {
 }
 
 func TestAPIRenderPDF(t *testing.T) {
-	skipWithoutWeasyPrint(t)
+	skipWithoutPDFEngine(t)
 	app, _ := newTestApp(t)
 
 	payload := map[string]interface{}{

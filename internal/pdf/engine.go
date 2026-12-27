@@ -15,14 +15,8 @@ import (
 // EngineKind tells how an engine path is run.
 type EngineKind string
 
-const (
-	// KindPython is a Python interpreter, run as `<path> -m weasyprint ...`.
-	KindPython EngineKind = "python"
-	// KindWeasyPrint is the weasyprint command itself, run as `<path> ...`.
-	KindWeasyPrint EngineKind = "weasyprint"
-	// KindFagus is the fagus program, run as `<path> worker ...`.
-	KindFagus EngineKind = "fagus"
-)
+// KindFagus is the fagus program, run as `<path> worker ...`.
+const KindFagus EngineKind = "fagus"
 
 // EngineCode names why an engine cannot render.
 type EngineCode string
@@ -30,44 +24,32 @@ type EngineCode string
 const (
 	// CodeNotFound means the path cannot be run.
 	CodeNotFound EngineCode = "not-found"
-	// CodeUnrecognized means the path ran but is not Python, WeasyPrint or Fagus.
+	// CodeUnrecognized means the path ran but is not Fagus.
 	CodeUnrecognized EngineCode = "unrecognized"
-	// CodePythonTooOld means the interpreter is older than MinPythonVersion.
-	CodePythonTooOld EngineCode = "python-too-old"
-	// CodeWeasyPrintMissing means the interpreter has no WeasyPrint module.
-	CodeWeasyPrintMissing EngineCode = "weasyprint-missing"
-	// CodeWeasyPrintTooOld means WeasyPrint is older than MinWeasyPrintVersion.
-	CodeWeasyPrintTooOld EngineCode = "weasyprint-too-old"
-	// CodeFagusTooOld means Fagus is older than MinFagusVersion.
-	CodeFagusTooOld EngineCode = "fagus-too-old"
+	// CodeTooOld means the engine is older than MinFagusVersion.
+	CodeTooOld EngineCode = "too-old"
 	// CodeFailed means the engine was ready but failed while rendering.
 	CodeFailed EngineCode = "failed"
 )
 
 const (
-	// MinPythonVersion is the oldest supported Python (major.minor).
-	MinPythonVersion = "3.10"
-	// MinWeasyPrintVersion is the oldest supported WeasyPrint (major.minor).
-	MinWeasyPrintVersion = "70.0"
 	// MinFagusVersion is the oldest supported Fagus (major.minor).
 	MinFagusVersion = "1.5"
 
-	defaultEngine = "python3"
+	defaultEngine = "fagus"
 	probeTimeout  = 10 * time.Second
 )
 
 var (
-	pythonVersionRe     = regexp.MustCompile(`(?m)^Python (\d+\.\d+\S*)`)
-	weasyPrintVersionRe = regexp.MustCompile(`WeasyPrint version (\S+)`)
-	fagusVersionRe      = regexp.MustCompile(`(?m)^fagus (\d+\.\d+\S*)`)
-	majorMinorRe        = regexp.MustCompile(`^(\d+)\.(\d+)`)
+	fagusVersionRe = regexp.MustCompile(`(?m)^fagus (\d+\.\d+\S*)`)
+	majorMinorRe   = regexp.MustCompile(`^(\d+)\.(\d+)`)
 )
 
 // EngineError describes why an engine is not usable or failed to render.
 type EngineError struct {
 	Code    EngineCode
 	Path    string // the path that was run
-	Version string // the version found, when relevant (of the program the code names)
+	Version string // the version found, when relevant
 	Err     error  // the cause: exec error, engine stderr
 }
 
@@ -89,19 +71,17 @@ func (e *EngineError) Unwrap() error { return e.Err }
 
 // EngineInfo is the outcome of probing an engine path.
 type EngineInfo struct {
-	Path              string
-	Kind              EngineKind // "" when not recognized
-	PythonVersion     string
-	WeasyPrintVersion string
-	FagusVersion      string
-	Problem           *EngineError // nil = ready
+	Path    string
+	Kind    EngineKind   // "" when not recognized
+	Version string       // "" when not recognized
+	Problem *EngineError // nil = ready
 }
 
 // Ready reports whether the engine can render.
 func (i EngineInfo) Ready() bool { return i.Problem == nil }
 
 // DefaultEnginePath returns the GOWEASY_PDF_ENGINE environment variable, or
-// "python3" when it is empty. It reads the environment on every call.
+// "fagus" when it is empty. It reads the environment on every call.
 func DefaultEnginePath() string {
 	if p := os.Getenv("GOWEASY_PDF_ENGINE"); p != "" {
 		return p
@@ -126,44 +106,19 @@ func Probe(ctx context.Context, path string) EngineInfo {
 		return info
 	}
 
-	out, err := runVersion(ctx, path, "--version")
+	out, err := runVersion(ctx, path)
 	if err != nil {
 		return fail(CodeNotFound, "", err)
 	}
 
-	if m := fagusVersionRe.FindStringSubmatch(out.text); m != nil {
-		info.Kind = KindFagus
-		info.FagusVersion = m[1]
-		if versionLess(m[1], MinFagusVersion) {
-			return fail(CodeFagusTooOld, m[1], nil)
-		}
-		return info
-	}
-
-	if m := pythonVersionRe.FindStringSubmatch(out.text); m != nil {
-		info.Kind = KindPython
-		info.PythonVersion = m[1]
-		if versionLess(m[1], MinPythonVersion) {
-			return fail(CodePythonTooOld, m[1], nil)
-		}
-		wp, err := runVersion(ctx, path, "-m", "weasyprint", "--version")
-		if err != nil {
-			return fail(CodeNotFound, "", err)
-		}
-		wm := weasyPrintVersionRe.FindStringSubmatch(wp.text)
-		if wp.exitErr != nil || wm == nil {
-			return fail(CodeWeasyPrintMissing, "", describeOutput(wp))
-		}
-		info.WeasyPrintVersion = wm[1]
-	} else if m := weasyPrintVersionRe.FindStringSubmatch(out.text); m != nil {
-		info.Kind = KindWeasyPrint
-		info.WeasyPrintVersion = m[1]
-	} else {
+	m := fagusVersionRe.FindStringSubmatch(out.text)
+	if m == nil {
 		return fail(CodeUnrecognized, "", describeOutput(out))
 	}
-
-	if versionLess(info.WeasyPrintVersion, MinWeasyPrintVersion) {
-		return fail(CodeWeasyPrintTooOld, info.WeasyPrintVersion, nil)
+	info.Kind = KindFagus
+	info.Version = m[1]
+	if versionLess(m[1], MinFagusVersion) {
+		return fail(CodeTooOld, m[1], nil)
 	}
 	return info
 }
@@ -173,11 +128,11 @@ type versionOutput struct {
 	exitErr error // non-nil when the process exited non-zero
 }
 
-// runVersion runs path with args and merges stdout and stderr (Python 2 prints
-// its version to stderr). It returns an error only when the process could not
-// be run at all or ctx ended; a non-zero exit is reported in the output.
-func runVersion(ctx context.Context, path string, args ...string) (versionOutput, error) {
-	out, err := exec.CommandContext(ctx, path, args...).CombinedOutput()
+// runVersion runs path with --version and merges stdout and stderr. It returns
+// an error only when the process could not be run at all or ctx ended; a
+// non-zero exit is reported in the output.
+func runVersion(ctx context.Context, path string) (versionOutput, error) {
+	out, err := exec.CommandContext(ctx, path, "--version").CombinedOutput()
 	res := versionOutput{text: strings.TrimSpace(string(out))}
 	if err == nil {
 		return res, nil

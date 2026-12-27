@@ -391,8 +391,8 @@ func (s *LocalAssetStorage) ReadContent(_ context.Context, id string) (io.ReadCl
 }
 
 // ResolveURL implements the three branches from ADR 0001 / business rule 2:
-// forPDF=true returns a file:// path the local WeasyPrint subprocess can read
-// directly; forPDF=false returns an HTTP reference when PublicBaseURL is set,
+// forPDF=true returns a file:// path the built-in PDF generator reads and
+// inlines; forPDF=false returns an HTTP reference when PublicBaseURL is set,
 // else a base64 data: URI built from the stored bytes.
 //
 // When asset.Path is set (filesystem-discovered assets like fonts), the
@@ -415,8 +415,9 @@ func (s *LocalAssetStorage) ResolveURL(_ context.Context, id string, forPDF bool
 	}
 
 	if forPDF {
-		// WeasyPrint needs an absolute, valid file URL; a relative baseDir or
-		// a path with spaces would otherwise produce a broken reference.
+		// The PDF generator needs an absolute, valid file URL; a relative
+		// baseDir or a path with spaces would otherwise produce a broken
+		// reference.
 		abs, err := filepath.Abs(filePath)
 		if err != nil {
 			return "", fmt.Errorf("goweasy: resolve asset path: %w", err)

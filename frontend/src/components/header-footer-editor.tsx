@@ -51,7 +51,7 @@ interface MarginOverrideProps {
 }
 
 // Header/footer content already aligns with the page's left/right content
-// edge by default — the page margin box WeasyPrint renders it in is itself
+// edge by default — the page margin box Fagus renders it in is itself
 // inset by the page margin, so no extra CSS is applied (see headerMarginCSS
 // in internal/renderer/css.go). In a custom margin, left and right are
 // distances from the physical page edge, so the page margin's own values line

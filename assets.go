@@ -33,7 +33,7 @@ type Font struct {
 	// RegularWeightRange is a CSS font-weight range ("100 900") emitted
 	// instead of the literal "normal" when Regular is a variable font, so
 	// e.g. font-weight:600 resolves to that font's own interpolated weight
-	// instead of the browser/WeasyPrint synthesizing a faux bold. Nil for a
+	// instead of the browser or PDF engine synthesizing a faux bold. Nil for a
 	// static file. Set by LocalAssetStorage.RescanFonts (ADR 0003).
 	RegularWeightRange *string `json:"regularWeightRange,omitempty"`
 	Bold               *string `json:"bold,omitempty"`

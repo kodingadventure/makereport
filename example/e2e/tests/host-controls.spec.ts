@@ -1,5 +1,5 @@
 import { expect, test } from "../support/fixtures";
-import { weasyprintAvailable } from "../support/pdf";
+import { pdfEngineAvailable } from "../support/pdf";
 
 const TEMPLATE = "Conditional CSS Formatting";
 
@@ -48,7 +48,7 @@ test("host controls: onClose navigates the host, download-pdf event is handed to
     await page.getByRole("button", { name: "Back" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Discard Changes" }).click();
     await expect(page).toHaveURL(/\/templates$/);
-    expect((await dirtyLog()).at(-1)).toBe(false);
+    await expect.poll(async () => (await dirtyLog()).at(-1)).toBe(false);
   });
 
   await test.step("delete asks in a modal", async () => {
@@ -173,9 +173,9 @@ test("host controls: onClose navigates the host, download-pdf event is handed to
   });
 
   await test.step("Download PDF is handed to the host when the event is cancelled", async () => {
-    if (!weasyprintAvailable()) {
-      expect(process.env.GOWEASY_REQUIRE_WEASYPRINT, "WeasyPrint is required but missing").not.toBe("1");
-      test.info().annotations.push({ type: "skip-step", description: "WeasyPrint not available; PDF step skipped" });
+    if (!pdfEngineAvailable()) {
+      expect(process.env.GOWEASY_REQUIRE_PDF_ENGINE, "PDF engine is required but missing").not.toBe("1");
+      test.info().annotations.push({ type: "skip-step", description: "PDF engine not available; PDF step skipped" });
       return;
     }
     await openEditor();

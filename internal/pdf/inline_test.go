@@ -131,8 +131,9 @@ func TestInlineLeavesOtherHostsAndNonFetchable(t *testing.T) {
 	other := newFakeServer(t, map[string]reply{"/x.png": {ctype: "image/png", body: "X"}})
 	doc := `<img src="` + other.URL + `/x.png"><img src="data:image/png;base64,AAA"><img src="rel/a.png">` +
 		`<img srcset="` + allowed.URL + `/s1.png 1x, ` + allowed.URL + `/s2.png 2x">`
-	if got := inline(t, doc, allowed.policy(), FetchLimits{}); got != doc {
-		t.Errorf("document changed:\n%s", got)
+	want := strings.Replace(doc, " srcset=", " data-srcset=", 1)
+	if got := inline(t, doc, allowed.policy(), FetchLimits{}); got != want {
+		t.Errorf("an address changed:\n%s", got)
 	}
 	if n := other.hitCount("/x.png"); n != 0 {
 		t.Errorf("other host called %d times", n)
@@ -391,5 +392,41 @@ func TestInlineFontFaceFamilyDoesNotCountAsUse(t *testing.T) {
 	doc := fontDoc(srv, "")
 	if got := inline(t, doc, srv.policy(), FetchLimits{}); got != doc {
 		t.Errorf("no font is used, document must not change: %s", got)
+	}
+}
+
+func TestInlineRenamesSrcset(t *testing.T) {
+	cases := map[string]struct{ doc, want string }{
+		"img with src": {
+			`<img src="a.png" srcset="b.png 1x, c.png 2x">`,
+			`<img src="a.png" data-srcset="b.png 1x, c.png 2x">`,
+		},
+		"picture": {
+			`<picture><source srcset='b.png' media="print"><img src="a.png"></picture>`,
+			`<picture><source data-srcset='b.png' media="print"><img src="a.png"></picture>`,
+		},
+		"unquoted, upper case": {
+			`<IMG SRC=a.png SRCSET = b.png>`,
+			`<IMG SRC=a.png data-SRCSET = b.png>`,
+		},
+		"after values holding > and quotes": {
+			`<img alt="a > b" title=it's srcset=b.png>`,
+			`<img alt="a > b" title=it's data-srcset=b.png>`,
+		},
+		"other attributes and values": {
+			`<img alt="set srcset=x" data-srcset="y">`,
+			`<img alt="set srcset=x" data-srcset="y">`,
+		},
+		"CSS and text": {
+			`<style>img[srcset="x"] { width: 1px }</style><p>srcset="x"</p>`,
+			`<style>img[srcset="x"] { width: 1px }</style><p>srcset="x"</p>`,
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			if got := inline(t, tc.doc, FetchPolicy{}, FetchLimits{}); got != tc.want {
+				t.Errorf("got  %s\nwant %s", got, tc.want)
+			}
+		})
 	}
 }

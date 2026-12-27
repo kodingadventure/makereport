@@ -2,69 +2,97 @@
 
 This page answers one question: how do you install what goweasy needs to make a PDF, and how do you tell goweasy where it is?
 
-goweasy does not draw PDFs itself. It hands the finished HTML to WeasyPrint. The program it runs is called the PDF engine, and it is one of two things:
-
-- a Python interpreter that has WeasyPrint installed (goweasy runs `<path> -m weasyprint`), or
-- the `weasyprint` command itself.
-
-Either way you need WeasyPrint 70.0 or newer. With Python, you also need Python 3.10 or newer. The preview does not need any of this.
+goweasy does not draw PDFs itself. It hands the finished HTML to [Fagus](https://github.com/nforst/fagus), a single program that turns HTML and CSS into PDF. That program is called the PDF engine. goweasy needs Fagus 1.5 or newer, and you install it yourself. The preview does not need it.
 
 ## Install
 
+Download the program for your system from the [Fagus releases page](https://github.com/nforst/fagus/releases), compare its SHA-256 with the `SHA256SUMS` file of the same release, rename it to `fagus` (`fagus.exe` on Windows) and put it in a folder on `PATH`. The commands below use version 1.5.1.
+
+| System                      | File                                |
+| --------------------------- | ----------------------------------- |
+| macOS, Apple silicon        | `fagus-aarch64-apple-darwin`        |
+| macOS, Intel                | `fagus-x86_64-apple-darwin`         |
+| Linux x86_64, glibc         | `fagus-x86_64-unknown-linux-gnu`    |
+| Linux arm64, glibc          | `fagus-aarch64-unknown-linux-gnu`   |
+| Linux x86_64, musl (Alpine) | `fagus-x86_64-unknown-linux-musl`   |
+| Linux arm64, musl (Alpine)  | `fagus-aarch64-unknown-linux-musl`  |
+| Windows x64                 | `fagus-x86_64-pc-windows-msvc.exe`  |
+
+goweasy's own tests do not cover Windows or musl. If Fagus fails for you there, check it from the command line first with `fagus --version`.
+
 ### macOS
 
-With Homebrew:
+Set `asset` to the file for your Mac:
 
 ```sh
-brew install weasyprint
+asset=fagus-aarch64-apple-darwin
+base=https://github.com/nforst/fagus/releases/download/v1.5.1
+curl -fLO "$base/$asset"
+curl -fLO "$base/SHA256SUMS"
+grep " $asset\$" SHA256SUMS | shasum -a 256 -c -
+sudo mkdir -p /usr/local/bin
+sudo install -m 755 "$asset" /usr/local/bin/fagus
 ```
 
-Or with Python 3.10 or newer:
-
-```sh
-python3 -m pip install "weasyprint>=70.0"
-```
+Go on only if the check prints `OK`.
 
 ### Linux
 
-Install the Pango libraries WeasyPrint needs, then WeasyPrint. On Debian or Ubuntu:
+Set `asset` to the file for your system. On Alpine and other musl systems, pick a `musl` file.
 
 ```sh
-sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
-python3 -m pip install "weasyprint>=70.0"
+asset=fagus-x86_64-unknown-linux-gnu
+base=https://github.com/nforst/fagus/releases/download/v1.5.1
+curl -fLO "$base/$asset"
+curl -fLO "$base/SHA256SUMS"
+grep " $asset\$" SHA256SUMS | sha256sum -c -
+sudo install -m 755 "$asset" /usr/local/bin/fagus
 ```
 
-Other distributions name these packages differently; see the [WeasyPrint installation guide](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html).
+Go on only if the check prints `OK`. As `root`, leave out `sudo`.
 
 ### Windows
 
-Either install Python 3.10 or newer and run `python -m pip install "weasyprint>=70.0"`, or download the WeasyPrint executable from the [official WeasyPrint releases](https://github.com/Kozea/WeasyPrint/releases). The executable comes as a zip: unzip it and point goweasy at the unzipped `weasyprint.exe` (see below).
+In PowerShell:
 
-The Python installer for Windows usually gives you `python`, not `python3`. With a Python install, set `GOWEASY_PDF_ENGINE=python`.
+```powershell
+$asset = "fagus-x86_64-pc-windows-msvc.exe"
+$base = "https://github.com/nforst/fagus/releases/download/v1.5.1"
+Invoke-WebRequest "$base/$asset" -OutFile fagus.exe
+Invoke-WebRequest "$base/SHA256SUMS" -OutFile SHA256SUMS
+(Get-FileHash fagus.exe -Algorithm SHA256).Hash
+Select-String $asset SHA256SUMS
+```
 
-goweasy's own tests do not cover the Windows executable. If it fails for you, check it from the command line first with `weasyprint --version`.
+The two hashes must match; upper and lower case do not matter. Then move `fagus.exe` to a folder on `PATH`.
+
+### Shipping Fagus with your application
+
+Fagus is under the MIT license or the Apache License 2.0. An application that carries the program must include [`LICENSE-MIT`](https://github.com/nforst/fagus/blob/v1.5.1/LICENSE-MIT), [`LICENSE-APACHE`](https://github.com/nforst/fagus/blob/v1.5.1/LICENSE-APACHE) and the `THIRD-PARTY-NOTICES` file of the release.
 
 ## Tell goweasy where it is
 
-By default goweasy runs `python3`. To use another path, set the `GOWEASY_PDF_ENGINE` environment variable, or call `SetPDFEngine` (safe at any time, also while renders run):
+By default goweasy runs `fagus` from `PATH`. To use another path, set the `GOWEASY_PDF_ENGINE` environment variable, or call `SetPDFEngine` (safe at any time, also while renders run):
 
 ```go
 gw := goweasy.New()
-gw.SetPDFEngine(`C:\tools\weasyprint\weasyprint.exe`)
+gw.SetPDFEngine("/opt/fagus/fagus")
 ```
+
+Fagus also uses the fonts installed on the machine, so text in a font you did not register with goweasy can look different from one server to another. See [Fonts & images](./fonts-and-images.md) to register your own.
 
 ## Check it
 
 `CheckPDFEngine` runs the path and says what it found. An empty path checks the default.
 
 ```go
-info, err := goweasy.CheckPDFEngine(ctx, `C:\tools\weasyprint\weasyprint.exe`)
+info, err := goweasy.CheckPDFEngine(ctx, "/opt/fagus/fagus")
 if err != nil {
 	log.Fatal(err) // a *goweasy.PDFEngineError; its Code says why
 }
-log.Printf("%s, WeasyPrint %s", info.Kind, info.WeasyPrintVersion)
+log.Printf("%s %s", info.Kind, info.Version)
 ```
 
-`FindPDFEngines` looks on `PATH` and in common install locations and lists every engine it finds, ready ones first. It finds a Windows `weasyprint.exe` only when it is on `PATH`, because the executable has no fixed install location: elsewhere, give `SetPDFEngine` the path yourself.
+`FindPDFEngines` looks on `PATH` and in common install locations and lists every engine it finds, ready ones first. On Windows it looks on `PATH` only: elsewhere, give `SetPDFEngine` the path yourself.
 
-If a render fails because of the engine, the API answers `503` with a code such as `pdf-engine-not-found`, and the designer shows a message for it. See [Errors](./rest-api.md#errors) for the codes, [PDF engine](./go-api.md#pdf-engine) for the Go API and [FAQ](./faq.md#download-pdf-fails-or-weasyprint-is-not-found).
+If a render fails because of the engine, the API answers `503` with a code such as `pdf-engine-not-found`, and the designer shows a message for it. See [Errors](./rest-api.md#errors) for the codes, [PDF engine](./go-api.md#pdf-engine) for the Go API and [FAQ](./faq.md#download-pdf-fails-or-fagus-is-not-found).

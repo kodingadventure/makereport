@@ -1,5 +1,5 @@
 import { expect, test } from "../support/fixtures";
-import { expectPdfDownload, weasyprintAvailable } from "../support/pdf";
+import { expectPdfDownload, pdfEngineAvailable } from "../support/pdf";
 
 const TEMPLATE = "Conditional CSS Formatting";
 const BLOCKED_URL = "https://blocked.example.invalid/logo.png";
@@ -46,9 +46,9 @@ test("designer: edit, preview, blocked URL warning, PDF", async ({ page }) => {
   });
 
   await test.step("download a real PDF despite the blocked URL", async () => {
-    if (!weasyprintAvailable()) {
-      expect(process.env.GOWEASY_REQUIRE_WEASYPRINT, "WeasyPrint is required but missing").not.toBe("1");
-      test.info().annotations.push({ type: "skip-step", description: "WeasyPrint not available; PDF step skipped" });
+    if (!pdfEngineAvailable()) {
+      expect(process.env.GOWEASY_REQUIRE_PDF_ENGINE, "PDF engine is required but missing").not.toBe("1");
+      test.info().annotations.push({ type: "skip-step", description: "PDF engine not available; PDF step skipped" });
       return;
     }
     const [download] = await Promise.all([

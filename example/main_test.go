@@ -20,7 +20,7 @@ import (
 	"github.com/kodingadventure/goweasy/example/seeds"
 )
 
-func weasyPrintAvailable() bool {
+func pdfEngineAvailable() bool {
 	info, err := goweasy.CheckPDFEngine(context.Background(), "")
 	return err == nil && info.Ready()
 }
@@ -121,8 +121,8 @@ func TestPrintFlow_CreateInvoicePreviewAndDownloadPDF(t *testing.T) {
 		t.Error("preview HTML missing company name — nested company data not resolved")
 	}
 
-	if !weasyPrintAvailable() {
-		t.Skip("weasyprint not available")
+	if !pdfEngineAvailable() {
+		t.Skip("no PDF engine available")
 	}
 
 	req = httptest.NewRequest("POST", "/designer/api/render/pdf", bytes.NewReader(renderBody))

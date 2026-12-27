@@ -3,7 +3,7 @@
 
 This page answers one question: how do you turn the rows of a data source into a report page?
 
-A template is HTML with [Handlebars](https://handlebarsjs.com/) tags in it. goweasy runs it against the data your data source returns and gets back an HTML page, which it shows in the preview or hands to WeasyPrint for a PDF.
+A template is HTML with [Handlebars](https://handlebarsjs.com/) tags in it. goweasy runs it against the data your data source returns and gets back an HTML page, which it shows in the preview or hands to Fagus for a PDF.
 
 ## What the template sees
 

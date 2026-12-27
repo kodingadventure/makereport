@@ -1,5 +1,5 @@
 import { expect, test } from "../support/fixtures";
-import { expectPdfDownload, weasyprintAvailable } from "../support/pdf";
+import { expectPdfDownload, pdfEngineAvailable } from "../support/pdf";
 
 const INVOICE = "INV-2025-001";
 
@@ -15,9 +15,9 @@ test("invoice: print dialog previews and downloads PDF", async ({ page }) => {
   await expect(page.frameLocator('iframe[title="Invoice preview"]').getByText(INVOICE).first()).toBeVisible();
   await expect(page.getByText("Failed to render preview")).toHaveCount(0);
 
-  if (!weasyprintAvailable()) {
-    expect(process.env.GOWEASY_REQUIRE_WEASYPRINT, "WeasyPrint is required but missing").not.toBe("1");
-    test.info().annotations.push({ type: "skip-step", description: "WeasyPrint not available; PDF step skipped" });
+  if (!pdfEngineAvailable()) {
+    expect(process.env.GOWEASY_REQUIRE_PDF_ENGINE, "PDF engine is required but missing").not.toBe("1");
+    test.info().annotations.push({ type: "skip-step", description: "PDF engine not available; PDF step skipped" });
     return;
   }
   const [download] = await Promise.all([
