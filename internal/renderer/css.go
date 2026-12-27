@@ -90,17 +90,10 @@ func splitMarginShorthand(value string) (top, right, bottom, left string) {
 // fixed to the page margin, too narrow to hold header/footer content plus
 // a continuation notice without silently overflowing. Edge boxes claim the
 // full row since no top-center/top-right (etc.) box is ever defined here.
-// The continuation-notice running elements (page-header-notice/
-// page-footer-notice, populated by raw mode's {{#continuationNotice}}
-// helper — see headerFooterCSS below) are a second, independent element()
-// reference appended alongside page-header/page-footer; @page :first
-// (the only page-position selector WeasyPrint honors — ":last" is silently
-// dropped) omits them, which is what actually makes the notice appear
-// from page 2 onward. Giving the notice content its own running-element
-// name, rather than ordering multiple same-named running elements, is
-// required: WeasyPrint resolves same-named running elements by page
-// position, not by source order, so that approach cannot reliably hide
-// content specifically on page 1 (verified empirically).
+// Each box refers to exactly one running element: Fagus rejects two element()
+// values in one content property. A continuation notice therefore gets a
+// running element of its own that holds header and notice together — see
+// ContinuationCSS.
 //
 // @top-left/@bottom-left get an explicit vertical-align: the margin box's
 // height is always exactly the page's margin-top/margin-bottom — there's no
@@ -153,27 +146,22 @@ func pageCSS(layout LayoutConfig) string {
   /* Header and footer positioning — see the pageCSS doc comment. */
   @top-left {
     vertical-align: top;
-    content: element(page-header, last) element(page-header-notice, last);
+    content: element(page-header);
   }
   @bottom-left {
     vertical-align: bottom;
-    content: element(page-footer, last) element(page-footer-notice, last);
-  }
-}
-
-@page :first {
-  @top-left {
-    vertical-align: top;
-    content: element(page-header, last);
-  }
-  @bottom-left {
-    vertical-align: bottom;
-    content: element(page-footer, last);
+    content: element(page-footer);
   }
 }
 `, pageWidth, pageHeight, marginTop, marginRight, marginBottom, marginLeft, pageMargin)
 }
 
+// baseCSS returns the document reset.
+//
+// In print, body keeps 1px free on the right. The content area is rarely a
+// whole number of pixels wide (A4 with 15mm margins: 680.3px). Fagus, like
+// Chrome, snaps the right border of a full-width table to the next whole pixel
+// and clips it at the content edge, which leaves a hairline.
 func baseCSS() string {
 	return `
 /* Base document styles */
@@ -184,6 +172,12 @@ func baseCSS() string {
 body {
   margin: 0;
   padding: 0;
+}
+
+@media print {
+  body {
+    padding-right: 1px;
+  }
 }
 
 /* Report container */
@@ -225,10 +219,7 @@ func headerMarginCSS(override string) string {
 		fmt.Sprintf("margin-right: calc(%s - var(--page-margin-right));", right)
 }
 
-// headerFooterCSS positions .header/.footer as running elements, plus
-// .continuation-notice-header/-footer — raw mode's {{#continuationNotice}}
-// helper's own, independent running element (see the pageCSS doc comment
-// for why it needs a name of its own rather than reusing .header/.footer's).
+// headerFooterCSS positions .header/.footer as running elements.
 func headerFooterCSS(layout LayoutConfig) string {
 	return fmt.Sprintf(`
 /* Header and footer positioning */
@@ -241,15 +232,42 @@ func headerFooterCSS(layout LayoutConfig) string {
   position: running(page-footer);
   %s
 }
-
-.continuation-notice-header {
-  position: running(page-header-notice);
-}
-
-.continuation-notice-footer {
-  position: running(page-footer-notice);
-}
 `, headerMarginCSS(layout.HeaderMargin), headerMarginCSS(layout.FooterMargin))
+}
+
+// ContinuationClass is the class of the div that repeats side ("header" or
+// "footer") together with its continuation notice, from page 2 onward.
+func ContinuationClass(side string) string { return "page-" + side + "-next" }
+
+// ContinuationCSS makes every page but the first show the running element of
+// ContinuationClass(side) instead of the plain header or footer. It follows
+// BuildFullCSS, and only when that div exists: a box that refers to a missing
+// running element stays empty.
+//
+// The notice needs a second running element name. Naming both variants alike
+// does not hide the notice on page 1: same-named running elements resolve by
+// page position, not by source order. The div also carries the side's own
+// class, so template CSS for it applies; the two-class selector outranks the
+// position that class sets.
+func ContinuationCSS(side string) string {
+	box := "@top-left"
+	if side == "footer" {
+		box = "@bottom-left"
+	}
+	next := ContinuationClass(side)
+	return fmt.Sprintf(`
+@page {
+  %[1]s { content: element(%[3]s); }
+}
+
+@page :first {
+  %[1]s { content: element(page-%[2]s); }
+}
+
+.%[2]s.%[3]s {
+  position: running(%[3]s);
+}
+`, box, side, next)
 }
 
 func sectionCSS() string {

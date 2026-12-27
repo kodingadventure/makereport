@@ -31,11 +31,12 @@ type LayoutConfig struct {
 	Page *PageSettings `json:"page,omitempty"`
 	// Font is the document-wide body font. Nil means no body font rules.
 	Font *DocumentFontSettings `json:"font,omitempty"`
-	// HeaderMargin is an optional CSS margin-shorthand string (e.g. "0 0")
-	// that sets the header's margin as an absolute distance from the physical
-	// page edge: "0" is flush against the page edge with no margin at all, and
-	// a value equal to the page margin reproduces the default. Empty means
-	// inherit the page margin.
+	// HeaderMargin is an optional CSS margin-shorthand string (e.g. "0 15mm")
+	// for the header. Left and right are distances from the physical page
+	// edge, so the page margin's own values line up with the body. Top and
+	// bottom are padding inside the page margin strip, whose height is fixed:
+	// "0" is flush against the page edge. Empty means the default position,
+	// which "0 <right> 0 <left>" of the page margin reproduces.
 	HeaderMargin string `json:"headerMargin,omitempty"`
 	// FooterMargin is the same as HeaderMargin, for the footer.
 	FooterMargin string `json:"footerMargin,omitempty"`
@@ -45,8 +46,8 @@ type LayoutConfig struct {
 	// .column (with their align, justify and gap modifiers), table, th and td
 	// styles, and the misc rules (hr, p, span, .empty-state).
 	// These stay: the @page rules, base and document font CSS, registered
-	// font faces, the .header, .footer and .continuation-notice-* running
-	// elements, the .page-number element, and the .page-break,
+	// font faces, the .header and .footer running elements (with the
+	// continuation notice), the .page-number element, and the .page-break,
 	// .page-break-before and .avoid-break helpers.
 	DisableBuiltInStyles bool `json:"disableBuiltInStyles,omitempty"`
 }

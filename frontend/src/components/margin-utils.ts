@@ -100,6 +100,12 @@ export function isUniform(sides: MarginSides): boolean {
   return sides.top === sides.right && sides.right === sides.bottom && sides.bottom === sides.left;
 }
 
+// Header/footer override that puts the content where it sits without one:
+// the page margin's left and right, and no top or bottom padding.
+export function defaultHeaderFooterMargin(pageMargin: string): string {
+  return serializeMargin({ ...parseMarginShorthand(pageMargin), top: 0, bottom: 0 });
+}
+
 // Share of the page's top/bottom margin strip that header/footer vertical
 // padding may consume before we warn. The strip's height is fixed (it cannot
 // grow to fit content), so padding that eats most of it leaves little room.

@@ -62,6 +62,17 @@ func TestBuildFullCSS_DisableBuiltInStyles(t *testing.T) {
 	}
 }
 
+// Without the free pixel, Fagus clips the right border of full-width tables.
+func TestBuildFullCSS_KeepsRightBorderInsidePrintArea(t *testing.T) {
+	for _, disabled := range []bool{false, true} {
+		css := BuildFullCSS(LayoutConfig{DisableBuiltInStyles: disabled}, nil)
+		want := "@media print {\n  body {\n    padding-right: 1px;"
+		if !strings.Contains(css, want) {
+			t.Errorf("BuildFullCSS (DisableBuiltInStyles=%v) should contain %q", disabled, want)
+		}
+	}
+}
+
 func TestBuildFullCSS_RespectsFontSettings(t *testing.T) {
 	css := BuildFullCSS(LayoutConfig{
 		Font: &DocumentFontSettings{
@@ -271,5 +282,32 @@ func TestBuildFullCSS_EmitsFontFaceForEveryFace(t *testing.T) {
 
 	if strings.Count(css, "@font-face") != 3 {
 		t.Errorf("BuildFullCSS should emit one @font-face per rule, got %d", strings.Count(css, "@font-face"))
+	}
+}
+
+// TestBuildFullCSS_OneRunningElementPerBox guards the form every PDF engine
+// accepts: Fagus rejects two element() values in one content property.
+func TestBuildFullCSS_OneRunningElementPerBox(t *testing.T) {
+	css := BuildFullCSS(LayoutConfig{}, nil) + ContinuationCSS("header") + ContinuationCSS("footer")
+
+	for _, line := range strings.Split(css, "\n") {
+		if strings.Count(line, "element(") > 1 {
+			t.Errorf("more than one running element in a margin box: %q", line)
+		}
+	}
+}
+
+func TestContinuationCSS(t *testing.T) {
+	for side, box := range map[string]string{"header": "@top-left", "footer": "@bottom-left"} {
+		css := ContinuationCSS(side)
+		for _, want := range []string{
+			box + " { content: element(page-" + side + "-next); }",
+			box + " { content: element(page-" + side + "); }",
+			"." + side + "." + ContinuationClass(side) + " {",
+		} {
+			if !strings.Contains(css, want) {
+				t.Errorf("ContinuationCSS(%q) should contain %q, got:\n%s", side, want, css)
+			}
+		}
 	}
 }

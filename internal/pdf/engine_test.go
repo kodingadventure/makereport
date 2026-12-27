@@ -39,6 +39,7 @@ type probeCase struct {
 	found       string
 	pythonVer   string
 	weasyPrint  string
+	fagus       string
 	errContains string
 }
 
@@ -109,6 +110,20 @@ func otherProbeCases() []probeCase {
 			weasyPrint: "69.0",
 		},
 		{
+			name:   "fagus",
+			script: `echo "fagus 1.5.1"`,
+			kind:   KindFagus,
+			fagus:  "1.5.1",
+		},
+		{
+			name:   "fagus too old",
+			script: `echo "fagus 1.4.1"`,
+			kind:   KindFagus,
+			code:   CodeFagusTooOld,
+			found:  "1.4.1",
+			fagus:  "1.4.1",
+		},
+		{
 			name:        "unrecognized output",
 			script:      `echo "something else entirely"`,
 			code:        CodeUnrecognized,
@@ -132,6 +147,7 @@ func TestProbe(t *testing.T) {
 			assert.Equal(t, tc.kind, info.Kind)
 			assert.Equal(t, tc.pythonVer, info.PythonVersion)
 			assert.Equal(t, tc.weasyPrint, info.WeasyPrintVersion)
+			assert.Equal(t, tc.fagus, info.FagusVersion)
 			if tc.code == "" {
 				assert.True(t, info.Ready())
 				assert.Nil(t, info.Problem)

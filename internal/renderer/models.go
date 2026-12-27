@@ -8,10 +8,12 @@ type LayoutConfig struct {
 	Page *PageSettings         `json:"page,omitempty"`
 	Font *DocumentFontSettings `json:"font,omitempty"`
 	// HeaderMargin/FooterMargin are optional CSS margin-shorthand strings
-	// (e.g. "0 0") that set the header/footer's margin as an absolute
-	// distance from the physical page edge — "0" is flush against the page
-	// edge with no margin at all, a value equal to the page margin
-	// reproduces the default. Empty means inherit the page margin.
+	// (e.g. "0 15mm") for the header/footer. Left and right are distances
+	// from the physical page edge, so the page margin's own values line up
+	// with the body. Top and bottom are padding inside the page margin strip,
+	// whose height is fixed: "0" is flush against the page edge. Empty means
+	// the default position, which "0 <right> 0 <left>" of the page margin
+	// reproduces.
 	HeaderMargin string `json:"headerMargin,omitempty"`
 	FooterMargin string `json:"footerMargin,omitempty"`
 	// DisableBuiltInStyles drops the section, field, row/column, table and

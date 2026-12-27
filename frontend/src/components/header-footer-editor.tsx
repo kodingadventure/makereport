@@ -4,6 +4,7 @@ import type { SchemaNode } from "../types";
 import HandlebarsHtmlEditor from "./handlebars-html-editor";
 import MarginInput from "./margin-input";
 import {
+  defaultHeaderFooterMargin,
   expressMarginInUnitOf,
   parseMarginShorthand,
   serializeMargin,
@@ -45,20 +46,19 @@ interface MarginOverrideProps {
   onChange: (_value: string) => void;
   // Normalized (unit/shorthand-consistent) current page margin — always a
   // concrete value, never empty, so it can double as both the reference
-  // caption and the toggle's seed value.
+  // caption and the source of the toggle's seed value.
   pageMargin: string;
 }
 
 // Header/footer content already aligns with the page's left/right content
 // edge by default — the page margin box WeasyPrint renders it in is itself
 // inset by the page margin, so no extra CSS is applied (see headerMarginCSS
-// in internal/renderer/css.go). A custom left/right/top/bottom margin is an
-// absolute distance from the physical page edge, not extra spacing on top of
-// that default alignment — "0" means flush against the page edge with no
-// margin at all, a value equal to the page margin reproduces the default,
-// and values above the page margin push further in than the default. This
-// only makes sense with the current page margin visible alongside it, so
-// MarginOverride is always given one via the pageMargin prop.
+// in internal/renderer/css.go). In a custom margin, left and right are
+// distances from the physical page edge, so the page margin's own values line
+// up with the body. Top and bottom are padding inside the page margin strip,
+// whose height is fixed: 0 is flush against the page edge. This only makes
+// sense with the current page margin visible alongside it, so MarginOverride
+// is always given one via the pageMargin prop.
 function MarginOverride({ kind, edge, margin, onChange, pageMargin }: MarginOverrideProps) {
   const { t } = useLabels();
   const custom = !!margin;
@@ -71,11 +71,12 @@ function MarginOverride({ kind, edge, margin, onChange, pageMargin }: MarginOver
       <Switch
         label={t(kind === "header" ? "editor.headerMarginSwitch" : "editor.footerMarginSwitch")}
         checked={custom}
-        // Seeding with the current page margin (not e.g. "0 0") means
-        // turning this on doesn't change anything visually — the override
-        // starts out reproducing the default, and the user adjusts from
-        // there instead of the header/footer jumping to the page edge.
-        onChange={(e) => onChange(e.currentTarget.checked ? pageMargin : "")}
+        // Turning this on doesn't change anything visually: the override
+        // starts out reproducing the default. The page margin itself would
+        // not, as its top and bottom would push the content into the body.
+        onChange={(e) =>
+          onChange(e.currentTarget.checked ? defaultHeaderFooterMargin(pageMargin) : "")
+        }
       />
       <Text size="xs" c="dimmed">
         {t("editor.marginHint", { pageMargin: shownPageMargin })}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   convertMarginUnit,
+  defaultHeaderFooterMargin,
   expressMarginInUnitOf,
   isUniform,
   parseMarginShorthand,
@@ -157,6 +158,24 @@ describe("isUniform", () => {
 
   it("returns false when any side differs", () => {
     expect(isUniform({ top: 5, right: 5, bottom: 5, left: 4, unit: "mm" })).toBe(false);
+  });
+});
+
+describe("defaultHeaderFooterMargin", () => {
+  it("drops the vertical sides of a uniform margin", () => {
+    expect(defaultHeaderFooterMargin("20mm")).toBe("0mm 20mm");
+  });
+
+  it("keeps left and right of a four-value margin", () => {
+    expect(defaultHeaderFooterMargin("10mm 15mm 20mm 25mm")).toBe("0mm 15mm 0mm 25mm");
+  });
+
+  it("does not trigger the vertical overflow warning", () => {
+    for (const pageMargin of ["20mm 15mm", "10mm 15mm 20mm 25mm"]) {
+      const margin = defaultHeaderFooterMargin(pageMargin);
+      expect(shouldWarnAboutVerticalOverflow(margin, pageMargin, "top")).toBe(false);
+      expect(shouldWarnAboutVerticalOverflow(margin, pageMargin, "bottom")).toBe(false);
+    }
   });
 });
 

@@ -28,7 +28,9 @@ func extractPDFPageTexts(t *testing.T, pdfBytes []byte) []string {
 	for i := 1; i <= r.NumPage(); i++ {
 		text, err := r.Page(i).GetPlainText(nil)
 		require.NoError(t, err)
-		pages[i-1] = text
+		// A run break inside a line, such as the one around a page counter in
+		// a Fagus PDF, reads as a newline.
+		pages[i-1] = strings.ReplaceAll(text, "\n", "")
 	}
 	return pages
 }
@@ -90,6 +92,38 @@ func TestRawModePDFContinuationNoticeAndFooterAcrossPages(t *testing.T) {
 			require.True(t, hasNotice, "page %d must show the continuation notice", pageNum)
 		}
 	}
+}
+
+// TestRawModePDFContinuationNoticeInFooterKeepsFooterStyles covers a footer
+// notice next to a header without one, and template CSS on .footer: from page
+// 2 onward the footer comes from a second element, which must look the same.
+func TestRawModePDFContinuationNoticeInFooterKeepsFooterStyles(t *testing.T) {
+	skipWithoutWeasyPrint(t)
+
+	config := pageTokenConfig()
+	config.RawFooterHTML = `<div>NUM[{{#page}}]</div>{{#continuationNotice}}CONTINUED{{/continuationNotice}}`
+	config.RawCSS = `.footer { padding-left: 100pt; }`
+
+	pdfBytes, err := goweasy.New().RenderPDF(context.Background(), config, nil)
+	require.NoError(t, err)
+
+	r, err := pdf.NewReader(bytes.NewReader(pdfBytes), int64(len(pdfBytes)))
+	require.NoError(t, err)
+	require.Equal(t, 3, r.NumPage())
+	footerX := make([]float64, 3)
+	for i, text := range extractPDFPageTexts(t, pdfBytes) {
+		require.Equal(t, 1, strings.Count(text, "TOTAL[3]"), "page %d", i+1)
+		require.Equal(t, 1, strings.Count(text, fmt.Sprintf("NUM[%d]", i+1)), "page %d", i+1)
+		require.Equal(t, i > 0, strings.Contains(text, "CONTINUED"), "page %d", i+1)
+		for _, l := range pdfLines(r.Page(i + 1).Content()) {
+			if strings.Contains(l.S, "NUM[") {
+				footerX[i] = l.X
+			}
+		}
+	}
+	require.Greater(t, footerX[0], 100.0)
+	require.InDelta(t, footerX[0], footerX[1], 0.5)
+	require.InDelta(t, footerX[0], footerX[2], 0.5)
 }
 
 // TestRawModeHeaderFooterAlignsWithBodyMargin renders a real PDF and checks

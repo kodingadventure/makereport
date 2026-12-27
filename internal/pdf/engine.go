@@ -20,6 +20,8 @@ const (
 	KindPython EngineKind = "python"
 	// KindWeasyPrint is the weasyprint command itself, run as `<path> ...`.
 	KindWeasyPrint EngineKind = "weasyprint"
+	// KindFagus is the fagus program, run as `<path> worker ...`.
+	KindFagus EngineKind = "fagus"
 )
 
 // EngineCode names why an engine cannot render.
@@ -28,7 +30,7 @@ type EngineCode string
 const (
 	// CodeNotFound means the path cannot be run.
 	CodeNotFound EngineCode = "not-found"
-	// CodeUnrecognized means the path ran but is neither Python nor WeasyPrint.
+	// CodeUnrecognized means the path ran but is not Python, WeasyPrint or Fagus.
 	CodeUnrecognized EngineCode = "unrecognized"
 	// CodePythonTooOld means the interpreter is older than MinPythonVersion.
 	CodePythonTooOld EngineCode = "python-too-old"
@@ -36,6 +38,8 @@ const (
 	CodeWeasyPrintMissing EngineCode = "weasyprint-missing"
 	// CodeWeasyPrintTooOld means WeasyPrint is older than MinWeasyPrintVersion.
 	CodeWeasyPrintTooOld EngineCode = "weasyprint-too-old"
+	// CodeFagusTooOld means Fagus is older than MinFagusVersion.
+	CodeFagusTooOld EngineCode = "fagus-too-old"
 	// CodeFailed means the engine was ready but failed while rendering.
 	CodeFailed EngineCode = "failed"
 )
@@ -45,6 +49,8 @@ const (
 	MinPythonVersion = "3.10"
 	// MinWeasyPrintVersion is the oldest supported WeasyPrint (major.minor).
 	MinWeasyPrintVersion = "70.0"
+	// MinFagusVersion is the oldest supported Fagus (major.minor).
+	MinFagusVersion = "1.5"
 
 	defaultEngine = "python3"
 	probeTimeout  = 10 * time.Second
@@ -53,6 +59,7 @@ const (
 var (
 	pythonVersionRe     = regexp.MustCompile(`(?m)^Python (\d+\.\d+\S*)`)
 	weasyPrintVersionRe = regexp.MustCompile(`WeasyPrint version (\S+)`)
+	fagusVersionRe      = regexp.MustCompile(`(?m)^fagus (\d+\.\d+\S*)`)
 	majorMinorRe        = regexp.MustCompile(`^(\d+)\.(\d+)`)
 )
 
@@ -60,7 +67,7 @@ var (
 type EngineError struct {
 	Code    EngineCode
 	Path    string // the path that was run
-	Version string // the version found, when relevant (Python for python-too-old, WeasyPrint for weasyprint-too-old)
+	Version string // the version found, when relevant (of the program the code names)
 	Err     error  // the cause: exec error, engine stderr
 }
 
@@ -86,6 +93,7 @@ type EngineInfo struct {
 	Kind              EngineKind // "" when not recognized
 	PythonVersion     string
 	WeasyPrintVersion string
+	FagusVersion      string
 	Problem           *EngineError // nil = ready
 }
 
@@ -121,6 +129,15 @@ func Probe(ctx context.Context, path string) EngineInfo {
 	out, err := runVersion(ctx, path, "--version")
 	if err != nil {
 		return fail(CodeNotFound, "", err)
+	}
+
+	if m := fagusVersionRe.FindStringSubmatch(out.text); m != nil {
+		info.Kind = KindFagus
+		info.FagusVersion = m[1]
+		if versionLess(m[1], MinFagusVersion) {
+			return fail(CodeFagusTooOld, m[1], nil)
+		}
+		return info
 	}
 
 	if m := pythonVersionRe.FindStringSubmatch(out.text); m != nil {

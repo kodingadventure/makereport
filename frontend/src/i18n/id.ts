@@ -66,7 +66,7 @@ export const labelsId: GoWeasyLabels = {
   "editor.headerMarginLabel": "Margin Header",
   "editor.footerMarginLabel": "Margin Footer",
   "editor.marginHint":
-    "Margin halaman adalah {pageMargin}. Nilai di bawah adalah jarak mutlak dari tepi halaman — 0 berarti rapat ke tepi, {pageMargin} mengembalikan ke nilai bawaan ini.",
+    "Margin halaman adalah {pageMargin}. Kiri dan kanan adalah jarak dari tepi halaman; nilai margin halaman sejajar dengan isi. Atas dan bawah adalah ruang di dalam margin halaman; 0 berarti rapat ke tepi.",
   "editor.headerOverflowWarning":
     "Padding header menyisakan sedikit ruang untuk konten dan dapat menimpa isi halaman. Pertimbangkan menambah margin atas halaman.",
   "editor.footerOverflowWarning":

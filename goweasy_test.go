@@ -294,3 +294,23 @@ func TestRenderHTML_DisableBuiltInStyles(t *testing.T) {
 		t.Error("DisableBuiltInStyles should keep @page and header/footer CSS")
 	}
 }
+
+// TestContinuationNotice_PreviewShowsHeaderOnce guards the preview: the copy
+// of the header that a PDF needs from page 2 onward must not reach it.
+func TestContinuationNotice_PreviewShowsHeaderOnce(t *testing.T) {
+	gw := New()
+	config := &ReportConfig{RawHeaderHTML: `HDRTEXT{{#continuationNotice}}NOTICE{{/continuationNotice}}`}
+
+	for forPDF, headers := range map[bool]int{false: 1, true: 2} {
+		html, err := gw.render(context.Background(), config, nil, forPDF)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Count(html, "HDRTEXT"); got != headers {
+			t.Errorf("forPDF=%v: want the header %d time(s), got %d", forPDF, headers, got)
+		}
+		if got := strings.Count(html, "NOTICE"); got != 1 {
+			t.Errorf("forPDF=%v: want the notice once, got %d", forPDF, got)
+		}
+	}
+}

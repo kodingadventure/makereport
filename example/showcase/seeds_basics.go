@@ -5,6 +5,8 @@ import "github.com/kodingadventure/goweasy"
 func seedContinuationNoticeDemo() *goweasy.Template {
 	tpl := goweasy.NewTemplate("Continuation Notice Demo", "invoice-lines")
 	tpl.Description = "Demonstrates raw-mode's {{#continuationNotice}} header/footer marker across a multi-page invoice."
+	tpl.Config.Layout.HeaderMargin = "8mm 15mm 0 15mm"
+	tpl.Config.Layout.FooterMargin = "0 15mm 8mm 15mm"
 	tpl.Config.RawHeaderHTML = `<div class="demo-header">` +
 		`<strong>Invoice Line Items</strong>` +
 		`{{#continuationNotice}} <em>(continued from previous page)</em>{{/continuationNotice}}` +
@@ -81,7 +83,7 @@ func fontShowcaseHTML() string {
   <div class="text-lato">The quick brown fox jumps over the lazy dog</div>
 </div>
 <div class="font-sample">
-  <div class="label">Roboto Medium</div>
+  <div class="label">Roboto Regular</div>
   <div class="text-roboto">The quick brown fox jumps over the lazy dog</div>
 </div>
 <div class="font-sample">

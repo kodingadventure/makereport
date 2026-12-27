@@ -35,7 +35,7 @@ tr:nth-child(even) { background-color: #f8f9fa; }
 .dept-header { font-weight: 700; font-size: 11pt; color: #16213e;
   margin-bottom: 4pt; }
 .dept-meta { font-size: 9pt; color: #888; margin-bottom: 6pt; }
-.member-list { margin-left: 12pt; }
+.member-list { margin-left: 12pt; width: calc(100% - 12pt); }
 .member-list td { padding: 3pt 8pt; font-size: 10pt; }`
 }
 
