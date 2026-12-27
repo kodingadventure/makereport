@@ -12,6 +12,8 @@ const UNRESOLVED_TITLE = "Some fields resolved to nothing";
 test("designer: edit, preview, blocked URL warning, PDF", async ({ page }) => {
   const htmlPanel = page.getByRole("tabpanel", { name: "HTML Template" });
   const preview = page.frameLocator('iframe[title="Report preview"]');
+  // The hidden editors stay in the DOM with the same text as the warnings.
+  const previewPanel = page.getByRole("tabpanel", { name: "Preview" });
 
   // insertText is one input event: avoids CodeMirror auto-close and autocomplete popups.
   const replaceHtml = async (html: string) => {
@@ -39,9 +41,9 @@ test("designer: edit, preview, blocked URL warning, PDF", async ({ page }) => {
     await page.getByRole("tab", { name: "Preview" }).click();
     await expect(page.getByRole("tab", { name: "Preview", selected: true })).toBeVisible();
     await expect(page.getByText(BLOCKED_TITLE)).toBeVisible();
-    await expect(page.getByText(BLOCKED_URL)).toBeVisible();
+    await expect(previewPanel.getByText(BLOCKED_URL)).toBeVisible();
     await expect(page.getByText(UNRESOLVED_TITLE)).toBeVisible();
-    await expect(page.getByText(/nope/)).toBeVisible();
+    await expect(previewPanel.getByText(/nope/)).toBeVisible();
     await expect(preview.getByRole("heading", { name: "E2E report v1" })).toBeVisible();
   });
 

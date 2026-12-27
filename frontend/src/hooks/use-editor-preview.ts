@@ -25,6 +25,7 @@ export function useEditorPreview({
     downloadPDF,
     loading: rendering,
     error: renderError,
+    clearError: clearRenderError,
   } = useRender();
   const [activeTab, setActiveTab] = useState<string | null>(defaultTab);
 
@@ -65,6 +66,7 @@ export function useEditorPreview({
     blockedUrls,
     rendering,
     renderError,
+    clearRenderError,
     activeTab,
     setActiveTab,
     handleTabChange,

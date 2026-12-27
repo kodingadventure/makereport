@@ -82,6 +82,18 @@ async function executeSave(
   }
 }
 
+// The editor cannot edit static params, so the data source as last loaded or
+// saved keeps them for as long as the same type is selected.
+function useStoredDataSource(type: string | null) {
+  const [storedSource, setStoredSource] = useState<DataSourceConfig | null>(null);
+  const dataSource = useMemo<DataSourceConfig | null>(() => {
+    if (!type) return null;
+    const stored = storedSource?.type === type ? storedSource.staticParams : null;
+    return { type, staticParams: stored ?? {} };
+  }, [type, storedSource]);
+  return { dataSource, setStoredSource };
+}
+
 export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTemplateEditorOptions) {
   const t = useStableT();
   const { getTemplate, updateTemplate } = useTemplates();
@@ -90,6 +102,8 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
   const [slug, setSlug] = useState("");
   const [slugError, setSlugError] = useState<string | null>(null);
   const [dataSourceType, setDataSourceType] = useState<string | null>(null);
+  const { dataSource, setStoredSource } = useStoredDataSource(dataSourceType);
+  const [hasSaved, setHasSaved] = useState(false);
   const [config, setConfig] = useState<ReportConfig>(emptyConfig());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -113,6 +127,8 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
       setDescription(template.description);
       setSlug(template.slug);
       setDataSourceType(loadedType);
+      setStoredSource(template.dataSource);
+      setHasSaved(false);
       setConfig(loadedConfig);
       markSaved({
         name: template.name,
@@ -122,7 +138,7 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
         config: loadedConfig,
       });
     },
-    [markSaved],
+    [markSaved, setStoredSource],
   );
 
   useEffect(() => {
@@ -139,11 +155,6 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
     load();
   }, [templateId, getTemplate, applyLoadedTemplate, t]);
 
-  const dataSource = useMemo<DataSourceConfig | null>(
-    () => (dataSourceType ? { type: dataSourceType, staticParams: {} } : null),
-    [dataSourceType],
-  );
-
   const handleSave = useCallback(
     async (beforeSave?: () => string | null) => {
       setSaving(true);
@@ -159,6 +170,8 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
         // Snapshot what was sent, not the latest state: edits typed while the
         // request was in flight still count as unsaved.
         markSaved({ name, description, slug, dataSourceType, config });
+        setStoredSource(dataSource);
+        setHasSaved(true);
         onSaved?.(result.template);
       }
       if (result.slugError) setSlugError(result.slugError);
@@ -175,6 +188,7 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
       templateId,
       updateTemplate,
       markSaved,
+      setStoredSource,
       onSaved,
       t,
     ],
@@ -201,6 +215,7 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
     setError,
     dataSource,
     dirty,
+    hasSaved,
     savedName,
     handleSave,
     ...previewApi,

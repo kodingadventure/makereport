@@ -13,11 +13,12 @@ import {
 import { IconAlertCircle, IconArrowLeft, IconArrowRight } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { useDataSources, useTemplates } from "../hooks/use-reports";
+import { useSchemaMap } from "../hooks/use-schema-map";
 import { useLabels } from "../i18n/labels";
-import { Field, Template, emptyConfig } from "../types";
+import { SchemaNode, Template, emptyConfig } from "../types";
 import { apiErrorMessage, slugConflictMessage } from "../utils/api-errors";
 import { slugify } from "../utils/slug";
-import FieldList from "./field-list";
+import SchemaFieldList from "./schema-field-list";
 
 interface CreateReportWizardProps {
   onBack: () => void;
@@ -36,7 +37,8 @@ function CreateReportForm({
   sources,
   selectedDataSource,
   setSelectedDataSource,
-  fields,
+  schemaMap,
+  schemaError,
   handleCreate,
   saving,
   error,
@@ -53,7 +55,8 @@ function CreateReportForm({
   sources: string[];
   selectedDataSource: string | null;
   setSelectedDataSource: (_v: string | null) => void;
-  fields: Field[];
+  schemaMap: Record<string, SchemaNode>;
+  schemaError: string | null;
   handleCreate: () => Promise<void>;
   saving: boolean;
   error: string | null;
@@ -119,9 +122,17 @@ function CreateReportForm({
               data={sources}
               value={selectedDataSource}
               onChange={setSelectedDataSource}
+              error={schemaError}
               clearable
             />
-            <FieldList fields={fields} />
+            {Object.keys(schemaMap).length > 0 && (
+              <Stack gap="xs">
+                <Text fw={600} size="sm">
+                  {t("settings.availableFields")}
+                </Text>
+                <SchemaFieldList schemaMap={schemaMap} />
+              </Stack>
+            )}
             <Group justify="flex-end" mt="md">
               <Button
                 rightSection={<IconArrowRight size={18} />}
@@ -139,8 +150,6 @@ function CreateReportForm({
   );
 }
 
-const NO_FIELDS: Field[] = [];
-
 export default function CreateReportWizard({
   onBack,
   onCreated,
@@ -154,15 +163,14 @@ export default function CreateReportWizard({
   const slug = slugOverride ?? slugify(name);
   const [slugError, setSlugError] = useState<string | null>(null);
   const [selectedDataSource, setSelectedDataSource] = useState<string | null>(null);
-  const [discoveredFields, setFields] = useState<Field[]>(NO_FIELDS);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const { sources, listDataSources, discoverFields } = useDataSources();
+  const { sources, listDataSources, discoverSchema } = useDataSources();
   const { createTemplate } = useTemplates();
   const { t } = useLabels();
 
-  const fields = selectedDataSource ? discoveredFields : NO_FIELDS;
+  const { schemaMap, error: schemaError } = useSchemaMap(selectedDataSource, discoverSchema);
 
   const handleSlugChange = (value: string) => {
     setSlugOverride(value);
@@ -171,12 +179,6 @@ export default function CreateReportWizard({
   useEffect(() => {
     listDataSources().catch(() => {});
   }, [listDataSources]);
-  useEffect(() => {
-    if (!selectedDataSource) return;
-    discoverFields(selectedDataSource)
-      .then(setFields)
-      .catch(() => {});
-  }, [selectedDataSource, discoverFields]);
 
   const handleCreate = async () => {
     if (!name.trim()) {
@@ -220,7 +222,8 @@ export default function CreateReportWizard({
       sources={sources}
       selectedDataSource={selectedDataSource}
       setSelectedDataSource={setSelectedDataSource}
-      fields={fields}
+      schemaMap={schemaMap}
+      schemaError={schemaError}
       handleCreate={handleCreate}
       saving={saving}
       error={error}

@@ -120,6 +120,41 @@ func TestUpdateTemplate_CanClearSlugToEmpty(t *testing.T) {
 	}
 }
 
+func TestUpdateTemplate_DescriptionClearedOnlyWhenSent(t *testing.T) {
+	_, app := newTemplatesTestApp()
+
+	resp, tpl := createTemplateJSON(t, app, map[string]interface{}{"name": "A", "description": "first"})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("create: expected 201, got %d", resp.StatusCode)
+	}
+
+	update := func(body map[string]interface{}) map[string]interface{} {
+		t.Helper()
+		raw, _ := json.Marshal(body)
+		req := httptest.NewRequest(http.MethodPut, "/api/templates/"+tpl["id"].(string), bytes.NewReader(raw))
+		req.Header.Set("Content-Type", "application/json")
+		respUpdate, err := app.Test(req)
+		if err != nil {
+			t.Fatalf("request failed: %v", err)
+		}
+		if respUpdate.StatusCode != http.StatusOK {
+			t.Fatalf("update: expected 200, got %d", respUpdate.StatusCode)
+		}
+		var updated map[string]interface{}
+		if err := json.NewDecoder(respUpdate.Body).Decode(&updated); err != nil {
+			t.Fatalf("decode response: %v", err)
+		}
+		return updated
+	}
+
+	if got := update(map[string]interface{}{"name": "B"})["description"]; got != "first" {
+		t.Errorf("omitted description: expected %q kept, got %q", "first", got)
+	}
+	if got := update(map[string]interface{}{"description": ""})["description"]; got != "" {
+		t.Errorf("expected description cleared to empty, got %q", got)
+	}
+}
+
 func TestGetTemplateBySlug_ResolvesAndRejectsEmptyAndMissing(t *testing.T) {
 	_, app := newTemplatesTestApp()
 

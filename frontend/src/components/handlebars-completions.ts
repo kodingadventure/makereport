@@ -143,6 +143,9 @@ const KEYWORDS: Completion[] = [
   { label: "@last", type: "keyword", detail: "Last item?", apply: "{{@last}}" },
 ];
 
+const CLOSING_KEYWORDS = KEYWORDS.filter((k) => k.label.startsWith("/"));
+const OPEN_KEYWORDS = KEYWORDS.filter((k) => !k.label.startsWith("/"));
+
 // Sections shown only where fields and assets are offered side by side (the
 // bare "{{" list in handlebarsFieldSource) — same-named field/asset entries
 // then land under different headers instead of two identical-looking rows.
@@ -152,6 +155,26 @@ const ASSETS_SECTION: CompletionSection = { name: "Assets", rank: 1 };
 const HELPERS_SECTION: CompletionSection = { name: "Helpers", rank: 2 };
 const BLOCKS_SECTION: CompletionSection = { name: "Blocks", rank: 3 };
 const KEYWORDS_SECTION: CompletionSection = { name: "Keywords", rank: 4 };
+
+// bareWord lowercases a label or typed word and drops the block, closing and
+// data-variable sigils, so "/ea" matches "/each" and "ind" matches "@index".
+function bareWord(word: string): string {
+  return word.replace(/^[#/@]+/, "").toLowerCase();
+}
+
+// narrowOptions filters options by the text typed after the last dot, listing
+// prefix matches before substring matches. Every source here sets
+// `filter: false` (their `from` or labels don't line up with the typed text),
+// so CodeMirror does no narrowing of its own.
+function narrowOptions(options: readonly Completion[], typed: string): Completion[] {
+  const query = bareWord(typed.slice(typed.lastIndexOf(".") + 1));
+  const starting = options.filter((o) => bareWord(o.label).startsWith(query));
+  const containing = options.filter((o) => {
+    const label = bareWord(o.label);
+    return !label.startsWith(query) && label.includes(query);
+  });
+  return [...starting, ...containing];
+}
 
 const EACH_ARG_KEYWORD = /^\{\{#each\s+/;
 
@@ -166,26 +189,28 @@ export function eachArgSource(schemaMap: Record<string, SchemaNode>): Completion
     const keywordMatch = EACH_ARG_KEYWORD.exec(matchText);
     if (!keywordMatch) return null;
     const argFrom = match.from + keywordMatch[0].length;
-    const typedPath = typedPathOf(matchText.slice(keywordMatch[0].length));
+    const typed = matchText.slice(keywordMatch[0].length);
+    const typedPath = typedPathOf(typed);
 
     const doc = context.state.sliceDoc(0, context.pos);
     const { contextPath, outputPrefix } = resolveContext(schemaMap, doc, match.from, typedPath);
 
     return {
       from: argFrom,
-      options: getEachArgCompletions(schemaMap, contextPath, outputPrefix),
+      options: narrowOptions(getEachArgCompletions(schemaMap, contextPath, outputPrefix), typed),
       filter: false,
     };
   };
 }
 
-const HELPER_ARG_KEYWORD = /^\{\{[A-Za-z]\w*\s+/;
+const HELPER_ARG_KEYWORD = /^\{\{([A-Za-z]\w*)\s+/;
 
 // helperArgSource completes the first argument of an in-progress helper call
 // (e.g. the "str" in "{{uppercase str}}") with schema-aware field paths,
 // inserted as bare text since the cursor is already inside the mustache.
 // Scoped to the first argument only — matchBefore's char class excludes
 // whitespace, so a second argument (past another space) won't match here.
+// "asset" takes an asset id, not a field path — assetCompletionSource owns it.
 export function helperArgSource(schemaMap: Record<string, SchemaNode>): CompletionSource {
   return (context: CompletionContext) => {
     const match = context.matchBefore(/\{\{[A-Za-z]\w*\s+[\w.]*/);
@@ -193,16 +218,17 @@ export function helperArgSource(schemaMap: Record<string, SchemaNode>): Completi
 
     const matchText = context.state.sliceDoc(match.from, context.pos);
     const keywordMatch = HELPER_ARG_KEYWORD.exec(matchText);
-    if (!keywordMatch) return null;
+    if (!keywordMatch || keywordMatch[1] === "asset") return null;
     const argFrom = match.from + keywordMatch[0].length;
-    const typedPath = typedPathOf(matchText.slice(keywordMatch[0].length));
+    const typed = matchText.slice(keywordMatch[0].length);
+    const typedPath = typedPathOf(typed);
 
     const doc = context.state.sliceDoc(0, context.pos);
     const { contextPath, outputPrefix } = resolveContext(schemaMap, doc, match.from, typedPath);
 
     return {
       from: argFrom,
-      options: getHelperArgCompletions(schemaMap, contextPath, outputPrefix),
+      options: narrowOptions(getHelperArgCompletions(schemaMap, contextPath, outputPrefix), typed),
       filter: false,
     };
   };
@@ -223,40 +249,46 @@ export function handlebarsFieldSource(
     if (!match) return null;
 
     const prefix = context.state.sliceDoc(match.from, context.pos);
+    const typed = prefix.slice(2);
 
     if (prefix.includes("/")) {
       return {
         from: match.from,
-        options: KEYWORDS.filter((k) => k.label.startsWith("/")),
+        options: narrowOptions(CLOSING_KEYWORDS, typed),
         filter: false,
       };
     }
     if (prefix.includes("#")) {
       return {
         from: match.from,
-        options: BLOCK_SNIPPETS,
+        options: narrowOptions(BLOCK_SNIPPETS, typed),
         filter: false,
       };
     }
 
     const doc = context.state.sliceDoc(0, context.pos);
-    const typedPath = typedPathOf(prefix.slice(2));
+    const typedPath = typedPathOf(typed);
     const { contextPath, outputPrefix } = resolveContext(schemaMap, doc, match.from, typedPath);
 
     const fieldOptions = getSchemaCompletions(schemaMap, contextPath, outputPrefix);
     const assetOptions = assetCompletionsForContext(doc, match.from, assets);
 
+    // The Assets tab tells users to type "{{asset", so every image stays listed
+    // while the typed word is on its way there.
+    const spellingAsset = "asset".startsWith(typed.toLowerCase());
+    const narrow = (options: readonly Completion[], section: CompletionSection) =>
+      narrowOptions(options, typed).map((o) => ({ ...o, section }));
+
     return {
       from: match.from,
       options: [
-        ...fieldOptions.map((o) => ({ ...o, section: FIELDS_SECTION })),
-        ...assetOptions.map((o) => ({ ...o, section: ASSETS_SECTION })),
-        ...HELPER_SNIPPETS.map((o) => ({ ...o, section: HELPERS_SECTION })),
-        ...BLOCK_SNIPPETS.map((o) => ({ ...o, section: BLOCKS_SECTION })),
-        ...KEYWORDS.filter((k) => !k.label.startsWith("/")).map((o) => ({
-          ...o,
-          section: KEYWORDS_SECTION,
-        })),
+        ...narrow(fieldOptions, FIELDS_SECTION),
+        ...(spellingAsset
+          ? assetOptions.map((o) => ({ ...o, section: ASSETS_SECTION }))
+          : narrow(assetOptions, ASSETS_SECTION)),
+        ...narrow(HELPER_SNIPPETS, HELPERS_SECTION),
+        ...narrow(BLOCK_SNIPPETS, BLOCKS_SECTION),
+        ...narrow(OPEN_KEYWORDS, KEYWORDS_SECTION),
       ],
       filter: false,
     };

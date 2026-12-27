@@ -9,6 +9,8 @@ interface DesignerHeaderProps {
   title: string;
   saving: boolean;
   rendering: boolean;
+  dirty: boolean;
+  hasSaved: boolean;
   onBack: () => void;
   onGeneratePDF: () => void;
   onSave: () => void;
@@ -21,6 +23,8 @@ export default function DesignerHeader({
   title,
   saving,
   rendering,
+  dirty,
+  hasSaved,
   onBack,
   onGeneratePDF,
   onSave,
@@ -29,6 +33,10 @@ export default function DesignerHeader({
   saveButton,
 }: DesignerHeaderProps) {
   const { t } = useLabels();
+  // A host that hides or replaces Save owns saving, so the built-in state
+  // would never leave "Unsaved changes".
+  const showSaveState = saveButton !== false && !saveButton?.onClick;
+  const saveState = dirty ? t("header.unsaved") : hasSaved ? t("header.saved") : "";
   return (
     <Group justify="space-between">
       <Group>
@@ -58,16 +66,24 @@ export default function DesignerHeader({
             loading={rendering}
           />
         )}
-        {saveButton !== false && (
-          <Button
-            {...{
-              children: t("header.saveReport"),
-              onClick: onSave,
-              ...saveButton,
-            }}
-            loading={saving}
-          />
-        )}
+        {/* The empty status stays for screen readers, without a gap of its own. */}
+        <Group gap={saveState ? "md" : 0}>
+          {showSaveState && (
+            <Text size="sm" c="dimmed" role="status">
+              {saveState}
+            </Text>
+          )}
+          {saveButton !== false && (
+            <Button
+              {...{
+                children: t("header.saveReport"),
+                onClick: onSave,
+                ...saveButton,
+              }}
+              loading={saving}
+            />
+          )}
+        </Group>
       </Group>
     </Group>
   );

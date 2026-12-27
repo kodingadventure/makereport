@@ -64,6 +64,12 @@ describe("eachArgSource (integration)", () => {
     expect(result!.from).toBe(doc.length);
   });
 
+  it("narrows array fields by the typed word", () => {
+    const source = eachArgSource(schemaMap);
+    expect(complete(source, "{{#each ORD")!.options.map((o) => o.label)).toEqual(["orders"]);
+    expect(complete(source, "{{#each zz")!.options).toEqual([]);
+  });
+
   it("returns null outside the each-arg position", () => {
     const doc = "{{company";
     expect(complete(eachArgSource(schemaMap), doc)).toBeNull();
@@ -102,6 +108,20 @@ describe("helperArgSource (integration)", () => {
     const result = complete(helperArgSource(schemaMap), doc);
     expect(result).not.toBeNull();
     expect(result!.from).toBe("{{uppercase ".length);
+  });
+
+  it("narrows fields by the text after the last dot, prefix matches first", () => {
+    const source = helperArgSource(schemaMap);
+    const labels = (doc: string) => complete(source, doc)!.options.map((o) => o.label);
+
+    expect(labels("{{uppercase CUS")).toEqual(["customer"]);
+    expect(labels("{{uppercase customer.ma")).toEqual(["email"]);
+    expect(labels("{{uppercase o")).toEqual(["orders", "customer", "company"]);
+  });
+
+  it("leaves the asset helper to assetCompletionSource", () => {
+    expect(complete(helperArgSource(schemaMap), "{{asset ")).toBeNull();
+    expect(complete(helperArgSource(schemaMap), "{{asset lo")).toBeNull();
   });
 
   it("returns null before the helper name has a trailing space", () => {
@@ -236,14 +256,47 @@ describe("handlebarsFieldSource (integration)", () => {
     const inserted = applyCompletion(doc, uppercase, result.from, doc.length);
 
     // "{{uppercase str}}" - the snippet leaves "str" selected, so re-running
-    // helperArgSource with the cursor at the end of that placeholder should
-    // offer schema fields to replace it with.
-    const argEnd = inserted.indexOf(" str") + " str".length;
-    const argResult = complete(helperArgSource(schemaMap), inserted.slice(0, argEnd));
+    // helperArgSource with the cursor at the start of that selection (what
+    // CodeMirror passes as the position) should offer schema fields to
+    // replace it with.
+    const argStart = inserted.indexOf("str}}");
+    const argResult = complete(helperArgSource(schemaMap), inserted.slice(0, argStart));
 
     expect(argResult).not.toBeNull();
     expect(argResult!.options.map((o) => o.label)).toEqual(
       expect.arrayContaining(["company", "customer", "orders"]),
     );
+  });
+});
+
+describe("handlebarsFieldSource narrowing while typing", () => {
+  const schemaMap = buildSchemaMap(sampleSchema);
+  const assets: Asset[] = [
+    { id: "logo", name: "Company Logo.png", mimeType: "image/png", size: 1024 },
+    { id: "stamp", name: "Stamp.png", mimeType: "image/png", size: 1024 },
+  ];
+  const source = handlebarsFieldSource(schemaMap, assets);
+  const labels = (doc: string) => complete(source, doc)!.options.map((o) => o.label);
+
+  it("keeps only matching entries, case-insensitively", () => {
+    expect(labels("{{COMP")).toEqual(["company"]);
+    expect(labels("{{customer.em")).toEqual(["email"]);
+    expect(labels("{{lo")).toContain("logo");
+    expect(labels("{{lo")).not.toContain("stamp");
+  });
+
+  it("ignores the sigils of closing keywords, blocks and data variables", () => {
+    expect(labels("{{/ea")).toEqual(["/each"]);
+    expect(labels("{{#unl")).toEqual(["unless"]);
+    expect(labels("{{ind")).toEqual(["@index"]);
+    expect(labels("{{@ind")).toEqual(["@index"]);
+  });
+
+  it.each(["{{a", "{{ass", "{{asset"])("keeps every image listed at '%s'", (doc) => {
+    expect(labels(doc)).toEqual(expect.arrayContaining(["logo", "stamp"]));
+  });
+
+  it("shows everything when nothing is typed after a dot", () => {
+    expect(labels("{{customer.")).toEqual(expect.arrayContaining(["name", "email", "logo"]));
   });
 });

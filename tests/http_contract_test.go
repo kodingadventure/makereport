@@ -311,6 +311,23 @@ func TestContract_UnknownAPIRoute(t *testing.T) {
 	}
 }
 
+func TestContract_JSONResponsesAreNotCached(t *testing.T) {
+	setup := func(engine *makereport.Engine) {
+		s, err := makereport.NewLocalAssetStorage(t.TempDir())
+		require.NoError(t, err)
+		engine.SetAssetStorage(s)
+	}
+	runContract(t, setup, func(t *testing.T, c *client) {
+		r := c.get("/api/assets")
+		assertJSON(t, r, 200)
+		assert.Equal(t, "no-store", r.header.Get("Cache-Control"))
+
+		r = c.get("/api/templates/missing")
+		assertError(t, r, 404, "Template not found")
+		assert.Equal(t, "no-store", r.header.Get("Cache-Control"))
+	})
+}
+
 // --- rendering -------------------------------------------------------------
 
 func TestContract_RenderPreview(t *testing.T) {

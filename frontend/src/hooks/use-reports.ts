@@ -8,40 +8,13 @@ import { saveBlob } from "../utils/save-blob";
 import {
   CreateTemplateRequest,
   DataSourceConfig,
-  Field,
   ReportConfig,
   SchemaNode,
   Template,
   UpdateTemplateRequest,
 } from "../types";
 
-export function flattenSchemaToFields(schema: SchemaNode[]): Field[] {
-  const prefix = "rows.[0].";
-  const fields: Field[] = [];
-  const walk = (nodes: SchemaNode[]) => {
-    for (const n of nodes) {
-      if (["object", "array"].includes(n.type)) {
-        if (n.children?.length) {
-          walk(n.children);
-        }
-        continue;
-      }
-      let name = n.path;
-      if (name.startsWith(prefix + ".")) {
-        name = name.slice(prefix.length + 1);
-      } else if (name.startsWith(prefix)) {
-        name = name.slice(prefix.length);
-      }
-      fields.push({
-        name,
-        type: n.type === "number" ? "float" : n.type === "null" ? "string" : n.type,
-        label: name,
-      });
-    }
-  };
-  walk(schema);
-  return fields;
-}
+export const TEMPLATE_PAGE_SIZE = 50;
 
 export const useTemplates = () => {
   const api = useApi();
@@ -49,14 +22,20 @@ export const useTemplates = () => {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The server sends no total, so a full page means there may be another one.
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
 
   const listTemplates = useCallback(
-    async (skip = 0, limit = 50) => {
+    async (skip = 0, limit = TEMPLATE_PAGE_SIZE) => {
       try {
         setLoading(true);
         setError(null);
+        setLoadMoreError(null);
         const result = await api.listTemplates(skip, limit);
         setTemplates(result.data ?? []);
+        setHasMore((result.data?.length ?? 0) >= limit);
         return result;
       } catch (err) {
         setError(apiErrorMessage(err, t, "errors.loadTemplates"));
@@ -67,6 +46,26 @@ export const useTemplates = () => {
     },
     [api, t],
   );
+
+  // Appends the next page. Has its own loading and error state, so the rows
+  // already shown stay on screen.
+  const loadMore = useCallback(async () => {
+    try {
+      setLoadingMore(true);
+      setLoadMoreError(null);
+      const result = await api.listTemplates(templates.length, TEMPLATE_PAGE_SIZE);
+      const page = result.data ?? [];
+      setTemplates((prev) => {
+        const shown = new Set(prev.map((tpl) => tpl.id));
+        return [...prev, ...page.filter((tpl) => !shown.has(tpl.id))];
+      });
+      setHasMore(page.length >= TEMPLATE_PAGE_SIZE);
+    } catch (err) {
+      setLoadMoreError(apiErrorMessage(err, t, "errors.loadTemplates"));
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [api, t, templates.length]);
 
   const getTemplate = useCallback(
     async (id: string) => {
@@ -142,6 +141,10 @@ export const useTemplates = () => {
     loading,
     error,
     listTemplates,
+    hasMore,
+    loadingMore,
+    loadMoreError,
+    loadMore,
     getTemplate,
     createTemplate,
     updateTemplate,
@@ -171,15 +174,6 @@ export const useDataSources = () => {
     }
   }, [api, t]);
 
-  const discoverFields = useCallback(
-    async (type: string): Promise<Field[]> => {
-      const result = await api.testDataSource(type, { limit: 5 });
-      if (!result.schemaTree || result.schemaTree.length === 0) return [];
-      return flattenSchemaToFields(result.schemaTree);
-    },
-    [api],
-  );
-
   const discoverSchema = useCallback(
     async (type: string): Promise<SchemaNode[]> => {
       const result = await api.testDataSource(type, { limit: 5 });
@@ -188,7 +182,7 @@ export const useDataSources = () => {
     [api],
   );
 
-  return { sources, loading, error, listDataSources, discoverFields, discoverSchema };
+  return { sources, loading, error, listDataSources, discoverSchema };
 };
 
 export const useRender = () => {
@@ -232,6 +226,8 @@ export const useRender = () => {
     [api, t],
   );
 
+  const clearError = useCallback(() => setError(null), []);
+
   const downloadPDF = useCallback(
     async (
       config: ReportConfig,
@@ -254,5 +250,14 @@ export const useRender = () => {
     [api, hostEvents, t],
   );
 
-  return { previewHtml, unresolvedFields, blockedUrls, loading, error, preview, downloadPDF };
+  return {
+    previewHtml,
+    unresolvedFields,
+    blockedUrls,
+    loading,
+    error,
+    clearError,
+    preview,
+    downloadPDF,
+  };
 };

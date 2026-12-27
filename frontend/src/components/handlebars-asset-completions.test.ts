@@ -83,8 +83,41 @@ describe("assetCompletionSource (integration)", () => {
     expect(logo.apply).toBe("logo");
   });
 
+  it("suggests assets after '{{asset ' without a quote and inserts a quoted id", () => {
+    const result = complete("{{asset ")!;
+
+    expect(result.options.map((o) => o.label)).toEqual(["logo", "letterhead-2024"]);
+    expect(result.from).toBe("{{asset ".length);
+    expect(result.options[0].apply).toBe('"logo"}}');
+  });
+
+  it("starts the replaced range at the unquoted id typed so far", () => {
+    expect(complete("{{asset lo")!.from).toBe("{{asset ".length);
+  });
+
+  it("completes an unquoted asset call inside an attribute value", () => {
+    const doc = '<img src="{{asset ';
+    const result = complete(doc)!;
+
+    expect(applyCompletion(doc, result.options[0], result.from, doc.length)).toBe(
+      '<img src="{{asset "logo"}}',
+    );
+  });
+
+  it("inserts only the quoted id when '}}' already follows an unquoted cursor", () => {
+    const doc = '<img src="{{asset ';
+    const context = new CompletionContext(
+      EditorState.create({ doc: doc + '}}">' }),
+      doc.length,
+      false,
+    );
+    const result = assetCompletionSource(assets)(context) as CompletionResult;
+    expect(result.options[0].apply).toBe('"logo"');
+  });
+
   it("returns null outside the asset-id position", () => {
-    expect(complete("{{asset ")).toBeNull();
+    expect(complete("{{asset")).toBeNull();
+    expect(complete('{{asset "logo"')).toBeNull();
     expect(complete("{{company")).toBeNull();
   });
 });

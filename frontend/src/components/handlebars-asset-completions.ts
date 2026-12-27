@@ -60,17 +60,16 @@ export function assetCompletionsForContext(
     : assetTagCompletions(assets);
 }
 
-const ASSET_KEYWORD = /^\{\{asset\s+(["'])/;
+const ASSET_KEYWORD = /^\{\{asset\s+(["']?)/;
 
 // assetCompletionSource completes the id argument of an in-progress
-// "{{asset "" call with the available asset list — for editing an id the
-// user already typed by hand (assetTagCompletions covers the fresh-insert
-// case). Scoped to the asset-helper's quoted argument only — matchBefore's
-// char class excludes the quote character, so it stops offering once the id
-// has been typed and a closing quote appears.
+// "{{asset " call with the available asset list, quoted or not. It covers
+// editing an id the user typed by hand (assetTagCompletions covers the
+// fresh-insert case). matchBefore's char class excludes a closing quote, so it
+// stops offering once a quoted id is complete.
 export function assetCompletionSource(assets: Asset[]): CompletionSource {
   return (context: CompletionContext) => {
-    const match = context.matchBefore(/\{\{asset\s+["'][\w-]*/);
+    const match = context.matchBefore(/\{\{asset\s+["']?[\w-]*/);
     if (!match) return null;
 
     const matchText = context.state.sliceDoc(match.from, context.pos);
@@ -81,11 +80,18 @@ export function assetCompletionSource(assets: Asset[]): CompletionSource {
 
     // The closing quote + mustache may already sit right after the cursor
     // (e.g. inside an existing {{asset "..."}} the user is editing) —
-    // insert only the bare id then, or picking an option would double up
+    // insert no closer then, or picking an option would double up
     // the closer into `..."}}"}}`.
     const closer = `${quote}}}`;
     const alreadyClosed =
       context.state.sliceDoc(context.pos, context.pos + closer.length) === closer;
+
+    // Without a typed quote, the option has to insert the opening one too.
+    const insert = (id: string) => {
+      const quoted = quote ? id : `"${id}"`;
+      if (alreadyClosed) return quoted;
+      return quote ? `${quoted}${closer}` : `${quoted}}}`;
+    };
 
     return {
       from: argFrom,
@@ -93,7 +99,7 @@ export function assetCompletionSource(assets: Asset[]): CompletionSource {
         label: asset.id,
         detail: asset.name,
         type: "constant",
-        apply: alreadyClosed ? asset.id : `${asset.id}${closer}`,
+        apply: insert(asset.id),
       })),
     };
   };

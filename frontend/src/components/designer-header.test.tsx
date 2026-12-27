@@ -11,6 +11,8 @@ function renderHeader(props: Partial<React.ComponentProps<typeof DesignerHeader>
         title="T"
         saving={false}
         rendering={false}
+        dirty={false}
+        hasSaved={false}
         onBack={onBack}
         onGeneratePDF={vi.fn()}
         onSave={vi.fn()}
@@ -64,5 +66,33 @@ describe("DesignerHeader", () => {
     expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Export" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
+  });
+
+  it("shows an empty save state before the first save", () => {
+    renderHeader();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+
+  it("says when there are unsaved changes, saved before or not", () => {
+    renderHeader({ dirty: true, hasSaved: true });
+    expect(screen.getByRole("status")).toHaveTextContent("Unsaved changes");
+  });
+
+  it("says Saved once a save has happened and nothing changed since", () => {
+    renderHeader({ hasSaved: true });
+    expect(screen.getByRole("status")).toHaveTextContent("Saved");
+  });
+
+  it("has no save state when the host hides or replaces Save", () => {
+    const { unmount } = renderHeader({ dirty: true, saveButton: false });
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    unmount();
+    renderHeader({ dirty: true, saveButton: { onClick: vi.fn() } });
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("keeps the save state when the host only restyles Save", () => {
+    renderHeader({ dirty: true, saveButton: { children: "Simpan" } });
+    expect(screen.getByRole("status")).toHaveTextContent("Unsaved changes");
   });
 });

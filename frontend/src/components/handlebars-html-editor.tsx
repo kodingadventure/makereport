@@ -1,4 +1,5 @@
 import { html } from "@codemirror/lang-html";
+import type { EditorView } from "@uiw/react-codemirror";
 import { Button, Group, Text, useComputedColorScheme } from "@mantine/core";
 import { IconCode } from "@tabler/icons-react";
 import CodeMirror from "@uiw/react-codemirror";
@@ -7,10 +8,10 @@ import glimmerPlugin from "prettier/plugins/glimmer";
 import htmlPlugin from "prettier/plugins/html";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { useAssets } from "../hooks/use-assets";
+import type { InsertSlot } from "../hooks/use-insert-target";
 import { usePart } from "../host/parts";
 import { useLabels } from "../i18n/labels";
-import type { SchemaNode } from "../types";
+import type { Asset, SchemaNode } from "../types";
 import { codeEditorTheme } from "./code-editor-theme";
 import { handlebarsCompletions } from "./handlebars-completions";
 
@@ -19,17 +20,20 @@ interface HandlebarsHtmlEditorProps {
   value: string;
   onChange: (_value: string) => void;
   schemaMap?: Record<string, SchemaNode>;
+  assets: Asset[];
   placeholder?: string;
   minHeight?: string;
   headerExtra?: ReactNode;
+  // Makes this editor a target of the Assets tab's Insert.
+  insertSlot?: InsertSlot;
 }
 
 // A genuinely controlled `value` — @uiw/react-codemirror treats a missing
-// `value` as an empty string internally and re-asserts that emptiness every
-// time it (re)creates its EditorView (initial mount, Mantine Tabs' Activity-
-// driven remount on tab switch, etc). There is no supported "uncontrolled"
-// mode for this library: `value` is the only way content survives a
-// view recreation. The library's own typing-latch (~200ms) defers external
+// `value` as an empty string internally and re-asserts that emptiness whenever
+// it creates its EditorView. There is no supported "uncontrolled" mode for
+// this library. The editor tabs stay mounted while hidden (see
+// report-editor-shell.tsx), so the view and its undo history live as long as
+// the editor. The library's own typing-latch (~200ms) defers external
 // updates while the user is actively typing, so this doesn't fight normal
 // keystrokes or clobber in-progress snippet tab-stops.
 export default function HandlebarsHtmlEditor({
@@ -37,34 +41,35 @@ export default function HandlebarsHtmlEditor({
   value,
   onChange,
   schemaMap,
+  assets,
   placeholder,
   minHeight = "320px",
   headerExtra,
+  insertSlot,
 }: HandlebarsHtmlEditorProps) {
   const { t } = useLabels();
-  // Refs capture latest props so callbacks don't need them in deps.
+  // A ref captures the latest prop so the callback doesn't need it in deps.
   // This prevents CodeMirror's React.memo from failing due to a new onChange
   // function on every parent render.
   const onChangeRef = useRef(onChange);
-  const valueRef = useRef(value);
   useEffect(() => {
     onChangeRef.current = onChange;
-    valueRef.current = value;
   });
   const handleChange = useCallback((next: string) => onChangeRef.current(next), []);
+
+  const viewRef = useRef<EditorView | null>(null);
+  const handleCreateEditor = useCallback(
+    (view: EditorView) => {
+      viewRef.current = view;
+      insertSlot?.onCreateEditor(view);
+    },
+    [insertSlot],
+  );
 
   // CodeMirror's own theme is independent of the surrounding Mantine
   // colorScheme — it defaults to a light editor chrome (white background,
   // dark text) regardless of the host app's scheme, unless told otherwise.
   const colorScheme = useComputedColorScheme("light", { getInitialValueInEffect: false });
-
-  // Own fetch rather than a prop — this editor backs both the RawHTML tab
-  // and the Header/Footer tab, so pulling assets here covers {{asset "..."}}
-  // completion in both without threading a prop through each parent.
-  const { assets, listAssets } = useAssets();
-  useEffect(() => {
-    listAssets(0, 100).catch(() => {});
-  }, [listAssets]);
 
   // Memoize extensions so CodeMirror's React.memo check passes.
   // Without this, a new array/extension instance on every render causes a full
@@ -88,16 +93,28 @@ export default function HandlebarsHtmlEditor({
 
   const codeEditor = usePart("codeEditor");
 
+  // Formats through the view: replacing `value` would lose the cursor.
   const handleFormat = useCallback(async () => {
-    const code = valueRef.current;
+    const view = viewRef.current;
+    if (!view) return;
+    const code = view.state.doc.toString();
+    const cursorOffset = view.state.selection.main.head;
     for (const parser of ["html", "glimmer"] as const) {
       try {
-        const formatted = await prettier.format(code, {
+        const result = await prettier.formatWithCursor(code, {
           parser,
           plugins: parser === "html" ? [htmlPlugin] : [glimmerPlugin],
           printWidth: 80,
+          cursorOffset,
         });
-        onChangeRef.current(formatted);
+        if (result.formatted === code) return;
+        view.dispatch({
+          changes: { from: 0, to: view.state.doc.length, insert: result.formatted },
+          selection: {
+            anchor: Math.max(0, Math.min(result.cursorOffset, result.formatted.length)),
+          },
+          userEvent: "input",
+        });
         return;
       } catch {
         // fall through to next parser
@@ -126,6 +143,8 @@ export default function HandlebarsHtmlEditor({
       <CodeMirror
         value={value}
         onChange={handleChange}
+        onCreateEditor={handleCreateEditor}
+        onFocus={insertSlot?.onFocus}
         extensions={extensions}
         theme={colorScheme}
         height="auto"

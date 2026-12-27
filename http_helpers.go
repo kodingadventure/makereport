@@ -21,6 +21,7 @@ func (e *Engine) writeJSON(w http.ResponseWriter, status int, v interface{}) {
 		status = http.StatusInternalServerError
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	_, _ = w.Write(raw)
 }

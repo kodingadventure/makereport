@@ -16,6 +16,9 @@ type SQLiteStorage struct {
 	db *sql.DB
 }
 
+// templateColumns is the column order scanTemplate reads.
+const templateColumns = "id, name, description, slug, data_source, static_params, config, created_at, updated_at"
+
 // NewSQLiteStorage creates a new SQLite-backed storage.
 func NewSQLiteStorage(db *sql.DB) *SQLiteStorage {
 	return &SQLiteStorage{db: db}
@@ -27,10 +30,15 @@ func (s *SQLiteStorage) Create(ctx context.Context, t *makereport.Template) erro
 		return fmt.Errorf("marshal config: %w", err)
 	}
 
+	paramsJSON, err := marshalStaticParams(t.DataSource.StaticParams)
+	if err != nil {
+		return err
+	}
+
 	_, err = s.db.ExecContext(ctx,
-		`INSERT INTO report_templates (id, name, description, slug, data_source, config, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		t.ID, t.Name, t.Description, t.Slug, t.DataSource.Type, configJSON,
+		`INSERT INTO report_templates (`+templateColumns+`)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		t.ID, t.Name, t.Description, t.Slug, t.DataSource.Type, paramsJSON, configJSON,
 		t.CreatedAt, t.UpdatedAt,
 	)
 	if err != nil {
@@ -40,53 +48,29 @@ func (s *SQLiteStorage) Create(ctx context.Context, t *makereport.Template) erro
 }
 
 func (s *SQLiteStorage) Get(ctx context.Context, id string) (*makereport.Template, error) {
-	var t makereport.Template
-	var configJSON []byte
-
-	err := s.db.QueryRowContext(ctx,
-		`SELECT id, name, description, slug, data_source, config, created_at, updated_at
-		 FROM report_templates WHERE id = ?`, id,
-	).Scan(
-		&t.ID, &t.Name, &t.Description, &t.Slug, &t.DataSource.Type,
-		&configJSON, &t.CreatedAt, &t.UpdatedAt,
-	)
+	t, err := scanTemplate(s.db.QueryRowContext(ctx,
+		`SELECT `+templateColumns+` FROM report_templates WHERE id = ?`, id,
+	))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("template %s: %w", id, makereport.ErrNotFound)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("query template: %w", err)
 	}
-
-	if err := json.Unmarshal(configJSON, &t.Config); err != nil {
-		return nil, fmt.Errorf("unmarshal config: %w", err)
-	}
-
-	return &t, nil
+	return t, nil
 }
 
 func (s *SQLiteStorage) GetBySlug(ctx context.Context, slug string) (*makereport.Template, error) {
-	var t makereport.Template
-	var configJSON []byte
-
-	err := s.db.QueryRowContext(ctx,
-		`SELECT id, name, description, slug, data_source, config, created_at, updated_at
-		 FROM report_templates WHERE slug = ?`, slug,
-	).Scan(
-		&t.ID, &t.Name, &t.Description, &t.Slug, &t.DataSource.Type,
-		&configJSON, &t.CreatedAt, &t.UpdatedAt,
-	)
+	t, err := scanTemplate(s.db.QueryRowContext(ctx,
+		`SELECT `+templateColumns+` FROM report_templates WHERE slug = ?`, slug,
+	))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("template with slug %q: %w", slug, makereport.ErrNotFound)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("query template: %w", err)
 	}
-
-	if err := json.Unmarshal(configJSON, &t.Config); err != nil {
-		return nil, fmt.Errorf("unmarshal config: %w", err)
-	}
-
-	return &t, nil
+	return t, nil
 }
 
 func (s *SQLiteStorage) Update(ctx context.Context, t *makereport.Template) error {
@@ -95,11 +79,16 @@ func (s *SQLiteStorage) Update(ctx context.Context, t *makereport.Template) erro
 		return fmt.Errorf("marshal config: %w", err)
 	}
 
+	paramsJSON, err := marshalStaticParams(t.DataSource.StaticParams)
+	if err != nil {
+		return err
+	}
+
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE report_templates
-		 SET name=?, description=?, slug=?, data_source=?, config=?, updated_at=?
+		 SET name=?, description=?, slug=?, data_source=?, static_params=?, config=?, updated_at=?
 		 WHERE id=?`,
-		t.Name, t.Description, t.Slug, t.DataSource.Type, configJSON,
+		t.Name, t.Description, t.Slug, t.DataSource.Type, paramsJSON, configJSON,
 		t.UpdatedAt, t.ID,
 	)
 	if err != nil {
@@ -153,7 +142,7 @@ func (s *SQLiteStorage) List(ctx context.Context, skip, limit int) ([]*makerepor
 	}
 
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, name, description, slug, data_source, config, created_at, updated_at
+		`SELECT `+templateColumns+`
 		 FROM report_templates ORDER BY created_at DESC
 		 LIMIT ? OFFSET ?`, limit, skip,
 	)
@@ -164,18 +153,11 @@ func (s *SQLiteStorage) List(ctx context.Context, skip, limit int) ([]*makerepor
 
 	var templates []*makereport.Template
 	for rows.Next() {
-		var t makereport.Template
-		var configJSON []byte
-		if err := rows.Scan(
-			&t.ID, &t.Name, &t.Description, &t.Slug, &t.DataSource.Type,
-			&configJSON, &t.CreatedAt, &t.UpdatedAt,
-		); err != nil {
+		t, err := scanTemplate(rows)
+		if err != nil {
 			return nil, fmt.Errorf("scan template: %w", err)
 		}
-		if err := json.Unmarshal(configJSON, &t.Config); err != nil {
-			return nil, fmt.Errorf("unmarshal config: %w", err)
-		}
-		templates = append(templates, &t)
+		templates = append(templates, t)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("iterate templates: %w", err)
@@ -185,4 +167,36 @@ func (s *SQLiteStorage) List(ctx context.Context, skip, limit int) ([]*makerepor
 		templates = []*makereport.Template{}
 	}
 	return templates, nil
+}
+
+// marshalStaticParams encodes data source parameters; nil is stored as "{}".
+func marshalStaticParams(params map[string]interface{}) (string, error) {
+	if params == nil {
+		return "{}", nil
+	}
+	encoded, err := json.Marshal(params)
+	if err != nil {
+		return "", fmt.Errorf("marshal static params: %w", err)
+	}
+	return string(encoded), nil
+}
+
+// scanTemplate reads one row of templateColumns from a *sql.Row or *sql.Rows.
+func scanTemplate(row interface{ Scan(dest ...any) error }) (*makereport.Template, error) {
+	var t makereport.Template
+	var paramsJSON, configJSON []byte
+
+	if err := row.Scan(
+		&t.ID, &t.Name, &t.Description, &t.Slug, &t.DataSource.Type,
+		&paramsJSON, &configJSON, &t.CreatedAt, &t.UpdatedAt,
+	); err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(paramsJSON, &t.DataSource.StaticParams); err != nil {
+		return nil, fmt.Errorf("unmarshal static params: %w", err)
+	}
+	if err := json.Unmarshal(configJSON, &t.Config); err != nil {
+		return nil, fmt.Errorf("unmarshal config: %w", err)
+	}
+	return &t, nil
 }

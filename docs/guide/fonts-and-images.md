@@ -123,11 +123,11 @@ Refer to an image by its ID with the `asset` helper:
 <img src="{{asset "farmer-1"}}" alt="Farmer">
 ```
 
-On the `HTML Template` tab, typing `{{` also offers your assets by ID.
+On the `HTML Template` and `Header & Footer` tabs, typing `{{` also offers your assets by ID, and after `{{asset ` only images are offered.
 
 ## Upload an image in the designer
 
-The `Assets` tab uploads a one-off image. Pick a file and choose an asset ID (lowercase letters, numbers and hyphens). `Insert` adds the `<img>` tag for it to the end of your template.
+The `Assets` tab uploads a one-off image. Pick a file and choose an asset ID (lowercase letters, numbers and hyphens). `Insert` adds the `<img>` tag for it where your cursor last was, in the template, header or footer, or at the end of the template if you have not clicked in an editor yet.
 
 ![The Assets tab showing one image with its ID, its size, an Insert button and a delete button, and an Upload image button.](./assets/assets-panel.png)
 

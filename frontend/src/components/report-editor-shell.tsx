@@ -124,9 +124,12 @@ function EditorLayout({
         </CollapsiblePanel>
 
         <Box style={{ flex: 1, minWidth: 0 }}>
+          {/* Hidden panels stay mounted: the default mode tears down their
+              effects, which destroys the CodeMirror views and undo history. */}
           <Tabs
             value={activeTab}
             onChange={onTabChange}
+            keepMountedMode="display-none"
             className={tabsPart.className}
             style={tabsPart.style}
           >

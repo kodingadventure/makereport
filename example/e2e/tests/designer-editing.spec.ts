@@ -1,0 +1,224 @@
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
+import { expect, test } from "../support/fixtures";
+
+const TEMPLATE = "Conditional CSS Formatting";
+const ASSETS_API = "/designer/api/assets";
+// A 1x1 transparent PNG.
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+// The server writes uploads into example/assets, which no run wipes.
+let uploadedId: string | null = null;
+
+test.afterEach(async ({ request }) => {
+  if (!uploadedId) return;
+  const response = await request.delete(`${ASSETS_API}/${uploadedId}`);
+  // 404: the test failed before the upload went through.
+  expect([204, 404]).toContain(response.status());
+  uploadedId = null;
+});
+
+async function openTemplate(page: Page) {
+  await page.goto("/templates/designer");
+  await page
+    .getByRole("row", { name: new RegExp(TEMPLATE) })
+    .getByTitle("Edit")
+    .click();
+  await expect(page.getByText(`Raw Template — ${TEMPLATE}`)).toBeVisible();
+}
+
+const openTab = (page: Page, name: string) => page.getByRole("tab", { name }).click();
+
+// The first editor of the tab: the template HTML, or the header.
+const firstEditor = (page: Page, tab: string) => page.getByRole("tabpanel", { name: tab }).getByRole("textbox").first();
+
+async function uploadImage(request: APIRequestContext) {
+  const id = `e2e-image-${Date.now().toString(36)}`;
+  const file = { name: `${id}.png`, mimeType: "image/png", buffer: PNG };
+  const response = await request.post(ASSETS_API, { multipart: { id, file } });
+  expect(response.status()).toBe(201);
+  uploadedId = id;
+  return id;
+}
+
+async function insertImage(page: Page, id: string) {
+  await openTab(page, "Assets");
+  await page
+    .getByRole("tabpanel", { name: "Assets" })
+    .locator(".mantine-Card-root")
+    .filter({ has: page.getByText(id, { exact: true }) })
+    .last()
+    .getByRole("button", { name: "Insert" })
+    .click();
+}
+
+// Replaces the editor's content and leaves the cursor where `^` is.
+async function writeWithCursor(page: Page, editor: Locator, marked: string) {
+  const at = marked.indexOf("^");
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(marked.slice(0, at) + marked.slice(at + 1));
+  await page.keyboard.press("ControlOrMeta+Home");
+  for (let i = 0; i < at; i++) await page.keyboard.press("ArrowRight");
+}
+
+async function typeOnNewLine(page: Page, editor: Locator, text: string) {
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type(text);
+}
+
+// CodeMirror lays out its gutter from measurements, which an editor built in a
+// hidden tab has to take again once the tab is shown.
+async function expectGutterAligned(editor: Locator) {
+  const number = editor.locator(".cm-lineNumbers .cm-gutterElement").filter({ hasText: /^1$/ });
+  const line = editor.locator(".cm-line").first();
+  await expect(number).toBeVisible();
+  await expect
+    .poll(async () => Math.abs(((await number.boundingBox())?.y ?? -100) - ((await line.boundingBox())?.y ?? 100)))
+    .toBeLessThan(2);
+}
+
+test("designer: undo history survives a tab switch", async ({ page }) => {
+  await openTemplate(page);
+  const editor = firstEditor(page, "HTML Template");
+  await expect(editor).toContainText("{{");
+  const before = await editor.innerText();
+
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.insertText("UNDO-MARKER");
+  await expect(editor).toContainText("UNDO-MARKER");
+
+  await openTab(page, "Assets");
+  await openTab(page, "HTML Template");
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+z");
+
+  await expect(editor).not.toContainText("UNDO-MARKER");
+  await expect(editor).toHaveText(before, { useInnerText: true });
+
+  await openTab(page, "Header & Footer");
+  const editors = page.getByRole("tabpanel", { name: "Header & Footer" }).locator(".cm-editor");
+  await expect(editors).toHaveCount(2);
+  await expectGutterAligned(editors.nth(0));
+  await expectGutterAligned(editors.nth(1));
+});
+
+test("designer: an uploaded image stays listed and is suggested right away", async ({ page }) => {
+  const assetId = `e2e-image-${Date.now().toString(36)}`;
+  const assets = page.getByRole("tabpanel", { name: "Assets" });
+  const card = assets.getByText(assetId, { exact: true }).last();
+
+  await openTemplate(page);
+
+  await test.step("upload an image", async () => {
+    await openTab(page, "Assets");
+    const chooser = page.waitForEvent("filechooser");
+    await assets.getByRole("button", { name: "Upload image" }).click();
+    await (await chooser).setFiles({ name: `${assetId}.png`, mimeType: "image/png", buffer: PNG });
+    await expect(assets.getByRole("textbox", { name: "Asset ID" })).toHaveValue(assetId);
+    uploadedId = assetId;
+    await assets.getByRole("button", { name: "Upload", exact: true }).click();
+    await expect(card).toBeVisible();
+  });
+
+  await test.step("the image is still listed after a tab switch", async () => {
+    await openTab(page, "HTML Template");
+    await openTab(page, "Assets");
+    await expect(card).toBeVisible();
+  });
+
+  // Every image the server lists, and nothing else: no data fields.
+  const listed = await page.request.get(`${ASSETS_API}?limit=100`);
+  const imageIds = ((await listed.json()) as { data: { id: string }[] }).data.map((a) => a.id).sort();
+
+  for (const tab of ["HTML Template", "Header & Footer"]) {
+    await test.step(`{{asset suggests it on the ${tab} tab`, async () => {
+      await openTab(page, tab);
+      const panel = page.getByRole("tabpanel", { name: tab });
+      const editor = firstEditor(page, tab);
+      await typeOnNewLine(page, editor, "{{asset ");
+
+      const popup = panel.locator(".cm-tooltip-autocomplete");
+      await expect(popup.getByRole("option").filter({ hasText: assetId })).toBeVisible();
+      await expect
+        .poll(async () => (await popup.locator(".cm-completionLabel").allTextContents()).sort())
+        .toEqual(imageIds);
+
+      await popup.getByRole("option").filter({ hasText: assetId }).click();
+      await expect(editor).toContainText(`{{asset "${assetId}"}}`);
+    });
+  }
+});
+
+test("designer: Insert appends to a template nobody has clicked in, and Undo takes it back", async ({ page }) => {
+  const id = await uploadImage(page.request);
+  await openTemplate(page);
+  const editor = firstEditor(page, "HTML Template");
+  await expect(editor).toContainText("{{");
+  const before = await editor.innerText();
+
+  await insertImage(page, id);
+
+  await expect(page.getByRole("tab", { name: "HTML Template" })).toHaveAttribute("aria-selected", "true");
+  await expect(editor).toBeFocused();
+  const added = editor.locator(".cm-line").last();
+  await expect(added).toHaveText(`<img src="{{asset "${id}"}}">`);
+  await expect(added).toBeInViewport();
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(editor).toHaveText(before, { useInnerText: true });
+});
+
+test("designer: Insert goes where the cursor last was", async ({ page }) => {
+  const id = await uploadImage(page.request);
+  const img = `<img src="{{asset "${id}"}}">`;
+  await openTemplate(page);
+  const html = firstEditor(page, "HTML Template");
+  await expect(html).toContainText("{{");
+
+  await test.step("in the middle of the HTML", async () => {
+    await writeWithCursor(page, html, "<p>first</p><p>sec^ond</p>");
+    await insertImage(page, id);
+    await expect(html).toBeFocused();
+    await expect(html).toHaveText(`<p>first</p><p>sec${img}ond</p>`);
+  });
+
+  await test.step("after the tag the cursor is inside of", async () => {
+    await writeWithCursor(page, html, '<p class="x^">text</p>');
+    await insertImage(page, id);
+    await expect(html).toHaveText(`<p class="x">${img}text</p>`);
+  });
+
+  await test.step("where the cursor is after Format", async () => {
+    await writeWithCursor(page, html, "<div><p>first</p><p>sec^ond</p></div>");
+    await page.getByRole("tabpanel", { name: "HTML Template" }).getByRole("button", { name: "Format" }).first().click();
+    await expect(html.locator(".cm-line").filter({ hasText: "second" })).toHaveText("<p>second</p>");
+    await insertImage(page, id);
+    await expect(html.locator(".cm-line").filter({ hasText: id })).toHaveText(`<p>sec${img}ond</p>`);
+  });
+
+  await test.step("in the footer", async () => {
+    const template = await html.innerText();
+    await openTab(page, "Header & Footer");
+    const editors = page.getByRole("tabpanel", { name: "Header & Footer" }).locator(".cm-content");
+    const header = editors.nth(0);
+    const footer = editors.nth(1);
+    await writeWithCursor(page, footer, "<div>foot^er</div>");
+    await insertImage(page, id);
+
+    await expect(page.getByRole("tab", { name: "Header & Footer" })).toHaveAttribute("aria-selected", "true");
+    await expect(footer).toBeFocused();
+    await expect(footer).toHaveText(`<div>foot${img}er</div>`);
+    await expect(header).not.toContainText(id);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(footer).toHaveText("<div>footer</div>");
+
+    await openTab(page, "HTML Template");
+    await expect(html).toHaveText(template, { useInnerText: true });
+  });
+});

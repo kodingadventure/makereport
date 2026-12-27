@@ -179,11 +179,11 @@ type CreateTemplateRequest struct {
 }
 
 // UpdateTemplateRequest is the request body for updating a template.
-// Slug is a pointer so that clearing it back to empty can be distinguished
-// from omitting it entirely; Name and Description use empty-string-means-unset.
+// Description and Slug are pointers so that clearing one back to empty can be
+// distinguished from omitting it entirely; Name uses empty-string-means-unset.
 type UpdateTemplateRequest struct {
 	Name        string            `json:"name"`
-	Description string            `json:"description"`
+	Description *string           `json:"description"`
 	Slug        *string           `json:"slug"`
 	DataSource  *DataSourceConfig `json:"dataSource"`
 	Config      *ReportConfig     `json:"config"`
