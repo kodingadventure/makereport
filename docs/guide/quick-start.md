@@ -5,17 +5,17 @@ This page answers one question: how do you get the designer running in a new Go 
 
 ## Before you start
 
-You need Go and Fagus, a program that turns HTML into PDF. The versions are in [Requirements](https://github.com/kodingadventure/goweasy/blob/main/README.md#requirements) and the install commands in [PDF engine setup](./pdf-engine.md); they are not repeated here. Without Fagus the designer still runs and the preview works, but Download PDF fails.
+You need Go and Fagus, a program that turns HTML into PDF. The versions are in [Requirements](https://github.com/kodingadventure/makereport/blob/main/README.md#requirements) and the install commands in [PDF engine setup](./pdf-engine.md); they are not repeated here. Without Fagus the designer still runs and the preview works, but Download PDF fails.
 
 ## Create a project
 
 ```sh
 mkdir reports && cd reports
 go mod init example.com/reports
-go get github.com/kodingadventure/goweasy@main
+go get github.com/kodingadventure/makereport@main
 ```
 
-The goweasy repository is private for now and has no version tag yet. Tell Go not to look for it in the public proxy, and make sure git has credentials for GitHub:
+The makereport repository is private for now and has no version tag yet. Tell Go not to look for it in the public proxy, and make sure git has credentials for GitHub:
 
 ```sh
 go env -w GOPRIVATE='github.com/kodingadventure/*'
@@ -36,8 +36,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/kodingadventure/goweasy"
-	"github.com/kodingadventure/goweasy/datasource"
+	"github.com/kodingadventure/makereport"
+	"github.com/kodingadventure/makereport/datasource"
 )
 
 type order struct {
@@ -48,10 +48,10 @@ type order struct {
 }
 
 func main() {
-	gw := goweasy.New()
-	gw.SetBasePath("/designer")
+	engine := makereport.New()
+	engine.SetBasePath("/designer")
 
-	gw.RegisterDataSource("orders", datasource.New(
+	engine.RegisterDataSource("orders", datasource.New(
 		func(ctx context.Context, params map[string]interface{}) ([]order, error) {
 			return []order{
 				{ID: "ORD-001", Customer: "Jane Smith", Amount: 1500.00, Status: "Completed"},
@@ -61,7 +61,7 @@ func main() {
 	))
 
 	mux := http.NewServeMux()
-	mux.Handle("/designer/", gw.Handler())
+	mux.Handle("/designer/", engine.Handler())
 
 	srv := &http.Server{Addr: ":3000", Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	log.Fatal(srv.ListenAndServe())
@@ -115,11 +115,11 @@ Fiber v3 is supported through the `fiberadapter` package. Replace the mux and se
 
 ```go
 app := fiber.New()
-fiberadapter.RegisterRoutes(app, gw)
+fiberadapter.RegisterRoutes(app, engine)
 log.Fatal(app.Listen(":3000"))
 ```
 
-Swap the imports too: drop `net/http` and `time`, add `github.com/gofiber/fiber/v3` and `github.com/kodingadventure/goweasy/fiberadapter`, then run `go mod tidy`. The designer is still at `http://localhost:3000/designer/`. For chi, Gin and Echo, see [Mounting on your server](./mounting.md).
+Swap the imports too: drop `net/http` and `time`, add `github.com/gofiber/fiber/v3` and `github.com/kodingadventure/makereport/fiberadapter`, then run `go mod tidy`. The designer is still at `http://localhost:3000/designer/`. For chi, Gin and Echo, see [Mounting on your server](./mounting.md).
 
 ## Two things to know now
 

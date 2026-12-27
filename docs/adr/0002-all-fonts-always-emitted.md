@@ -1,6 +1,6 @@
 # All registered fonts are always emitted as @font-face; no per-template list
 
-Structured mode (and its per-node `ReportTree` that could be walked to find exactly which fonts a template used) was removed — goweasy is raw-mode only. A template's `RawCSS`/`RawHTML` may reference any font-family name in hand-written CSS (e.g. `.commic-1 { font-family: 'Brand Sans', sans-serif; }`), and goweasy has no reliable way to know which family names are actually referenced inside a free-form string.
+Structured mode (and its per-node `ReportTree` that could be walked to find exactly which fonts a template used) was removed — makereport is raw-mode only. A template's `RawCSS`/`RawHTML` may reference any font-family name in hand-written CSS (e.g. `.commic-1 { font-family: 'Brand Sans', sans-serif; }`), and makereport has no reliable way to know which family names are actually referenced inside a free-form string.
 
 We decided the renderer emits an `@font-face` rule for every Font registered in `AssetStorage` on every render, rather than requiring an explicit per-template active-font list. The designer's CSS editor autocompletes family names from the same registry, so anything the editor suggests is guaranteed to already be available at render time — there is no "selected in the picker but not actually wired up" failure mode.
 

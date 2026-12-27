@@ -46,12 +46,12 @@ it never touches `example/data/`. It is not part of `moon ci`; CI runs it as a
 separate step.
 
 PDF tests skip when Fagus is missing. CI sets
-`GOWEASY_REQUIRE_PDF_ENGINE=1`, which turns that skip into a failure.
+`MAKEREPORT_REQUIRE_PDF_ENGINE=1`, which turns that skip into a failure.
 
 ## Running the example app
 
-`example/` is a separate Go module (`github.com/kodingadventure/goweasy/example`)
-with a realistic invoicing app built on goweasy: seeded templates and data
+`example/` is a separate Go module (`github.com/kodingadventure/makereport/example`)
+with a realistic invoicing app built on makereport: seeded templates and data
 sources in `example/showcase/`, and a React front end in `example/frontend/`.
 Tool versions (Node, Go, golangci-lint) are pinned in `.moon/toolchains.yml`
 and installed by [moon](https://moonrepo.dev); run everything through
@@ -65,7 +65,7 @@ moon run dev               # the designer dev server (:5173) against the example
 ```
 
 PDF output needs Fagus (`moon run install-fagus`). The example runs `fagus`
-unless `GOWEASY_PDF_ENGINE` names another path (see `example/.env.example`).
+unless `MAKEREPORT_PDF_ENGINE` names another path (see `example/.env.example`).
 
 ## User guide
 
@@ -119,7 +119,7 @@ interactive terminal.
 
 A published tag can never be reused, because the Go checksum database remembers
 its content. To try a change in a consumer before releasing it, run
-`go get github.com/kodingadventure/goweasy@main`, or publish a `vX.Y.Z-rc.N`
+`go get github.com/kodingadventure/makereport@main`, or publish a `vX.Y.Z-rc.N`
 candidate (`@latest` prefers stable releases over it).
 
 ### Release notes
@@ -148,7 +148,7 @@ candidate to that section until the stable version is out.
 ## Project layout
 
 ```
-*.go (repo root)     Public package goweasy — Goweasy struct, domain model
+*.go (repo root)     Public package makereport — Engine struct, domain model
                      types (defined here), Storage/DataSource/PDFGenerator interfaces,
                      the net/http Handler, go:embed frontend serving, schema
                      inference.
@@ -163,9 +163,9 @@ internal/pdf/        Fagus PDF generator: engine detection, and the Go
 frontend/            React 19 + Mantine + Vite designer UI. The built bundle
                      frontend/build/widget.js is committed and embedded at
                      compile time. frontend/embed/ holds the
-                     <GoWeasyDesigner/> copy-paste contract, go:embedded for
-                     cmd/goweasy-sync.
-cmd/goweasy-sync/    CLI consumer apps `go run` to sync the embed contract
+                     <MakeReportDesigner/> copy-paste contract, go:embedded for
+                     cmd/makereport-sync.
+cmd/makereport-sync/ CLI consumer apps `go run` to sync the embed contract
                      into their own source tree (see
                      docs/guide/embedding.md).
 example/             Separate Go module: the example app (showcase/ holds the

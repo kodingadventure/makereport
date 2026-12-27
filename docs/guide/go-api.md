@@ -1,7 +1,7 @@
 # Go API
 <!-- {% raw %} -->
 
-This page answers one question: how do you use goweasy from Go code and replace its parts?
+This page answers one question: how do you use makereport from Go code and replace its parts?
 
 ## Programmatic usage
 
@@ -14,7 +14,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/kodingadventure/goweasy"
+	"github.com/kodingadventure/makereport"
 )
 
 type OrdersDataSource struct{}
@@ -28,23 +28,23 @@ func (o *OrdersDataSource) Fetch(ctx context.Context, params map[string]interfac
 func (o *OrdersDataSource) TestConnection(ctx context.Context) error { return nil }
 
 func main() {
-	gw := goweasy.New()
-	gw.RegisterDataSource("orders", &OrdersDataSource{})
+	engine := makereport.New()
+	engine.RegisterDataSource("orders", &OrdersDataSource{})
 
 	// Set up fonts from a local directory.
-	assets, err := goweasy.NewLocalAssetStorage("./assets")
+	assets, err := makereport.NewLocalAssetStorage("./assets")
 	if err != nil {
 		log.Fatalf("asset storage: %v", err)
 	}
-	gw.SetAssetStorage(assets)
-	gw.SetFontStorage(assets)
+	engine.SetAssetStorage(assets)
+	engine.SetFontStorage(assets)
 	assets.SetFontDirectory("./fonts")
 	if err := assets.RescanFonts(context.Background()); err != nil {
 		log.Printf("font scan failed: %v", err)
 	}
 
 	// Serves /api/* + the embedded designer UI.
-	srv := &http.Server{Addr: ":3000", Handler: gw.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Addr: ":3000", Handler: engine.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	log.Fatal(srv.ListenAndServe())
 }
 ```
@@ -52,16 +52,16 @@ func main() {
 Or render directly, with no HTTP layer at all:
 
 ```go
-config := &goweasy.ReportConfig{
+config := &makereport.ReportConfig{
 	RawHTML: `<h1>Hello {{name}}</h1>`,
 }
-html, err := gw.RenderHTML(ctx, config, map[string]any{"name": "World"})
-pdfBytes, err := gw.RenderPDF(ctx, config, map[string]any{"name": "World"})
+html, err := engine.RenderHTML(ctx, config, map[string]any{"name": "World"})
+pdfBytes, err := engine.RenderPDF(ctx, config, map[string]any{"name": "World"})
 ```
 
 See `example_test.go` for runnable versions and `example/` for a fuller app
 with several data sources (see
-[Running the example app](https://github.com/kodingadventure/goweasy/blob/main/CONTRIBUTING.md#running-the-example-app)).
+[Running the example app](https://github.com/kodingadventure/makereport/blob/main/CONTRIBUTING.md#running-the-example-app)).
 
 ## Data sources from a function
 
@@ -77,7 +77,7 @@ orders := datasource.New(
 		return db.PingContext(ctx)
 	}),
 )
-gw.RegisterDataSource("orders", orders)
+engine.RegisterDataSource("orders", orders)
 ```
 
 The function may return one struct, which reaches the template as a single
@@ -89,16 +89,16 @@ test always succeeds.
 ## PDF engine
 
 The built-in PDF generator runs a PDF engine: the Fagus program, given as a
-command name or a path. The default is the `GOWEASY_PDF_ENGINE` environment
+command name or a path. The default is the `MAKEREPORT_PDF_ENGINE` environment
 variable, else `fagus` on `PATH`. To install it, see
 [PDF engine setup](./pdf-engine.md).
 
 ```go
-gw.SetPDFEngine("/usr/local/bin/fagus") // "" restores the default
+engine.SetPDFEngine("/usr/local/bin/fagus") // "" restores the default
 
-info, err := goweasy.CheckPDFEngine(ctx, "/usr/local/bin/fagus")
+info, err := makereport.CheckPDFEngine(ctx, "/usr/local/bin/fagus")
 if err != nil {
-	var ee *goweasy.PDFEngineError
+	var ee *makereport.PDFEngineError
 	if errors.As(err, &ee) {
 		log.Printf("engine unusable: %s", ee.Code)
 	}
@@ -106,7 +106,7 @@ if err != nil {
 	log.Printf("%s %s", info.Kind, info.Version)
 }
 
-for _, e := range goweasy.FindPDFEngines(ctx) { // ready engines first
+for _, e := range makereport.FindPDFEngines(ctx) { // ready engines first
 	log.Printf("%s ready=%v", e.Path, e.Problem == nil)
 }
 ```
@@ -126,7 +126,7 @@ for _, e := range goweasy.FindPDFEngines(ctx) { // ready engines first
   show them to operators, not to end users.
 - `PDFEngineKindFagus` is the value of `Kind`. The list may grow.
 - `IsTemplateError(err)` tells a broken template (its message is written for
-  the template author) from an engine or other failure.
+  the template author) from a PDF engine or other failure.
 - For how the HTTP API reports an engine error or a broken template, see
   [Errors](./rest-api.md#errors).
 
@@ -138,14 +138,14 @@ for _, e := range goweasy.FindPDFEngines(ctx) { // ready engines first
 | `DataSource`  | none (you register your own)      | `Fetch(params)` returns rows or a single object + `TestConnection()`; schema is auto-inferred, no manual field declarations |
 | `AssetStorage` | none (built-in: `NewLocalAssetStorage(dir)`) | Store uploaded images and resolve them for `{{asset}}` — `Create`/`Get`/`List`/`Delete`/`ResolveURL`; must leave font faces out of `List` |
 | `FontStorage` | none (`LocalAssetStorage` implements it too) | Font records for `@font-face` — `CreateFont`/`GetFont`/`ListFonts`/`DeleteFont` |
-| `PDFGenerator`| built-in (runs Fagus)             | `Generate(ctx, html) ([]byte, error)`; default runs a [PDF engine](#pdf-engine) (`GOWEASY_PDF_ENGINE`, else `fagus`; set one with `SetPDFEngine`); implements `PolicyAwarePDFGenerator` |
+| `PDFGenerator`| built-in (runs Fagus)             | `Generate(ctx, html) ([]byte, error)`; default runs a [PDF engine](#pdf-engine) (`MAKEREPORT_PDF_ENGINE`, else `fagus`; set one with `SetPDFEngine`); implements `PolicyAwarePDFGenerator` |
 
-Swap any of them with `gw.SetStorage(...)`, `gw.RegisterDataSource(name, ...)`,
-`gw.SetAssetStorage(...)`, `gw.SetFontStorage(...)`, `gw.SetPDFGenerator(...)`.
+Swap any of them with `engine.SetStorage(...)`, `engine.RegisterDataSource(name, ...)`,
+`engine.SetAssetStorage(...)`, `engine.SetFontStorage(...)`, `engine.SetPDFGenerator(...)`.
 
 Two more hooks control error reporting (see [Errors](./rest-api.md#errors)):
-`gw.SetLogger(*slog.Logger)` receives the details of errors withheld from API
-callers (default `slog.Default()`), and `goweasy.PublicError(err)` marks an
+`engine.SetLogger(*slog.Logger)` receives the details of errors withheld from API
+callers (default `slog.Default()`), and `makereport.PublicError(err)` marks an
 error from your own code as safe to show.
 
 ## Storage
@@ -164,24 +164,24 @@ type Storage interface {
 ## Storage error contract
 
 - The template `Storage` has a strict error contract (see
-  [ADR 0019](https://github.com/kodingadventure/goweasy/blob/main/docs/adr/0019-storage-error-contract.md)). `Get`, `GetBySlug`,
-  `Update` and `Delete` wrap `goweasy.ErrNotFound` for an unknown id or slug,
-  and the API answers `404`. `Create` and `Update` wrap `goweasy.ErrSlugInUse`
+  [ADR 0019](https://github.com/kodingadventure/makereport/blob/main/docs/adr/0019-storage-error-contract.md)). `Get`, `GetBySlug`,
+  `Update` and `Delete` wrap `makereport.ErrNotFound` for an unknown id or slug,
+  and the API answers `404`. `Create` and `Update` wrap `makereport.ErrSlugInUse`
   when a non-empty slug belongs to another template, and the API answers
   `409`. Any other error is a failure and answers `500`; it is logged, not
   shown. The API sets `CreatedAt` and `UpdatedAt`; a `Storage` stores them as
   given. A `Storage` that returns a plain error for an unknown id produces
   `500`.
 - `DELETE /api/assets/{id}` answers `404` for an unknown id when the
-  `AssetStorage` returns an error wrapping `goweasy.ErrNotFound`
+  `AssetStorage` returns an error wrapping `makereport.ErrNotFound`
   (`LocalAssetStorage` does); other errors stay `500`.
 
 ## Your own AssetStorage
 
 An asset ID is chosen by the person who uploads the file. `Create` must reject
-an ID that fails `goweasy.ValidAssetID` (lowercase letters and numbers in
-segments joined by single hyphens) by returning `goweasy.ErrInvalidAssetID`,
-and an ID that is taken by returning `goweasy.ErrAssetIDExists`. The API
+an ID that fails `makereport.ValidAssetID` (lowercase letters and numbers in
+segments joined by single hyphens) by returning `makereport.ErrInvalidAssetID`,
+and an ID that is taken by returning `makereport.ErrAssetIDExists`. The API
 answers `400` and `409`, and sends the error's text to the caller, including any
 text you wrap around it.
 
@@ -192,8 +192,8 @@ With it, the preview loads uploaded images from
 `<base URL>/api/assets/{id}/content`:
 
 ```go
-gw.SetBasePath("/designer")
-gw.SetBaseURL("https://host/designer")
+engine.SetBasePath("/designer")
+engine.SetBaseURL("https://host/designer")
 ```
 
 The URL must include the base path, with no trailing slash. Without the base

@@ -7,22 +7,22 @@ Both come from places your server controls, so a template cannot reach for anyth
 
 ## Set up a storage for both
 
-Create one local asset storage and tell goweasy to use it for images and fonts:
+Create one local asset storage and tell makereport to use it for images and fonts:
 
 ```go
-assets, err := goweasy.NewLocalAssetStorage("./assets")
+assets, err := makereport.NewLocalAssetStorage("./assets")
 if err != nil {
 	log.Fatalf("asset storage: %v", err)
 }
-gw.SetAssetStorage(assets)
-gw.SetFontStorage(assets)
+engine.SetAssetStorage(assets)
+engine.SetFontStorage(assets)
 ```
 
 Do this at startup, before you serve requests.
 
 ## Fonts
 
-goweasy auto-discovers font files from a directory you configure at startup. There is no upload step: drop the files into a folder organized by family and goweasy registers them automatically. Point goweasy at the folder and scan once at startup:
+makereport auto-discovers font files from a directory you configure at startup. There is no upload step: drop the files into a folder organized by family and makereport registers them automatically. Point makereport at the folder and scan once at startup:
 
 ```go
 assets.SetFontDirectory("./fonts")
@@ -47,7 +47,7 @@ fonts/
 
 Fonts are read only from a folder on disk. If you ship fonts inside your binary (for example with `embed.FS`), write them to a folder at startup and pass that folder to `assets.SetFontDirectory`.
 
-goweasy reads `.ttf`, `.otf`, `.woff` and `.woff2` files. `RescanFonts` reads each file's SFNT metadata to detect family, weight, and style, then groups them into the 4-slot model (Regular, Bold, Italic, BoldItalic). A file whose metadata cannot be read, such as WOFF2, is identified by its file name. Variable fonts are supported — a variable font file fills the Regular or Italic slot and carries a `font-weight` range for interpolation.
+makereport reads `.ttf`, `.otf`, `.woff` and `.woff2` files. `RescanFonts` reads each file's SFNT metadata to detect family, weight, and style, then groups them into the 4-slot model (Regular, Bold, Italic, BoldItalic). A file whose metadata cannot be read, such as WOFF2, is identified by its file name. Variable fonts are supported — a variable font file fills the Regular or Italic slot and carries a `font-weight` range for interpolation.
 
 Other weights, such as Light or Medium, go into the nearest slot: up to 550 counts for Regular or Italic, above that for Bold or BoldItalic. A slot holds one file, and the file closest to 400 or 700 wins it. A file that gets no slot is skipped without a warning, and so is a family with no file for the Regular slot.
 
@@ -81,7 +81,7 @@ Each rescan does a full clear and rebuild — fonts removed from the directory a
 
 ## Images from a folder
 
-goweasy can also discover image files from a directory, deriving human-readable asset IDs from filenames. Use this for logos, icons, and other static images referenced in templates via `{{asset "..."}}`.
+makereport can also discover image files from a directory, deriving human-readable asset IDs from filenames. Use this for logos, icons, and other static images referenced in templates via `{{asset "..."}}`.
 
 Put all image files in one flat folder and scan it, the same way:
 

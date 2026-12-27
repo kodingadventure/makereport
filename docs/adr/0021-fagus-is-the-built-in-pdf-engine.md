@@ -2,12 +2,12 @@
 
 The built-in generator ran WeasyPrint in a new Python process for every PDF. That was slow and used a lot of memory on long tables, and every host had to install Python. [Fagus](https://github.com/nforst/fagus), a single program that turns HTML and CSS into PDF, did the same work with far less CPU and memory.
 
-We decided that Fagus replaces WeasyPrint as the one built-in engine. goweasy starts one `fagus worker` process per document. The rules of [ADR 0006](./0006-url-fetch-policy.md) and the Go inlining of [ADR 0018](./0018-fetch-policy-enforced-in-go.md) stay.
+We decided that Fagus replaces WeasyPrint as the one built-in engine. makereport starts one `fagus worker` process per document. The rules of [ADR 0006](./0006-url-fetch-policy.md) and the Go inlining of [ADR 0018](./0018-fetch-policy-enforced-in-go.md) stay.
 
 ## Considered Options
 
 - **Keep WeasyPrint as a second choice**: rejected. It means two engines to maintain, and the slower one gains a host little.
-- **A long-lived Fagus process**: rejected. It does not give its memory back between documents, and `Goweasy` would need a `Close()`.
+- **A long-lived Fagus process**: rejected. It does not give its memory back between documents, and `Engine` would need a `Close()`.
 - **Download or bundle the program**: rejected for now. It can be added later without breaking hosts.
 
 ## Consequences

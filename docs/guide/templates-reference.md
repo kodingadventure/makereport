@@ -1,7 +1,7 @@
 # Template reference
 <!-- {% raw %} -->
 
-This page answers one question: what can a template use, and how does goweasy turn it into a page?
+This page answers one question: what can a template use, and how does makereport turn it into a page?
 
 ## How a template renders
 
@@ -46,7 +46,7 @@ and the Go backend (plus the data source and Fagus it calls out to).
 
 1. **Connect a data source.** In the browser you select a data source such as
    `orders`, which calls `POST /api/data-sources/{type}/test-fetch`. Go fetches
-   sample rows from the data source, goweasy infers a schema tree from them,
+   sample rows from the data source, makereport infers a schema tree from them,
    and the returned `sampleData` and `schemaTree` bring the Available Fields
    panel and Handlebars autocomplete to life.
 2. **Author the template.** In the browser's CodeMirror editor, typing a
@@ -67,7 +67,7 @@ and the Go backend (plus the data source and Fagus it calls out to).
 Key points:
 
 - **Schema discovery and rendering both start from the same `DataSource`** —
-  there's no separate "field declaration" step. goweasy walks the
+  there's no separate "field declaration" step. makereport walks the
   `Fetch` result and derives types (`string`/`number`/`boolean`/`object`/`array`)
   automatically. Array-shaped `Fetch` results are wrapped in a synthetic
   `rows` node (`rows.[0].id`, `rows.[0].customer.name`, ...) matching how
@@ -79,7 +79,7 @@ Key points:
   source that needs a parameter (for example `invoiceId`) should return sample
   data when the parameter is empty, so the designer has something to show.
 - **Preview and PDF use the same render, but their asset URLs differ.** For a
-  PDF, `{{asset}}` and the registered fonts are `file://` paths, which goweasy
+  PDF, `{{asset}}` and the registered fonts are `file://` paths, which makereport
   inlines before Fagus runs. In the preview (and in `RenderHTML`) they are
   `data:` URIs, or `<base URL>/api/assets/{id}/content` for an uploaded image
   when [`SetBaseURL`](./go-api.md#base-url) is set. The preview response also
@@ -152,7 +152,7 @@ separators: `1.234.567,50`).
 Page numbers are filled in by the PDF engine, so only the PDF has them right.
 
 Register your own on top of (or overriding) these with
-`Goweasy.RegisterHelpers(map[string]interface{}{...})` — they're available in
+`Engine.RegisterHelpers(map[string]interface{}{...})` — they're available in
 raw templates the same way.
 
 ## Designer editor support
@@ -206,10 +206,10 @@ and many printers cannot print the outermost few millimetres. Add top padding
 to a header, or bottom padding to a footer, to keep it clear of that area.
 
 ```go
-config := &goweasy.ReportConfig{
+config := &makereport.ReportConfig{
 	RawHeaderHTML: `<div class="banner">{{title}}</div>`,
-	Layout: goweasy.LayoutConfig{
-		Page:         &goweasy.PageSettings{Size: "A4", Margin: "20mm"},
+	Layout: makereport.LayoutConfig{
+		Page:         &makereport.PageSettings{Size: "A4", Margin: "20mm"},
 		HeaderMargin: "0 0", // banner bleeds edge-to-edge, ignoring the page margin
 	},
 }
@@ -290,15 +290,15 @@ invoice-lines render.
 
 ## Built-in styles
 
-goweasy adds its own CSS to every rendered document (see
-[ADR 0020](https://github.com/kodingadventure/goweasy/blob/main/docs/adr/0020-built-in-styles-opt-out.md)). It styles these
+makereport adds its own CSS to every rendered document (see
+[ADR 0020](https://github.com/kodingadventure/makereport/blob/main/docs/adr/0020-built-in-styles-opt-out.md)). It styles these
 elements and classes: `table`, `th`, `td`, `.row`, `.column`, `.section`,
 `.section-label`, `.field` (with `.field-label`, `.field-value` and
 `.field.stacked`), `hr`, `p` and `span`. A table therefore gets borders and
 bold, centred headers without any CSS from you.
 
 `.header` and `.footer` are the running elements of the page header and
-footer: goweasy places them in the page margin boxes. Do not use them as
+footer: makereport places them in the page margin boxes. Do not use them as
 ordinary class names in the body.
 
 To style everything yourself, set `layout.disableBuiltInStyles` to `true`

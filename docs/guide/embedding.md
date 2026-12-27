@@ -3,22 +3,22 @@
 
 This page answers one question: how do you put the designer inside your own React app?
 
-What goweasy actually ships for this is the `<goweasy-designer>` Custom
+What makereport actually ships for this is the `<makereport-designer>` Custom
 Element, served as `widget.js` (see
 [Mounting under a non-root path](./mounting.md#mounting-under-a-non-root-path)) — that's the only build
-artifact. `<GoWeasyDesigner/>` is **not** part of the goweasy package;
+artifact. `<MakeReportDesigner/>` is **not** part of the makereport package;
 there's no npm install for it. It's a small reference React wrapper
-around `<goweasy-designer>` that you copy into your own project — see step 2.
+around `<makereport-designer>` that you copy into your own project — see step 2.
 This split exists because a Custom Element is
 framework-agnostic (works from plain JS, Vue, Angular, ...), while a nice
-React call-site (`<GoWeasyDesigner templateId={...} onSave={...} />`)
+React call-site (`<MakeReportDesigner templateId={...} onSave={...} />`)
 needs a thin per-framework adapter on top of it.
 
 If your app is itself a React SPA with its own router and nav chrome (the
 common case — an admin panel, a back office), don't point users at the
 full-page `{basePath}` mount from
 [Mounting under a non-root path](./mounting.md#mounting-under-a-non-root-path). Instead render
-`<goweasy-designer>` (via your copy of the wrapper) as a route inside your
+`<makereport-designer>` (via your copy of the wrapper) as a route inside your
 own app: your nav bar, header, and sidebar stay on screen around it, and
 it's just another page as far as your router is concerned. Being a plain
 Custom Element, not an iframe, it also shares your page's viewport/scroll
@@ -32,17 +32,17 @@ instead of being boxed into a fixed-size frame.
 ```
 
 `/designer` here must be the exact `basePath` you passed to
-`gw.SetBasePath(...)` on the Go side (or `/widget.js` at the root if you
+`engine.SetBasePath(...)` on the Go side (or `/widget.js` at the root if you
 didn't call `SetBasePath` at all). This is a plain `<script>` tag, not a
-module import — it registers `<goweasy-designer>` as a global Custom
+module import — it registers `<makereport-designer>` as a global Custom
 Element the same way any other web-component library would. Add it once;
-every `<GoWeasyDesigner/>` you render anywhere in the app reuses the same
+every `<MakeReportDesigner/>` you render anywhere in the app reuses the same
 registration. No dynamic `document.createElement("script")`, no
 ready-state polling.
 
-## 2. Copy the React wrapper into your project — goweasy doesn't ship it
+## 2. Copy the React wrapper into your project — makereport doesn't ship it
 
-`<GoWeasyDesigner/>` is a small reference component that lives in this
+`<MakeReportDesigner/>` is a small reference component that lives in this
 repo purely as a copy-paste starting point (`example/frontend/src/embed/` has
 a live example — its files are byte-identical to the ones below,
 copied as-is). Copy all three files into your own source tree (e.g.
@@ -50,29 +50,29 @@ copied as-is). Copy all three files into your own source tree (e.g.
 
 | File | Purpose |
 | --- | --- |
-| [`frontend/embed/goweasy-designer.tsx`](https://github.com/kodingadventure/goweasy/blob/main/frontend/embed/goweasy-designer.tsx) | The React wrapper's implementation (the `GoWeasyDesigner` function). To add behaviour, such as local state or an error boundary, wrap it in a component of your own. |
-| [`frontend/embed/goweasy-designer-elements.d.ts`](https://github.com/kodingadventure/goweasy/blob/main/frontend/embed/goweasy-designer-elements.d.ts) | The canonical, framework-level **contract**: the JSX typing for `<goweasy-designer>`, the `GoWeasySavedTemplate` event-payload shape, and the `GoWeasyDesignerProps` prop shape. If you need extra props, `extend` the interface in your own wrapper (see below). |
-| [`frontend/embed/goweasy-designer-labels.ts`](https://github.com/kodingadventure/goweasy/blob/main/frontend/embed/goweasy-designer-labels.ts) | The `GoWeasyLabels` type and `goweasyLabelsEn`, the English dictionary to start a translation from (see [Translating the designer](#translating-the-designer)). |
+| [`frontend/embed/makereport-designer.tsx`](https://github.com/kodingadventure/makereport/blob/main/frontend/embed/makereport-designer.tsx) | The React wrapper's implementation (the `MakeReportDesigner` function). To add behaviour, such as local state or an error boundary, wrap it in a component of your own. |
+| [`frontend/embed/makereport-designer-elements.d.ts`](https://github.com/kodingadventure/makereport/blob/main/frontend/embed/makereport-designer-elements.d.ts) | The canonical, framework-level **contract**: the JSX typing for `<makereport-designer>`, the `MakeReportSavedTemplate` event-payload shape, and the `MakeReportDesignerProps` prop shape. If you need extra props, `extend` the interface in your own wrapper (see below). |
+| [`frontend/embed/makereport-designer-labels.ts`](https://github.com/kodingadventure/makereport/blob/main/frontend/embed/makereport-designer-labels.ts) | The `MakeReportLabels` type and `makeReportLabelsEn`, the English dictionary to start a translation from (see [Translating the designer](#translating-the-designer)). |
 
-All three files have zero imports from goweasy's `frontend/src/`, so they
+All three files have zero imports from makereport's `frontend/src/`, so they
 compile standalone in any React 19 + TypeScript project — nothing else to
 install for them to work.
 
-Since your app already depends on `github.com/kodingadventure/goweasy` in
-`go.mod`, you don't have to copy these by hand — `cmd/goweasy-sync` embeds
+Since your app already depends on `github.com/kodingadventure/makereport` in
+`go.mod`, you don't have to copy these by hand — `cmd/makereport-sync` embeds
 all three files (`go:embed`, via `frontend/embed`) and writes them out for you,
-version-matched to whatever goweasy release your `go.sum` already pins:
+version-matched to whatever makereport release your `go.sum` already pins:
 
 ```bash
-go run github.com/kodingadventure/goweasy/cmd/goweasy-sync embed-types --out frontend/src/embed
+go run github.com/kodingadventure/makereport/cmd/makereport-sync embed-types --out frontend/src/embed
 ```
 
 Add `--check` to verify without writing — it exits non-zero if the local
 copy is missing or differs from the embedded source, e.g. as a CI step
-after bumping the goweasy version:
+after bumping the makereport version:
 
 ```bash
-go run github.com/kodingadventure/goweasy/cmd/goweasy-sync embed-types --out frontend/src/embed --check
+go run github.com/kodingadventure/makereport/cmd/makereport-sync embed-types --out frontend/src/embed --check
 ```
 
 Wire it into your project's task runner once, e.g. a moon.yml task (this
@@ -81,16 +81,16 @@ repo's own `example/moon.yml` does exactly this — see `sync-designer-types`):
 ```yaml
 tasks:
   sync-designer-types:
-    command: "go run github.com/kodingadventure/goweasy/cmd/goweasy-sync embed-types --out frontend/src/embed"
+    command: "go run github.com/kodingadventure/makereport/cmd/makereport-sync embed-types --out frontend/src/embed"
 ```
 
-**Do not edit the three copied files.** `goweasy-sync` overwrites them, so put
-your own code in a separate file that wraps `GoWeasyDesigner`, and re-run the
-command after every goweasy upgrade.
+**Do not edit the three copied files.** `makereport-sync` overwrites them, so put
+your own code in a separate file that wraps `MakeReportDesigner`, and re-run the
+command after every makereport upgrade.
 
 `embed-types` marks each file that did not exist in the destination before with `(new)` (for
-example `wrote frontend/src/embed/goweasy-designer-labels.ts (new)`) and ends with
-`embed-types: <n> new file(s); add them to version control`. Commit those files too: a goweasy
+example `wrote frontend/src/embed/makereport-designer-labels.ts (new)`) and ends with
+`embed-types: <n> new file(s); add them to version control`. Commit those files too: a makereport
 upgrade can add contract files.
 
 ## 3. Wire it into a route
@@ -102,11 +102,11 @@ route that mounts the designer:
 ```tsx
 // src/pages/designer-page.tsx
 import { useParams } from "react-router-dom";
-import { GoWeasyDesigner } from "../embed/goweasy-designer";
+import { MakeReportDesigner } from "../embed/makereport-designer";
 
 export function DesignerPage() {
   const { templateId } = useParams(); // undefined -> designer opens on its own template list
-  return <GoWeasyDesigner templateId={templateId} style={{ height: "calc(100vh - 140px)" }} />;
+  return <MakeReportDesigner templateId={templateId} style={{ height: "calc(100vh - 140px)" }} />;
 }
 ```
 
@@ -117,26 +117,26 @@ export function DesignerPage() {
 </Button>
 ```
 
-Since `<GoWeasyDesigner/>` renders inside your own layout, give it an
+Since `<MakeReportDesigner/>` renders inside your own layout, give it an
 explicit height (as above) — it doesn't know about your header/footer
 chrome and won't size itself around them automatically.
 
 ## Props
 
 ```tsx
-<GoWeasyDesigner templateId={templateId} onSave={onSave} onClose={onClose} />
+<MakeReportDesigner templateId={templateId} onSave={onSave} onClose={onClose} />
 ```
 
 Every prop, event, styling part and label rule is listed in the
 [Embed reference](./embed-reference.md).
 
-`GoWeasySavedTemplate`, also in `goweasy-designer-elements.d.ts`, is the
-payload shape of the `goweasy:save` event the Custom Element dispatches —
-deliberately decoupled from goweasy's internal `Template` type so the
+`MakeReportSavedTemplate`, also in `makereport-designer-elements.d.ts`, is the
+payload shape of the `makereport:save` event the Custom Element dispatches —
+deliberately decoupled from makereport's internal `Template` type so the
 contract has no dependency on it:
 
 ```ts
-interface GoWeasySavedTemplate {
+interface MakeReportSavedTemplate {
   id: string;
   name: string;
   slug: string;
@@ -147,14 +147,14 @@ interface GoWeasySavedTemplate {
 The Custom Element's events and the `preventDefault()` contract are in the
 [Embed reference](./embed-reference.md#events).
 
-Need a prop `<GoWeasyDesigner/>` doesn't have? Extend the contract in your own
+Need a prop `<MakeReportDesigner/>` doesn't have? Extend the contract in your own
 wrapper component and handle the new prop there:
 
 ```tsx
 // src/components/my-designer.tsx
-import { GoWeasyDesigner, type GoWeasyDesignerProps } from "../embed/goweasy-designer";
+import { MakeReportDesigner, type MakeReportDesignerProps } from "../embed/makereport-designer";
 
-interface MyDesignerProps extends GoWeasyDesignerProps {
+interface MyDesignerProps extends MakeReportDesignerProps {
   readOnlyNotice?: string;
 }
 
@@ -162,7 +162,7 @@ export function MyDesigner({ readOnlyNotice, ...props }: MyDesignerProps) {
   return (
     <>
       {readOnlyNotice && <p>{readOnlyNotice}</p>}
-      <GoWeasyDesigner {...props} />
+      <MakeReportDesigner {...props} />
     </>
   );
 }
@@ -178,7 +178,7 @@ set up for your own API calls has no effect on the widget's). If your backend re
 attaches automatically with no wiring needed), pass `getAuthHeaders`:
 
 ```tsx
-<GoWeasyDesigner
+<MakeReportDesigner
   templateId={templateId}
   getAuthHeaders={() => ({ Authorization: `Bearer ${getMyAppToken()}` })}
 />
@@ -187,17 +187,17 @@ attaches automatically with no wiring needed), pass `getAuthHeaders`:
 It's called fresh before every request, so a token your app rotates mid-session (a refresh
 flow) is picked up on the next call without remounting the widget.
 
-Each `<GoWeasyDesigner/>` has its own provider, so several designers on one page can
+Each `<MakeReportDesigner/>` has its own provider, so several designers on one page can
 authenticate independently. To point them at different backends, give each its own
-`basePath` (the exact value passed to `gw.SetBasePath(...)` on that backend); without it, the
+`basePath` (the exact value passed to `engine.SetBasePath(...)` on that backend); without it, the
 widget uses the base path of the page's `widget.js`.
 
 ```tsx
 function TwoDesigners() {
   return (
     <>
-      <GoWeasyDesigner basePath="/billing-designer" getAuthHeaders={billingAuth} />
-      <GoWeasyDesigner basePath="/hr-designer" getAuthHeaders={hrAuth} />
+      <MakeReportDesigner basePath="/billing-designer" getAuthHeaders={billingAuth} />
+      <MakeReportDesigner basePath="/hr-designer" getAuthHeaders={hrAuth} />
     </>
   );
 }
@@ -211,7 +211,7 @@ context inheritance. If you want the widget to match your app's Mantine theme, p
 explicitly through the `theme` prop:
 
 ```tsx
-<GoWeasyDesigner templateId={templateId} theme={{ primaryColor: "grape" }} />
+<MakeReportDesigner templateId={templateId} theme={{ primaryColor: "grape" }} />
 ```
 
 The wrapper compares `theme`, `styles`, `classNames` and `labels` by content, so an object
@@ -234,7 +234,7 @@ import { useMantineColorScheme } from "@mantine/core";
 
 function DesignerPage() {
   const { colorScheme } = useMantineColorScheme();
-  return <GoWeasyDesigner templateId={templateId} colorScheme={colorScheme} />;
+  return <MakeReportDesigner templateId={templateId} colorScheme={colorScheme} />;
 }
 ```
 
@@ -251,37 +251,37 @@ The code editors use the theme's monospace font (`theme.fontFamilyMonospace`) at
 The designer's UI text is English by default. Pass `locale="id"` for the built-in Indonesian dictionary:
 
 ```tsx
-<GoWeasyDesigner templateId={templateId} locale="id" />
+<MakeReportDesigner templateId={templateId} locale="id" />
 ```
 
-For another language, pass your own texts with its locale tag. `goweasyLabelsEn` (the English dictionary,
-exported from `goweasy-designer-labels.ts` and re-exported by `goweasy-designer.tsx`) lists every key.
+For another language, pass your own texts with its locale tag. `makeReportLabelsEn` (the English dictionary,
+exported from `makereport-designer-labels.ts` and re-exported by `makereport-designer.tsx`) lists every key.
 
-For a full translation, type the dictionary as `GoWeasyLabels` and write every key yourself, so a missing key
-fails to compile. Do not spread `goweasyLabelsEn` into it: the spread fills the gaps and hides a missing key.
+For a full translation, type the dictionary as `MakeReportLabels` and write every key yourself, so a missing key
+fails to compile. Do not spread `makeReportLabelsEn` into it: the spread fills the gaps and hides a missing key.
 
 ```tsx
-import { GoWeasyDesigner, type GoWeasyLabels } from "./goweasy-designer";
+import { MakeReportDesigner, type MakeReportLabels } from "./makereport-designer";
 
-const hi: GoWeasyLabels = {
+const hi: MakeReportLabels = {
   "header.back": "वापस",
-  // ...one entry for every other key of goweasyLabelsEn
+  // ...one entry for every other key of makeReportLabelsEn
 };
 
 export function HindiDesigner() {
-  return <GoWeasyDesigner locale="hi" labels={hi} />;
+  return <MakeReportDesigner locale="hi" labels={hi} />;
 }
 ```
 
 For a partial translation, pass only the keys you have to `labels`; the rest stays in English:
 
 ```tsx
-import { GoWeasyDesigner, type GoWeasyLabels } from "./goweasy-designer";
+import { MakeReportDesigner, type MakeReportLabels } from "./makereport-designer";
 
-const hiPartial: Partial<GoWeasyLabels> = { "header.back": "वापस" };
+const hiPartial: Partial<MakeReportLabels> = { "header.back": "वापस" };
 
 export function PartlyHindiDesigner() {
-  return <GoWeasyDesigner locale="hi" labels={hiPartial} />;
+  return <MakeReportDesigner locale="hi" labels={hiPartial} />;
 }
 ```
 
@@ -291,17 +291,17 @@ in place, so the open template and unsaved edits stay:
 ```tsx
 function LocalizedDesigner({ templateId }: { templateId?: string }) {
   const { language } = useSettings(); // "en" | "id" | ...
-  return <GoWeasyDesigner templateId={templateId} locale={language} />;
+  return <MakeReportDesigner templateId={templateId} locale={language} />;
 }
 ```
 
 - Label keys are `<area>.<name>` (for example `header.back`); server error texts use `error.<code>`. Text with
   a variable uses a `{name}` placeholder.
 - Keep `labels` stable: a module constant or `useMemo`, not an object literal built on every render.
-- `goweasy-designer-labels.ts` is part of the contract `goweasy-sync embed-types` copies into your app, so
+- `makereport-designer-labels.ts` is part of the contract `makereport-sync embed-types` copies into your app, so
   re-run it after upgrading.
-- The key set is additive (see [ADR 0017](https://github.com/kodingadventure/goweasy/blob/main/docs/adr/0017-ui-language-labels-and-error-codes.md)). With a partial dictionary, a key
-  added in a later release shows in English; a full `GoWeasyLabels` dictionary fails to compile until you add it.
+- The key set is additive (see [ADR 0017](https://github.com/kodingadventure/makereport/blob/main/docs/adr/0017-ui-language-labels-and-error-codes.md)). With a partial dictionary, a key
+  added in a later release shows in English; a full `MakeReportLabels` dictionary fails to compile until you add it.
 - Template content, the Preview and the PDF are not translated; they are whatever the template author wrote.
 - The CodeMirror search panel (`Ctrl+F`) and the autocomplete section names stay English.
 
@@ -312,7 +312,7 @@ The header's title, icon, and "New Report" button, and the editor's "Back", "Dow
 `TextProps`/`ButtonProps` shape for size, color, weight, or any other styling:
 
 ```tsx
-<GoWeasyDesigner
+<MakeReportDesigner
   templateId={templateId}
   title="My Reports"
   icon={<IconClipboardText size={28} />}
@@ -322,7 +322,7 @@ The header's title, icon, and "New Report" button, and the editor's "Back", "Dow
 
 ```tsx
 // Full control over the title too — any TextProps, not just the text
-<GoWeasyDesigner
+<MakeReportDesigner
   templateId={templateId}
   title={{ children: "My Reports", fw: 900, c: "grape" }}
 />
@@ -339,7 +339,7 @@ to hide either one entirely (omit them instead of passing `null` to keep the def
 work the same way:
 
 ```tsx
-<GoWeasyDesigner templateId={templateId} backButton={false} downloadPdfButton={false} />
+<MakeReportDesigner templateId={templateId} backButton={false} downloadPdfButton={false} />
 ```
 
 **Caveat on custom `icon` components:** the widget bundles its own React copy. A plain element
@@ -354,7 +354,7 @@ shown above) is always safe. A custom icon *component* that itself calls hooks c
 layout:
 
 ```tsx
-<GoWeasyDesigner
+<MakeReportDesigner
   templateId={templateId}
   styles={{ root: { backgroundColor: "#fafafa" } }}
   classNames={{ header: "my-app-header" }}
@@ -374,21 +374,21 @@ layout:
 
 The part list is copy-pasted into consumer repos along with the rest of the contract, so a
 future release may add parts (additive, non-breaking) but won't rename or remove existing ones
-(see [ADR 0016](https://github.com/kodingadventure/goweasy/blob/main/docs/adr/0016-named-styling-seams.md)).
+(see [ADR 0016](https://github.com/kodingadventure/makereport/blob/main/docs/adr/0016-named-styling-seams.md)).
 
 - The side panels carry a `data-collapsed` attribute (`"true"` or `"false"`). When collapsed,
-  the rail width and its gap to the tabs come from `--goweasy-panel-rail-width` (default
-  `40px`) and `--goweasy-panel-rail-gap` (default the theme's `md` spacing). Set them through
+  the rail width and its gap to the tabs come from `--makereport-panel-rail-width` (default
+  `40px`) and `--makereport-panel-rail-gap` (default the theme's `md` spacing). Set them through
   `styles` on that panel or on `root`; `width` in `styles` applies only while the panel is open.
-  The `GoWeasyDesignerCssVars` type lists these variables.
+  The `MakeReportDesignerCssVars` type lists these variables.
 - `editorArea` carries a default padding of the theme's `md` spacing; padding from
   `styles.editorArea` or `classNames.editorArea` replaces it.
 - `header` has no target when the header collapses (see "Customizing the header").
 
 ```tsx
-<GoWeasyDesigner
+<MakeReportDesigner
   styles={{
-    root: { "--goweasy-panel-rail-width": "32px", "--goweasy-panel-rail-gap": "8px" },
+    root: { "--makereport-panel-rail-width": "32px", "--makereport-panel-rail-gap": "8px" },
   }}
 />
 ```
@@ -402,7 +402,7 @@ a Mantine component: use the `codeEditor` seam, plus `theme.fontFamilyMonospace`
 ## Styling and Mantine portals
 
 The widget ships its own Mantine v9 styles scoped under a
-`[data-goweasy-designer]` attribute selector, so it won't leak into or
+`[data-makereport-designer]` attribute selector, so it won't leak into or
 clash with your host app's CSS even if your app also uses Mantine at a
 different version. This scoping also covers Mantine components that
 portal to `document.body` (`Modal`, `Select`/`Combobox` dropdowns,
@@ -416,10 +416,10 @@ misstyled dropdown is recognized as a bug report, not expected behavior.
 
 The full-page `{basePath}` mount (documented in
 [Mounting under a non-root path](./mounting.md#mounting-under-a-non-root-path)) is a
-thin HTML shell around the exact same `<goweasy-designer>` Custom Element
-that `<GoWeasyDesigner/>` renders — there is one implementation of the
+thin HTML shell around the exact same `<makereport-designer>` Custom Element
+that `<MakeReportDesigner/>` renders — there is one implementation of the
 Designer UI, consumed two ways: inline in your own React tree via
-`<GoWeasyDesigner/>`, or full-bleed when navigating directly to
+`<MakeReportDesigner/>`, or full-bleed when navigating directly to
 `{basePath}`. Pick per-consumer: embed if you have your own SPA shell,
 full-page-mount if you don't.
 
