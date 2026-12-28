@@ -26,6 +26,18 @@ Fiber v3 is supported through the `fiberadapter` sub-package.
 - One `http.Handler` for `net/http`, chi, Gin and Echo, and `fiberadapter` for Fiber v3.
 - A React component: a small wrapper around the designer that you copy into your app.
 
+## Why makereport
+
+Choose it if your server is written in Go and you want people to change reports
+without a new release, with no second service and no browser on the server. A
+PDF with a table of 1,000 rows took about 180 ms and 33 MB of memory in our
+test, against 340 ms and 300 MB for a Chromium that was already running.
+
+Choose something else if you want a drag-and-drop designer, Word or Excel files,
+charts drawn with JavaScript, or PDF/A.
+[Why makereport](./docs/guide/why-makereport.md) compares it with Puppeteer,
+Gotenberg, jsreport, Carbone and pdfme, and says how we measured.
+
 ## Requirements
 
 - Go 1.26+
@@ -107,11 +119,12 @@ fonts are blocked by default. Before you expose makereport, read
 
 ## Guide
 
-New here? Read the first three pages in order.
+New here? Read Start here, Quick start and Designer tour in that order.
 
 | Page                                                      | Answers                                                                    |
 | --------------------------------------------------------- | -------------------------------------------------------------------------- |
 | [Start here](./docs/guide/README.md)                      | What the guide covers and where to go next.                                |
+| [Why makereport](./docs/guide/why-makereport.md)          | When makereport fits, when it does not, and how it compares to other tools. |
 | [Quick start](./docs/guide/quick-start.md)                | How to run the designer in a new Go project and make a first PDF.          |
 | [Designer tour](./docs/guide/designer-tour.md)            | What each screen of the designer is for.                                   |
 | [Templates & Handlebars](./docs/guide/templates.md)       | How data reaches a template, and how to write a table.                     |

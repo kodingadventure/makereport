@@ -20,6 +20,7 @@ makereport is pre-1.0: minor releases may contain breaking changes. Pin the vers
 
 | Page                                           | Answers                                                                  |
 | ---------------------------------------------- | ------------------------------------------------------------------------ |
+| [Why makereport](./why-makereport.md)          | When makereport fits, when it does not, and how it compares to other tools. |
 | [Templates & Handlebars](./templates.md)       | How data reaches a template, and how to write a table.                   |
 | [Template reference](./templates-reference.md) | What a template can use, and how makereport turns it into a page.        |
 | [Fonts & images](./fonts-and-images.md)        | How to add your own fonts and logos.                                     |
