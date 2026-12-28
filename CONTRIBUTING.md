@@ -86,10 +86,13 @@ GitHub Pages publishes the guide with Jekyll, so two rules apply:
 
 `main` changes only through pull requests.
 
-- Use one branch per change, named `<type>/<slug>`, for example
-  `fix/footer-page-break`.
+- Make each pull request one complete outcome: something one sentence describes
+  and one revert undoes. Keep follow-up fixes on the same branch, and include
+  small related fixes instead of opening a pull request for each.
+- Name the branch `<type>/<slug>`, for example `fix/footer-page-break`.
 - Write the pull request title as a Conventional Commits message: pull requests
-  are squash-merged, and the title becomes the commit on `main`.
+  are squash-merged, and the title becomes the commit on `main`. List each part
+  in the body when there are several.
 - Put `Fixes #<number>` in the pull request body to close the issue on merge.
 - The `ci` check must be green before the merge. Vulncheck runs separately and
   does not block it.
