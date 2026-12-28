@@ -6,7 +6,7 @@ description: Reference for Go and TS coding conventions. Read before creating or
 ## Go Conventions
 
 - **Split by concern.** A file doing two unrelated things (e.g., models + HTTP handlers, or config + DB logic) should be split. One file = one responsibility.
-- **File names.** Match the exported type or primary function. `report.go` for `type Report`, `render.go` for `func Render`. Use snake_case only for test files (`report_test.go`, `render_test.go`).
+- **File names.** Match the exported type or primary function. `report.go` for `type Report`, `render.go` for `func Render`. Join several words with underscores: `font_scan.go`, `local_asset_storage.go`. Tests add `_test`: `font_scan_test.go`.
 - **Folder names.** Short, singular, lowercase — matches the package name. `datasource`, `internal/renderer`, `internal/handlebars`. Avoid generic names like `utils/` or `helpers/`. If something feels hard to name, the module boundary is probably wrong.
 - **Package size heuristic.** If a package has 8+ files or you keep scrolling past the same file looking for different things, it's time to split.
 

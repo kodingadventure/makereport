@@ -31,7 +31,7 @@ makereport (`github.com/kodingadventure/makereport`) is an embeddable report des
 - `internal/renderer/` — shared CSS and document-wrapper functions for raw mode. Compiles all page/font/layout CSS (`@page`, base, section, field, table, pagination) and wraps HTML with a complete `<!DOCTYPE html>` document.
 - `internal/handlebars/` — built-in raymond helpers used by computed fields and raw mode.
 - `internal/pdf/` — Fagus generator (one `fagus worker` process per PDF, ADR 0021; Go inlines the URLs the Fetch Policy from ADR 0006 allows as `data:` and Fagus gets no base directory and cannot ask for resources; `MAKEREPORT_PDF_ENGINE` env selects the program, default `fagus`).
-- `frontend/` — React 19 + Mantine v9.9.1 + Vite designer UI, built into `frontend/build/widget.js` (committed) and embedded at compile time.
+- `frontend/` — React 19 + Mantine v9.9.2 + Vite designer UI, built into `frontend/build/widget.js` (committed) and embedded at compile time.
 - `datasource/` — generic `DataSource` adapter (`datasource.New`); `cmd/makereport-sync/` — CLI that syncs the embed contract into consumer apps.
 - `example/` — separate Go module (`github.com/kodingadventure/makereport/example`) with the example app: `example/showcase/` (seeded templates and data sources) and `example/frontend/` (React app). `example/e2e/` (moon project `example-e2e`) is the Playwright browser test. `example_test.go` at the root holds the runnable godoc examples.
 - Tool versions (Node, Go, golangci-lint) are pinned in `.moon/toolchains.yml`; do not install them by hand.
@@ -45,11 +45,11 @@ Templates are rendered using raw Handlebars HTML mode via the raymond library. C
 
 Raw mode rendering uses a shared CSS + document wrapper pipeline:
 
-- `internal/renderer.BuildFullCSS(layout)` — standalone function, compiles all CSS (`@page`, base, font, pagination, misc). Exported for use by the root `makereport` package.
+- `internal/renderer.BuildFullCSS(layout, fontFaces)` — standalone function, compiles all CSS (`@page`, base, font, pagination, misc). Exported for use by the root `makereport` package.
 - `internal/renderer.WrapHTMLDocument(body, css)` — wraps body + CSS in a complete `<!DOCTYPE html>` document.
 - `internal/renderer.documentFontCSS(settings)` — standalone function, used inside `BuildFullCSS` to generate body font rules.
 - `makereport.renderRaw()` — calls `renderer.BuildFullCSS` + `renderer.WrapHTMLDocument` to produce the final HTML.
-- Struct reference: `LayoutConfig.Page` sets `@page` via CSS variables (`--page-width`, `--page-height`); `LayoutConfig.Font` sets body font via `documentFontCSS`.
+- Struct reference: `LayoutConfig.Page` writes literal lengths into `@page` (Fagus ignores `var()` there); the variables `--page-width` and `--page-height` are only for template CSS; `LayoutConfig.Font` sets body font via `documentFontCSS`.
 - `ReportConfig.RawHeaderHTML` / `RawFooterHTML` are rendered as Handlebars templates inside `renderRaw`.
 
 ## Commands
@@ -71,7 +71,7 @@ Before creating or modifying code, run `check-style` skill to understand coding 
 
 ## Mantine
 
-- We use **Mantine v9.9.1**. Before writing any Mantine-related code, fetch https://mantine.dev/llms.txt to reference the correct APIs, components, hooks, and props for this version. Do not assume older Mantine v6/v7 APIs.
+- We use **Mantine v9.9.2**. Before writing any Mantine-related code, fetch https://mantine.dev/llms.txt to reference the correct APIs, components, hooks, and props for this version. Do not assume older Mantine v6/v7 APIs.
 
 ## Naming Conventions
 
