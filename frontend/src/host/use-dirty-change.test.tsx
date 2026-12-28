@@ -10,6 +10,7 @@ function setup(initial: boolean) {
     requestClose: () => false,
     downloadPdf: () => false,
     dirtyChange,
+    templateChange: () => {},
   };
   const wrapper = ({ children }: { children: ReactNode }) => (
     <HostEventsContext.Provider value={events}>{children}</HostEventsContext.Provider>

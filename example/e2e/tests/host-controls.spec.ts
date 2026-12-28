@@ -5,11 +5,11 @@ const TEMPLATE = "Conditional CSS Formatting";
 
 test("host controls: onClose navigates the host, download-pdf event is handed to the host", async ({ page }) => {
   const openEditor = async () => {
-    await page.goto("/templates/designer");
-    await page
-      .getByRole("row", { name: new RegExp(TEMPLATE) })
-      .getByTitle("Edit")
-      .click();
+    const list = await page.request.get("/designer/api/templates");
+    const { data } = (await list.json()) as { data: { id: string; name: string }[] };
+    const id = data.find((t) => t.name === TEMPLATE)!.id;
+    await page.goto("/templates");
+    await page.locator(`a[href="/templates/designer/${id}"]`).click();
     await expect(page.getByText(`Raw Template — ${TEMPLATE}`)).toBeVisible();
   };
 
@@ -201,4 +201,41 @@ test("host controls: onClose navigates the host, download-pdf event is handed to
     expect(pdf.size).toBeGreaterThan(0);
     expect(downloaded).toBe(false);
   });
+});
+
+test("host controls: the route follows the open template, so a reload keeps it", async ({ page }) => {
+  const title = page.getByText(`Raw Template — ${TEMPLATE}`);
+  const row = page.getByRole("row", { name: new RegExp(TEMPLATE) });
+  const assets = page.getByRole("tab", { name: "Assets" });
+
+  await page.goto("/templates/designer");
+  await row.getByTitle("Edit").click();
+  await expect(page).toHaveURL(/\/templates\/designer\/[0-9a-f-]+$/);
+
+  // A remount, caused by the route handing the ID back, would reset the tab.
+  await assets.click();
+  await expect(assets).toHaveAttribute("aria-selected", "true");
+
+  await page.reload();
+  await expect(title).toBeVisible();
+
+  // The route drops its ID here. A remount would show the list, not the wizard.
+  await page.getByRole("button", { name: "Add Report" }).click();
+  await expect(page).toHaveURL(/\/templates\/designer$/);
+  await expect(page.getByText("Create New Report")).toBeVisible();
+
+  await page.goto("/templates/designer");
+  await row.getByTitle("Edit").click();
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(row).toBeVisible();
+  await expect(page).toHaveURL(/\/templates\/designer$/);
+});
+
+test("designer: the list actions stay on one line in a narrow window", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.goto("/templates/designer");
+  const row = page.getByRole("row", { name: new RegExp(TEMPLATE) });
+  const edit = await row.getByTitle("Edit").boundingBox();
+  const remove = await row.getByTitle("Delete").boundingBox();
+  expect(remove!.y).toBe(edit!.y);
 });

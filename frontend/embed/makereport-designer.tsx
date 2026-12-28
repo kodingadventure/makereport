@@ -13,6 +13,7 @@ import type {
   MakeReportDesignerStyles,
   MakeReportPdfDownload,
   MakeReportDirtyChange,
+  MakeReportTemplateChange,
 } from "./makereport-designer-elements";
 import type { MakeReportLabels } from "./makereport-designer-labels";
 
@@ -25,6 +26,7 @@ export type {
   MakeReportDesignerStyles,
   MakeReportPdfDownload,
   MakeReportDirtyChange,
+  MakeReportTemplateChange,
 } from "./makereport-designer-elements";
 export { makeReportLabelsEn } from "./makereport-designer-labels";
 export type { MakeReportLabelKey, MakeReportLabels } from "./makereport-designer-labels";
@@ -70,6 +72,7 @@ export function MakeReportDesigner({
   onClose,
   onDownloadPdf,
   onDirtyChange,
+  onTemplateChange,
   getAuthHeaders,
   theme: themeProp,
   colorScheme,
@@ -199,17 +202,21 @@ export function MakeReportDesigner({
     };
     const handleDirtyChange = (e: Event) =>
       onDirtyChange?.((e as CustomEvent<MakeReportDirtyChange>).detail.dirty);
+    const handleTemplateChange = (e: Event) =>
+      onTemplateChange?.((e as CustomEvent<MakeReportTemplateChange>).detail.templateId);
+    el.addEventListener("makereport:template-change", handleTemplateChange);
     el.addEventListener("makereport:dirty-change", handleDirtyChange);
     el.addEventListener("makereport:save", handleSave);
     el.addEventListener("makereport:close", handleClose);
     el.addEventListener("makereport:download-pdf", handleDownloadPdf);
     return () => {
+      el.removeEventListener("makereport:template-change", handleTemplateChange);
       el.removeEventListener("makereport:dirty-change", handleDirtyChange);
       el.removeEventListener("makereport:save", handleSave);
       el.removeEventListener("makereport:close", handleClose);
       el.removeEventListener("makereport:download-pdf", handleDownloadPdf);
     };
-  }, [onSave, onClose, onDownloadPdf, onDirtyChange]);
+  }, [onSave, onClose, onDownloadPdf, onDirtyChange, onTemplateChange]);
 
   return (
     <makereport-designer

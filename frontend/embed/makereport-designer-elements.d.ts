@@ -53,6 +53,11 @@ export interface MakeReportDirtyChange {
   dirty: boolean;
 }
 
+/** Payload of the `makereport:template-change` CustomEvent's `detail`. */
+export interface MakeReportTemplateChange {
+  templateId: string | null;
+}
+
 /**
  * Canonical contract for the `<MakeReportDesigner/>` React wrapper
  * (`makereport-designer.tsx`). Don't edit the copied files: `makereport-sync`
@@ -69,8 +74,8 @@ export interface MakeReportDirtyChange {
  */
 export interface MakeReportDesignerProps {
   /** Opens directly in the editor for this template, skipping the list.
-   * Read at mount and whenever it changes (changing it remounts the
-   * widget's internal App state — see widget-entry.tsx's `key` prop). */
+   * Read at mount and whenever it changes. A change remounts the widget's
+   * internal state, unless it is the template the widget already shows. */
   templateId?: string | null;
   /** Fires after a template is successfully created or updated. */
   onSave?: (template: MakeReportSavedTemplate) => void;
@@ -90,6 +95,13 @@ export interface MakeReportDesignerProps {
    * runtime's close hook). Back already asks before discarding.
    */
   onDirtyChange?: (dirty: boolean) => void;
+  /**
+   * Fires when the user opens a template inside the widget (from its list or
+   * the New Report wizard), with its ID, and with `null` when they go back to
+   * the list or start a new report. Mirror it into your route and pass it back
+   * as `templateId`, so a reload or a shared link opens the same template.
+   */
+  onTemplateChange?: (templateId: string | null) => void;
   /**
    * Called fresh on every request the widget's internal API client makes;
    * its return value is merged into that request's headers. Use this to
