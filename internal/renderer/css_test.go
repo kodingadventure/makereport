@@ -62,6 +62,17 @@ func TestBuildFullCSS_DisableBuiltInStyles(t *testing.T) {
 	}
 }
 
+// The preview reads "Page 1 of 1". Outside print only: PDF counters are the engine's.
+func TestBuildFullCSS_ResetsPageCountersOnScreen(t *testing.T) {
+	for _, disabled := range []bool{false, true} {
+		css := BuildFullCSS(LayoutConfig{DisableBuiltInStyles: disabled}, nil)
+		want := "@media screen {\n  html {\n    counter-reset: page 1 pages 1;\n  }\n}"
+		if !strings.Contains(css, want) {
+			t.Errorf("BuildFullCSS (DisableBuiltInStyles=%v) should contain %q", disabled, want)
+		}
+	}
+}
+
 // Without the free pixel, Fagus clips the right border of full-width tables.
 func TestBuildFullCSS_KeepsRightBorderInsidePrintArea(t *testing.T) {
 	for _, disabled := range []bool{false, true} {

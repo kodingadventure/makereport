@@ -149,7 +149,8 @@ export function typedPathOf(body: string): string {
 // resolved schema path (for lookup) and the output prefix (for the text to
 // echo back in applied completions). Shared by eachArgSource, helperArgSource
 // and handlebarsFieldSource, which differ only in where they read
-// `typedPath` from and how they use the result.
+// `typedPath` from and how they use the result. `this` is the current scope
+// itself, so it is dropped from the lookup path; the output prefix keeps it.
 export function resolveContext(
   schemaMap: Record<string, SchemaNode>,
   doc: string,
@@ -157,10 +158,9 @@ export function resolveContext(
   typedPath: string,
 ): { contextPath: string; outputPrefix: string } {
   const eachStack = getEachScopeStack(doc, matchFrom);
-  const segments = [
-    ...eachStack.flatMap((s) => s.split(".")),
-    ...typedPath.split(".").filter(Boolean),
-  ];
+  const segments = [...eachStack, typedPath]
+    .flatMap((s) => s.split("."))
+    .filter((s) => s !== "" && s !== "this");
   return {
     contextPath: resolveAbsolutePath(schemaMap, segments),
     outputPrefix: typedPath ? `${typedPath}.` : "",

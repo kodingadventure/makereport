@@ -81,6 +81,10 @@ export const labelsId: MakeReportLabels = {
   "editor.discardCancel": "Tetap Mengedit",
   "preview.refresh": "Segarkan",
   "preview.empty": "Klik Segarkan untuk merender pratinjau",
+  "preview.failed": "Pratinjau gagal. Perbaiki masalah di pesan error, lalu klik Segarkan.",
+  "preview.emptyTemplate": "Template masih kosong. Tulis isinya di tab Template HTML.",
+  "preview.pageNumberHint":
+    "Pratinjau adalah satu halaman panjang. Nomor halaman sebenarnya ada di PDF.",
   "preview.unresolvedTitle": "Beberapa field tidak menghasilkan nilai",
   "preview.unresolvedHint":
     "Field template ini tidak punya data yang cocok — periksa salah ketik atau field sumber data yang diganti nama:",
@@ -104,6 +108,7 @@ export const labelsId: MakeReportLabels = {
   "settings.widthPlaceholder": "mis., 100mm",
   "settings.height": "Tinggi",
   "settings.heightPlaceholder": "mis., 150mm",
+  "settings.dimensionInvalid": "Isi ukurannya. Selama belum diisi, PDF memakai A4.",
   "settings.orientation": "Orientasi",
   "settings.portrait": "Potret",
   "settings.landscape": "Lanskap",

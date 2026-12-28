@@ -6,7 +6,7 @@ import { emptyConfig } from "../types";
 import type { PreviewResponse } from "../types";
 
 vi.mock("../api/client", () => ({
-  api: { renderPreview: vi.fn() },
+  api: { renderPreview: vi.fn(), renderPDF: vi.fn() },
   previewRequest: (config: unknown, dataSource: unknown) => ({ config, dataSource }),
 }));
 
@@ -54,5 +54,50 @@ describe("useRender.preview — overlapping requests", () => {
     });
 
     expect(result.current.previewHtml).toBe("<p>NEW</p>");
+  });
+});
+
+describe("useRender.preview — a failed render", () => {
+  const rendered = { html: "<p>OLD</p>", unresolvedFields: ["a"], blockedUrls: ["b"] };
+
+  it("drops the previous preview until one succeeds again", async () => {
+    const renderPreview = vi.mocked(api.renderPreview);
+    renderPreview
+      .mockResolvedValueOnce(rendered)
+      .mockRejectedValueOnce(new Error("boom"))
+      .mockResolvedValueOnce(rendered);
+    const { result } = renderHook(() => useRender());
+    const preview = () =>
+      act(async () => {
+        await result.current.preview(emptyConfig(), null).catch(() => {});
+      });
+
+    await preview();
+    await preview();
+    expect(result.current.previewHtml).toBeNull();
+    expect(result.current.unresolvedFields).toEqual([]);
+    expect(result.current.blockedUrls).toEqual([]);
+    expect(result.current.previewFailed).toBe(true);
+
+    await preview();
+    expect(result.current.previewHtml).toBe("<p>OLD</p>");
+    expect(result.current.previewFailed).toBe(false);
+  });
+
+  it("keeps the preview when a PDF download fails", async () => {
+    vi.mocked(api.renderPreview).mockResolvedValueOnce(rendered);
+    vi.mocked(api.renderPDF).mockRejectedValueOnce(new Error("boom"));
+    const { result } = renderHook(() => useRender());
+
+    await act(async () => {
+      await result.current.preview(emptyConfig(), null);
+    });
+    await act(async () => {
+      await result.current.downloadPDF(emptyConfig(), null, "r.pdf").catch(() => {});
+    });
+
+    expect(result.current.error).not.toBeNull();
+    expect(result.current.previewHtml).toBe("<p>OLD</p>");
+    expect(result.current.previewFailed).toBe(false);
   });
 });

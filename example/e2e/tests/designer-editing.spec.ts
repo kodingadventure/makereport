@@ -268,3 +268,96 @@ test("designer page: the browser asks before a reload drops unsaved changes", as
   await asked.accept();
   await reload;
 });
+
+async function clearEditor(page: Page, editor: Locator) {
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("Backspace");
+}
+
+test("designer: the preview explains a failed render, an empty template and page numbers", async ({ page }) => {
+  await openTemplate(page);
+  const html = firstEditor(page, "HTML Template");
+  await expect(html).toContainText("{{");
+  const panel = page.getByRole("tabpanel", { name: "Preview" });
+  const frame = panel.locator("iframe.preview-frame");
+  const failed = panel.getByText("The preview failed.");
+  const hint = panel.getByText("The preview is one long page.");
+
+  await openTab(page, "Preview");
+  await expect(frame).toBeVisible();
+
+  await test.step("a template that no longer parses takes the old preview away", async () => {
+    await openTab(page, "HTML Template");
+    await clearEditor(page, html);
+    await page.keyboard.insertText("{{#each rows}}<p>row</p>");
+    await openTab(page, "Preview");
+    await expect(failed).toBeVisible();
+    await expect(frame).toHaveCount(0);
+  });
+
+  await test.step("Refresh brings it back once fixed", async () => {
+    await openTab(page, "HTML Template");
+    await html.click();
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.insertText("{{/each}}");
+    await openTab(page, "Preview");
+    await expect(frame).toBeVisible();
+    // Refresh selects this tab again once it has rendered, so let it finish
+    // before moving on.
+    const refreshed = page.waitForResponse((response) => response.url().includes("/render/preview"));
+    await panel.getByRole("button", { name: "Refresh" }).click();
+    await refreshed;
+    await expect(panel.getByRole("button", { name: "Refresh" })).not.toHaveAttribute("data-loading");
+    await expect(frame).toBeVisible();
+    await expect(failed).toHaveCount(0);
+    await expect(hint).toHaveCount(0);
+  });
+
+  const editors = page.getByRole("tabpanel", { name: "Header & Footer" }).locator(".cm-content");
+
+  await test.step("an empty template says so", async () => {
+    await openTab(page, "HTML Template");
+    await clearEditor(page, html);
+    await openTab(page, "Header & Footer");
+    await clearEditor(page, editors.nth(0));
+    await clearEditor(page, editors.nth(1));
+    await openTab(page, "Preview");
+    await expect(panel.getByText("The template is still empty.")).toBeVisible();
+    await expect(frame).toHaveCount(0);
+  });
+
+  await test.step("page numbers come with a note", async () => {
+    await openTab(page, "Header & Footer");
+    await editors.nth(1).click();
+    await page.keyboard.insertText("<div>Page {{#page}} of {{#totalPages}}</div>");
+    await openTab(page, "Preview");
+    await expect(frame).toBeVisible();
+    await expect(hint).toBeVisible();
+  });
+});
+
+test("designer: a custom page size shares one unit with the margins", async ({ page }) => {
+  await openTemplate(page);
+  const pick = async (label: string, value: string) => {
+    await page.getByRole("combobox", { name: label }).click();
+    await page.getByRole("option", { name: value, exact: true }).click();
+  };
+  const width = page.getByRole("textbox", { name: "Width" });
+  const height = page.getByRole("textbox", { name: "Height" });
+  await expect(page.getByRole("combobox", { name: "Page Size" })).toHaveValue("A4");
+
+  await pick("Page Size", "Custom");
+  await expect(width).toHaveValue("210 mm");
+  await expect(height).toHaveValue("297 mm");
+  await expect(page.getByRole("combobox", { name: "Orientation" })).toHaveCount(0);
+
+  await pick("Unit", "cm");
+  await expect(width).toHaveValue("21 cm");
+  await expect(height).toHaveValue("29.7 cm");
+
+  await width.fill("10");
+  await openTab(page, "Preview");
+  const frame = page.getByRole("tabpanel", { name: "Preview" }).locator("iframe.preview-frame");
+  await expect(frame).toHaveAttribute("srcdoc", /--page-width: 10cm;/);
+});

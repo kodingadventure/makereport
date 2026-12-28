@@ -192,6 +192,9 @@ export const useRender = () => {
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
   const [unresolvedFields, setUnresolvedFields] = useState<string[]>([]);
   const [blockedUrls, setBlockedUrls] = useState<string[]>([]);
+  // True while the last preview failed. Apart from `error`, which a failed PDF
+  // download sets too.
+  const [previewFailed, setPreviewFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -215,9 +218,17 @@ export const useRender = () => {
         setPreviewHtml(result.html);
         setUnresolvedFields(result.unresolvedFields ?? []);
         setBlockedUrls(result.blockedUrls ?? []);
+        setPreviewFailed(false);
         return result;
       } catch (err) {
-        if (!isStale()) setError(apiErrorMessage(err, t, "errors.renderPreview"));
+        if (!isStale()) {
+          setError(apiErrorMessage(err, t, "errors.renderPreview"));
+          // An older preview must not pass for the current template.
+          setPreviewHtml(null);
+          setUnresolvedFields([]);
+          setBlockedUrls([]);
+          setPreviewFailed(true);
+        }
         throw err;
       } finally {
         if (!isStale()) setLoading(false);
@@ -254,6 +265,7 @@ export const useRender = () => {
     previewHtml,
     unresolvedFields,
     blockedUrls,
+    previewFailed,
     loading,
     error,
     clearError,

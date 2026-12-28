@@ -52,6 +52,18 @@ function HeaderFooterPanel({
   );
 }
 
+// The page number helpers, as blocks: "{{#page}}" and "{{#totalPages}}".
+const PAGE_NUMBER_TAG = /\{\{~?#\s*(page|totalPages)\b/;
+
+// What the preview has to explain about the template itself.
+function previewNotes({ rawHTML, rawHeaderHTML, rawFooterHTML }: ReportConfig) {
+  const parts = [rawHTML, rawHeaderHTML, rawFooterHTML].map((part) => part ?? "");
+  return {
+    emptyTemplate: parts.every((part) => !part.trim()),
+    hasPageNumbers: parts.some((part) => PAGE_NUMBER_TAG.test(part)),
+  };
+}
+
 interface BuildTabsArgs {
   t: LabelsApi["t"];
   config: ReportConfig;
@@ -62,6 +74,7 @@ interface BuildTabsArgs {
   previewHtml: string | null;
   unresolvedFields: string[];
   blockedUrls: string[];
+  previewFailed: boolean;
   insertSlots: InsertSlots;
   onInsertHtml: (_snippet: string) => void;
   onRefreshPreview: () => void;
@@ -78,6 +91,7 @@ export function buildTabs({
   previewHtml,
   unresolvedFields,
   blockedUrls,
+  previewFailed,
   insertSlots,
   onInsertHtml,
   onRefreshPreview,
@@ -136,6 +150,8 @@ export function buildTabs({
           previewHtml={previewHtml}
           unresolvedFields={unresolvedFields}
           blockedUrls={blockedUrls}
+          failed={previewFailed}
+          {...previewNotes(config)}
           onRefresh={onRefreshPreview}
           refreshing={rendering}
         />

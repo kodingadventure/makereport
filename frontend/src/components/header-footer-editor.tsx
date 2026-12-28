@@ -5,6 +5,7 @@ import type { Asset, SchemaNode } from "../types";
 import HandlebarsHtmlEditor from "./handlebars-html-editor";
 import MarginInput from "./margin-input";
 import {
+  DEFAULT_PAGE_MARGIN,
   defaultHeaderFooterMargin,
   expressMarginInUnitOf,
   parseMarginShorthand,
@@ -33,12 +34,6 @@ interface HeaderFooterEditorProps {
 const headerPlaceholder = `<div>{{title}}</div>`;
 
 const footerPlaceholder = `<div>Page {{#page}} of {{#totalPages}}</div>`;
-
-// Must match internal/renderer/css.go's pageCSS fallback (pageMargin :=
-// "20mm 15mm") — shown when the page margin hasn't been set yet, so the
-// reference caption below still reflects the value that's actually in
-// effect.
-const DEFAULT_PAGE_MARGIN = "20mm 15mm";
 
 interface MarginOverrideProps {
   kind: "header" | "footer";

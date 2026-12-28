@@ -30,7 +30,13 @@ When you pick a data source, the form lists its fields with their types. makerep
 
 ## The editor
 
-The editor header has `Back`, `Download PDF` and `Save Report`. Next to `Save Report`, `Unsaved changes` shows while there is something to save, and `Saved` after you save. The left panel, REPORT DETAILS, has two sections: `Report Settings` (the same name, description, slug and data source) and `Page Settings` (page size, orientation, margins and the `Built-in styles` switch). The right panel, AVAILABLE FIELDS, lists the fields of the data source as ready-to-use `{{field}}` tags with their types. The tabs in the middle hold the template itself.
+The editor header has `Back`, `Download PDF` and `Save Report`. Next to `Save Report`, `Unsaved changes` shows while there is something to save, and `Saved` after you save. The left panel, REPORT DETAILS, has two sections: `Report Settings` (the same name, description, slug and data source) and `Page Settings` (page size, unit, orientation, margins and the `Built-in styles` switch). The right panel, AVAILABLE FIELDS, lists the fields of the data source as ready-to-use `{{field}}` tags with their types. The tabs in the middle hold the template itself.
+
+### Page Settings
+
+`Unit`, under `Page Size`, is the unit of the page margins and of a custom size: `mm`, `cm`, `in` or `px`. Changing it converts the numbers, so the page stays the same size apart from rounding. A margin written in mixed units is shown in the first one. The margins of the header and footer have their own `Unit`, on the `Header & Footer` tab.
+
+A named page size has an `Orientation`. `Custom` shows `Width` and `Height` instead, and they start from the size you had before. If a width or height is missing or zero, the field says so and the PDF is A4 until you enter a size.
 
 ### HTML Template
 
@@ -63,6 +69,8 @@ The `Fonts` tab lists the font families your server has registered and which fac
 ### Preview
 
 The `Preview` tab renders the template with live data each time you open it. `Refresh` renders it again while the tab is open.
+
+The preview is one long page, so `{{#page}}` and `{{#totalPages}}` both show 1; a note above the page says so when the template uses them. The PDF has the real numbers. When the template, header and footer are all empty, the tab says that the template is still empty. When rendering fails, the previous page is removed and the tab asks you to fix the problem in the error message and click `Refresh`.
 
 ![The Preview tab showing a rendered invoice.](./assets/preview.png)
 

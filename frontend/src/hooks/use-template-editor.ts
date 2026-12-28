@@ -36,10 +36,40 @@ export function mergeTemplateConfig(template: Template): ReportConfig {
   };
 }
 
+// The required field a refused Save asked for.
+type MissingField = "name" | "html";
+
+const MISSING_FIELD_LABELS = {
+  name: "wizard.nameRequired",
+  html: "editor.htmlRequired",
+} as const;
+
+// The editor's error message. A load or save failure stays until it is closed
+// or the next Save; a required field message also goes, for good, once its
+// field is filled.
+function useEditorError(name: string, config: ReportConfig) {
+  const t = useStableT();
+  const [failure, setFailure] = useState<string | null>(null);
+  const [missing, setMissing] = useState<MissingField | null>(null);
+  const filled = { name: name.trim(), html: config.rawHTML?.trim() };
+  if (missing && filled[missing]) setMissing(null);
+  const clearError = useCallback(() => {
+    setFailure(null);
+    setMissing(null);
+  }, []);
+  const showSaveError = useCallback((result: SaveResult) => {
+    if (result.error) setFailure(result.error);
+    if (result.missing) setMissing(result.missing);
+  }, []);
+  const error = failure ?? (missing && t(MISSING_FIELD_LABELS[missing]));
+  return { error, setFailure, showSaveError, clearError };
+}
+
 interface SaveResult {
   template?: Template;
   slugError?: string;
   error?: string;
+  missing?: MissingField;
 }
 
 async function executeSave(
@@ -53,16 +83,11 @@ async function executeSave(
   },
   updateTemplate: (id: string, data: UpdateTemplateRequest) => Promise<Template>,
   t: LabelsApi["t"],
-  beforeSave?: () => string | null,
+  beforeSave?: () => MissingField | null,
 ): Promise<SaveResult> {
-  if (!params.name.trim()) {
-    return { error: t("wizard.nameRequired") };
-  }
-  if (beforeSave) {
-    const validationError = beforeSave();
-    if (validationError) {
-      return { error: validationError };
-    }
+  const missing = params.name.trim() ? beforeSave?.() : "name";
+  if (missing) {
+    return { missing };
   }
   try {
     const template = await updateTemplate(params.templateId, {
@@ -107,7 +132,7 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
   const [config, setConfig] = useState<ReportConfig>(emptyConfig());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { error, setFailure, showSaveError, clearError } = useEditorError(name, config);
 
   const { dirty, savedName, markSaved } = useSavedSnapshot({
     name,
@@ -147,18 +172,18 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
         setLoading(true);
         applyLoadedTemplate(await getTemplate(templateId));
       } catch (err) {
-        setError(err instanceof Error ? err.message : t("errors.loadTemplate"));
+        setFailure(err instanceof Error ? err.message : t("errors.loadTemplate"));
       } finally {
         setLoading(false);
       }
     };
     load();
-  }, [templateId, getTemplate, applyLoadedTemplate, t]);
+  }, [templateId, getTemplate, applyLoadedTemplate, setFailure, t]);
 
   const handleSave = useCallback(
-    async (beforeSave?: () => string | null) => {
+    async (beforeSave?: () => MissingField | null) => {
       setSaving(true);
-      setError(null);
+      clearError();
       setSlugError(null);
       const result = await executeSave(
         { name, description, slug, dataSource, config, templateId },
@@ -175,7 +200,7 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
         onSaved?.(result.template);
       }
       if (result.slugError) setSlugError(result.slugError);
-      if (result.error) setError(result.error);
+      showSaveError(result);
       setSaving(false);
     },
     [
@@ -190,6 +215,8 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
       markSaved,
       setStoredSource,
       onSaved,
+      clearError,
+      showSaveError,
       t,
     ],
   );
@@ -212,7 +239,7 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
     saving,
     setSaving,
     error,
-    setError,
+    clearError,
     dataSource,
     dirty,
     hasSaved,
