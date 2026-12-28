@@ -1,4 +1,6 @@
 import {
+  ActionIcon,
+  Alert,
   Button,
   Card,
   FileButton,
@@ -10,7 +12,7 @@ import {
   Text,
   TextInput,
 } from "@mantine/core";
-import { IconPhoto, IconTrash, IconUpload, IconX } from "@tabler/icons-react";
+import { IconInfoCircle, IconPhoto, IconTrash, IconUpload, IconX } from "@tabler/icons-react";
 import { useState } from "react";
 import { useApi } from "../api/api-context";
 import ConfirmDialog from "./confirm-dialog";
@@ -109,17 +111,15 @@ function AssetCard({ asset, onInsert, onDelete }: AssetCardProps) {
   const api = useApi();
   const { t } = useLabels();
   return (
-    <Card withBorder p="xs">
-      <Card.Section>
-        <Image
-          src={api.assetContentUrl(asset.id)}
-          alt={asset.name}
-          h={100}
-          fit="contain"
-          fallbackSrc="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E"
-        />
-      </Card.Section>
-      <Stack gap={2} mt="xs">
+    <Card withBorder padding="sm">
+      <Image
+        src={api.assetContentUrl(asset.id)}
+        alt={asset.name}
+        h={100}
+        fit="contain"
+        fallbackSrc="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E"
+      />
+      <Stack gap={2} mt="sm">
         <Text size="xs" fw={500} truncate>
           {asset.name}
         </Text>
@@ -130,18 +130,24 @@ function AssetCard({ asset, onInsert, onDelete }: AssetCardProps) {
           {formatSize(asset.size)}
         </Text>
       </Stack>
-      <Group gap="xs" mt="xs" justify="space-between">
+      <Group gap="xs" mt="xs" justify="space-between" wrap="nowrap">
         <Button
           size="compact-xs"
-          variant="light"
+          variant="filled"
           leftSection={<IconPhoto size={14} />}
           onClick={() => onInsert(`<img src="{{asset "${asset.id}"}}">`)}
         >
           {t("assets.insert")}
         </Button>
-        <Button size="compact-xs" variant="light" color="red" onClick={() => onDelete(asset)}>
+        <ActionIcon
+          size="sm"
+          variant="subtle"
+          color="red"
+          aria-label={t("assets.delete", { name: asset.name })}
+          onClick={() => onDelete(asset)}
+        >
           <IconTrash size={14} />
-        </Button>
+        </ActionIcon>
       </Group>
     </Card>
   );
@@ -235,9 +241,9 @@ export default function AssetsPanel({ library, onInsert }: AssetsPanelProps) {
         )}
 
         {assets.length > 0 && (
-          <Text size="xs" c="dimmed">
+          <Alert variant="light" icon={<IconInfoCircle />}>
             {t("assets.usageHint")}
-          </Text>
+          </Alert>
         )}
 
         {loading && assets.length === 0 ? (
@@ -249,7 +255,7 @@ export default function AssetsPanel({ library, onInsert }: AssetsPanelProps) {
             {t("assets.empty")}
           </Text>
         ) : (
-          <SimpleGrid cols={{ base: 2, sm: 3, md: 4 }}>
+          <SimpleGrid minColWidth="160px">
             {assets.map((asset) => (
               <AssetCard
                 key={asset.id}

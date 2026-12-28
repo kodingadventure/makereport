@@ -1,19 +1,20 @@
 import { html } from "@codemirror/lang-html";
 import type { EditorView } from "@uiw/react-codemirror";
-import { Button, Group, Text, useComputedColorScheme } from "@mantine/core";
-import { IconCode } from "@tabler/icons-react";
+import { Alert, Button, Group, Text, useComputedColorScheme } from "@mantine/core";
+import { IconAlertTriangle, IconCode } from "@tabler/icons-react";
 import CodeMirror from "@uiw/react-codemirror";
 import prettier from "prettier/standalone";
 import glimmerPlugin from "prettier/plugins/glimmer";
 import htmlPlugin from "prettier/plugins/html";
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { InsertSlot } from "../hooks/use-insert-target";
 import { usePart } from "../host/parts";
 import { useLabels } from "../i18n/labels";
 import type { Asset, SchemaNode } from "../types";
 import { codeEditorTheme } from "./code-editor-theme";
 import { handlebarsCompletions } from "./handlebars-completions";
+import { findMisplacedBlock, type MisplacedBlock } from "./template-block-check";
 
 interface HandlebarsHtmlEditorProps {
   label: string;
@@ -98,6 +99,13 @@ export default function HandlebarsHtmlEditor({
 
   const codeEditor = usePart("codeEditor");
 
+  // Kept with the text it was found in, so that any edit hides it.
+  const [warning, setWarning] = useState<(MisplacedBlock & { doc: string }) | null>(null);
+  const checkBlocks = useCallback((doc: string) => {
+    const found = findMisplacedBlock(doc);
+    setWarning(found && { ...found, doc });
+  }, []);
+
   // Formats through the view: replacing `value` would lose the cursor.
   const handleFormat = useCallback(async () => {
     const view = viewRef.current;
@@ -112,7 +120,7 @@ export default function HandlebarsHtmlEditor({
           printWidth: 80,
           cursorOffset,
         });
-        if (result.formatted === code) return;
+        if (result.formatted === code) break;
         view.dispatch({
           changes: { from: 0, to: view.state.doc.length, insert: result.formatted },
           selection: {
@@ -120,12 +128,13 @@ export default function HandlebarsHtmlEditor({
           },
           userEvent: "input",
         });
-        return;
+        break;
       } catch {
         // fall through to next parser
       }
     }
-  }, []);
+    checkBlocks(view.state.doc.toString());
+  }, [checkBlocks]);
 
   return (
     <div>
@@ -145,6 +154,17 @@ export default function HandlebarsHtmlEditor({
           </Button>
         </Group>
       </Group>
+      {warning && warning.doc === value.replace(/\r\n?/g, "\n") && (
+        <Alert
+          mb="xs"
+          color="yellow"
+          icon={<IconAlertTriangle />}
+          withCloseButton
+          onClose={() => setWarning(null)}
+        >
+          {t("editor.formatBlockWarning", { line: warning.line, tag: warning.tag })}
+        </Alert>
+      )}
       <CodeMirror
         value={value}
         onChange={handleChange}

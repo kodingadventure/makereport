@@ -24,8 +24,7 @@ function App() {
         <Route path="/invoices/:id/edit" element={<InvoiceEditPage />} />
         <Route path="/payments" element={<PaymentsPage />} />
         <Route path="/templates" element={<TemplatesPage />} />
-        <Route path="/templates/designer" element={<DesignerPage />} />
-        <Route path="/templates/designer/:templateId" element={<DesignerPage />} />
+        <Route path="/templates/designer/:templateId?" element={<DesignerPage />} />
       </Routes>
     </AppLayout>
   );

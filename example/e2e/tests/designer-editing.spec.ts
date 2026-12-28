@@ -127,6 +127,21 @@ test("designer: an uploaded image stays listed and is suggested right away", asy
     await expect(card).toBeVisible();
   });
 
+  await test.step("the thumbnail has room inside its card", async () => {
+    const frame = assets.locator(".mantine-Card-root").filter({ hasText: assetId }).last();
+    const frameBox = await frame.boundingBox();
+    const imageBox = await frame.getByAltText(`${assetId}.png`).boundingBox();
+    expect(imageBox!.y - frameBox!.y).toBeGreaterThanOrEqual(12);
+  });
+
+  await test.step("Insert and delete share one line", async () => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const frame = assets.locator(".mantine-Card-root").filter({ hasText: assetId }).last();
+    const insert = await frame.getByRole("button", { name: "Insert" }).boundingBox();
+    const remove = await frame.getByRole("button", { name: `Delete ${assetId}.png` }).boundingBox();
+    expect(remove!.y).toBeLessThan(insert!.y + insert!.height);
+  });
+
   await test.step("the image is still listed after a tab switch", async () => {
     await openTab(page, "HTML Template");
     await openTab(page, "Assets");
@@ -222,6 +237,30 @@ test("designer: Insert goes where the cursor last was", async ({ page }) => {
     await openTab(page, "HTML Template");
     await expect(html).toHaveText(template, { useInnerText: true });
   });
+});
+
+test("designer: Format warns about a misplaced block until the template is edited", async ({ page }) => {
+  await openTemplate(page);
+  const editor = firstEditor(page, "HTML Template");
+  const panel = page.getByRole("tabpanel", { name: "HTML Template" });
+  const format = panel.getByRole("button", { name: "Format" }).first();
+  const warning = panel.getByText("{{/each}} may be in the wrong place");
+  await clearEditor(page, editor);
+  await page.keyboard.insertText("<table>{{#each rows}}<tr><td>x</td>{{/each}}</tr></table>");
+
+  await format.click();
+  await expect(warning).toBeVisible();
+
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.insertText("<p>edited</p>");
+  await expect(warning).toHaveCount(0);
+
+  await clearEditor(page, editor);
+  await page.keyboard.insertText("<table>{{#each rows}}<tr><td>formatted</td></tr>{{/each}}</table>");
+  await format.click();
+  await expect(editor.locator(".cm-line").nth(1)).toBeVisible();
+  await expect(warning).toHaveCount(0);
 });
 
 test("designer: typing closing tags by hand adds no extra ones", async ({ page }) => {
@@ -359,6 +398,22 @@ test("designer: the preview explains a failed render, an empty template and page
     await expect(frame).toBeVisible();
     await expect(hint).toBeVisible();
   });
+});
+
+test("designer: the preview sheet follows the page size", async ({ page }) => {
+  await openTemplate(page);
+  await openTab(page, "Preview");
+  const panel = page.getByRole("tabpanel", { name: "Preview" });
+  const sheet = panel.locator(".preview-sheet");
+  await expect(panel.getByText("A4 · 210 × 297 mm · Portrait")).toBeVisible();
+  const a4 = await sheet.boundingBox();
+
+  await page.getByRole("combobox", { name: "Page Size" }).click();
+  await page.getByRole("option", { name: "A5" }).click();
+
+  await expect(panel.getByText("A5 · 148 × 210 mm · Portrait")).toBeVisible();
+  const a5 = await sheet.boundingBox();
+  expect(a5?.width).toBeLessThan(a4?.width ?? 0);
 });
 
 test("designer: a custom page size shares one unit with the margins", async ({ page }) => {

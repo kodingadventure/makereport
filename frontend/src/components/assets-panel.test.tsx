@@ -6,7 +6,8 @@ import type { MakeReportAPI } from "../api/client";
 import type { Asset } from "../types";
 import AssetsPanel from "./assets-panel";
 
-const HINT = "Click Insert to add an image to the template, or type {{asset in the editor.";
+const HINT =
+  "Click Insert to add an image where your cursor last was, in the template, header or footer. You can also type {{asset in the editor.";
 
 const LOGO: Asset = {
   id: "logo",
@@ -43,5 +44,12 @@ describe("AssetsPanel usage hint", () => {
   it("is left out while there is no image", () => {
     renderPanel([]);
     expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+  });
+});
+
+describe("AssetsPanel image card", () => {
+  it("names the image its delete button removes", () => {
+    renderPanel([LOGO]);
+    expect(screen.getByRole("button", { name: "Delete logo.png" })).toBeInTheDocument();
   });
 });

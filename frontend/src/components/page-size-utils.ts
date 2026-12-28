@@ -49,6 +49,33 @@ export function changePageUnit(page: PageSettings, unit: MarginUnit): PageSettin
   return { ...next, width: convert(page.width), height: convert(page.height) };
 }
 
+export interface PageSheet {
+  size: string;
+  // Absent for a custom size, which is as wide and as high as it says.
+  orientation?: "portrait" | "landscape";
+  // CSS lengths.
+  width: string;
+  height: string;
+}
+
+// The sheet the PDF prints on. Follows the page size rules of internal/renderer:
+// an unknown size is A4, and so is a custom size with an invalid side.
+export function pageSheet(page: PageSettings): PageSheet {
+  const custom = page.size === "Custom";
+  const { width = "", height = "" } = page;
+  if (custom && dimensionIn(width, "mm") !== "" && dimensionIn(height, "mm") !== "") {
+    return { size: "Custom", width, height };
+  }
+  const size = NAMED_SIZES[page.size ?? ""] ? page.size! : "A4";
+  const [shortSide, longSide, unit] = NAMED_SIZES[size];
+  const sides = [`${shortSide}${unit}`, `${longSide}${unit}`];
+  // The fallback for a custom size is upright, whatever orientation is stored.
+  const landscape = !custom && page.orientation?.toLowerCase() === "landscape";
+  if (landscape) sides.reverse();
+  const orientation = landscape ? "landscape" : "portrait";
+  return { size, orientation, width: sides[0], height: sides[1] };
+}
+
 // A custom size starts from the size picked before it, as it is oriented.
 export function changePageSize(page: PageSettings, size: string): PageSettings {
   if (size !== "Custom") return { ...page, size };

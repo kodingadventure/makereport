@@ -7,6 +7,8 @@ export interface HostEvents {
   downloadPdf: (blob: Blob, filename: string) => boolean;
   /** Informational, not cancelable: the editor's unsaved-changes state flipped. */
   dirtyChange: (dirty: boolean) => void;
+  /** Informational: the user opened or left a template inside the widget. */
+  templateChange: (templateId: string | null) => void;
 }
 
 // Defaults to "no host": the standalone app has nobody to hand control to, so
@@ -15,15 +17,21 @@ export const HostEventsContext = createContext<HostEvents>({
   requestClose: () => false,
   downloadPdf: () => false,
   dirtyChange: () => {},
+  templateChange: () => {},
 });
 
 export const useHostEvents = () => useContext(HostEventsContext);
 
 const EVENT_INIT = { bubbles: true, composed: true, cancelable: true } as const;
 
-// Dispatches cancelable events on `target`. dispatchEvent() returns false when
-// a listener called preventDefault(), which means the host took over.
-export function createHostEvents(target: EventTarget): HostEvents {
+// Dispatches the widget's events on `target`. For the cancelable ones,
+// dispatchEvent() returns false when a listener called preventDefault(), which
+// means the host took over. `onTemplateChange` runs before the event, so the
+// widget already knows the new ID when a listener hands it straight back.
+export function createHostEvents(
+  target: EventTarget,
+  onTemplateChange?: (templateId: string | null) => void,
+): HostEvents {
   return {
     requestClose: () => !target.dispatchEvent(new CustomEvent("makereport:close", EVENT_INIT)),
     downloadPdf: (blob, filename) =>
@@ -36,6 +44,16 @@ export function createHostEvents(target: EventTarget): HostEvents {
           bubbles: true,
           composed: true,
           detail: { dirty },
+        }),
+      );
+    },
+    templateChange: (templateId) => {
+      onTemplateChange?.(templateId);
+      target.dispatchEvent(
+        new CustomEvent("makereport:template-change", {
+          bubbles: true,
+          composed: true,
+          detail: { templateId },
         }),
       );
     },

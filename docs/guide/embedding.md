@@ -117,6 +117,28 @@ export function DesignerPage() {
 </Button>
 ```
 
+### Keeping the open template in your URL
+
+A user can also open a template from the designer's own list. Mirror that into
+your route with `onTemplateChange`, so a reload or a shared link opens the same
+template. Passing the ID back as `templateId` does not remount the designer.
+
+```tsx
+export function DesignerPage() {
+  const { templateId } = useParams();
+  const navigate = useNavigate();
+  return (
+    <MakeReportDesigner
+      templateId={templateId}
+      onTemplateChange={(id) =>
+        navigate(id ? `/templates/designer/${id}` : "/templates/designer", { replace: true })
+      }
+      style={{ height: "calc(100vh - 140px)" }}
+    />
+  );
+}
+```
+
 Since `<MakeReportDesigner/>` renders inside your own layout, give it an
 explicit height (as above) — it doesn't know about your header/footer
 chrome and won't size itself around them automatically.

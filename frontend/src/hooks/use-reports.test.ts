@@ -63,7 +63,14 @@ describe("useRender.downloadPDF host takeover", () => {
       ? ({ children }: { children: ReactNode }) =>
           createElement(
             HostEventsContext.Provider,
-            { value: { requestClose: () => false, downloadPdf, dirtyChange: () => {} } },
+            {
+              value: {
+                requestClose: () => false,
+                downloadPdf,
+                dirtyChange: () => {},
+                templateChange: () => {},
+              },
+            },
             children,
           )
       : undefined;

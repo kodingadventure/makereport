@@ -62,6 +62,8 @@ export const labelsId: MakeReportLabels = {
   "editor.cssStylesLabel": "Gaya CSS (Opsional)",
   "editor.help": "Bantuan",
   "editor.format": "Format",
+  "editor.formatBlockWarning":
+    "Baris {line}: {tag} mungkin salah tempat. Cocokkan dengan tag HTML di sekitarnya.",
   "editor.headerTemplateLabel": "Template Header (sintaks Handlebars, opsional)",
   "editor.footerTemplateLabel": "Template Footer (sintaks Handlebars, opsional)",
   "editor.headerMarginSwitch": "Margin header kustom (bawaan: sama dengan margin halaman)",
@@ -135,11 +137,12 @@ export const labelsId: MakeReportLabels = {
   "assets.upload": "Unggah",
   "assets.cancel": "Batal",
   "assets.insert": "Sisipkan",
+  "assets.delete": "Hapus {name}",
   "assets.confirmDelete": "Yakin ingin menghapus asset ini?",
   "assets.deleteTitle": 'Hapus "{name}"?',
   "assets.deleteConfirm": "Hapus",
   "assets.usageHint":
-    "Klik Sisipkan untuk memasang gambar di template, atau ketik {{asset di editor.",
+    "Klik Sisipkan untuk memasang gambar di posisi kursor terakhir, baik di template, header, maupun footer. Bisa juga ketik {{asset di editor.",
   "fonts.title": "Font",
   "fonts.refresh": "Segarkan",
   "fonts.refreshing": "Menyegarkan...",
@@ -214,7 +217,7 @@ export const labelsId: MakeReportLabels = {
   "error.data-source-not-found": "Sumber data tidak ditemukan: {type}",
   "error.data-source-connection-failed": "Koneksi gagal",
   "error.data-source-connection-failed-detail": "Koneksi gagal: {detail}",
-  "error.data-source-fetch-failed": "Pengambilan data gagal",
+  "error.data-source-fetch-failed": "Data gagal diambil. Penyebabnya ada di log server.",
   "error.data-source-fetch-failed-detail": "Pengambilan data gagal: {detail}",
   "error.template-error": "Template tidak valid: {detail}",
   "error.pdf-engine-not-found":

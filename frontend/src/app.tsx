@@ -102,6 +102,7 @@ function AppContent({
     const openWizard = () => {
       setSelectedTemplateId(null);
       setCurrentPage("create");
+      hostEvents.templateChange(null);
     };
     if (leaveGuard.current) leaveGuard.current(openWizard);
     else openWizard();
@@ -110,11 +111,13 @@ function AppContent({
   const handleOpenTemplate = (template: Template) => {
     setSelectedTemplateId(template.id);
     setCurrentPage("editor");
+    hostEvents.templateChange(template.id);
   };
 
   const handleBackToList = () => {
     setCurrentPage("list");
     setSelectedTemplateId(null);
+    hostEvents.templateChange(null);
   };
 
   // Back inside the editor: the host may take over via makereport:close

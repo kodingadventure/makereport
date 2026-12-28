@@ -45,8 +45,16 @@ class MakeReportDesignerElement extends HTMLElement {
   #headerTitle: string | null | (TextProps & { children?: ReactNode }) | undefined;
   #icon: ReactNode | null | undefined;
   #newReportButton: HostButton | undefined;
+  // The template the widget shows: from `template-id`, or from the user's own
+  // navigation inside the widget.
+  #currentTemplateId: string | null = null;
+  // The template App was mounted with, and a counter that remounts App.
+  #mountedTemplateId: string | null = null;
+  #revision = 0;
   // Stable across renders: the context value must not change identity.
-  #hostEvents = createHostEvents(this);
+  #hostEvents = createHostEvents(this, (templateId) => {
+    this.#currentTemplateId = templateId;
+  });
   #backButton: HostButton | undefined;
   #downloadPdfButton: HostButton | undefined;
   #saveButton: HostButton | undefined;
@@ -259,8 +267,22 @@ class MakeReportDesignerElement extends HTMLElement {
   }
 
   attributeChangedCallback(name: string) {
-    if (name === "base-path") this.#api = null;
+    if (name === "base-path") {
+      this.#api = null;
+      this.#openTemplate(this.getAttribute("template-id"));
+    } else {
+      const templateId = this.getAttribute("template-id");
+      // A host that mirrors `makereport:template-change` into `template-id`
+      // hands back what is already open: remounting would lose the editor.
+      if (templateId !== this.#currentTemplateId) this.#openTemplate(templateId);
+    }
     this.#render();
+  }
+
+  #openTemplate(templateId: string | null) {
+    this.#currentTemplateId = templateId;
+    this.#mountedTemplateId = templateId;
+    this.#revision += 1;
   }
 
   // The API client for this instance. `base-path` (the exact path the Go
@@ -284,7 +306,6 @@ class MakeReportDesignerElement extends HTMLElement {
 
   #render() {
     if (!this.#root || !this.#portalTargetEl) return;
-    const templateId = this.getAttribute("template-id");
     const basePath = this.getAttribute("base-path");
     const api = this.#getApi();
     // The Portal override must always win over `this.#theme` regardless of
@@ -303,8 +324,8 @@ class MakeReportDesignerElement extends HTMLElement {
     const locale = this.#locale || "en";
     if (this.#mountEl) this.#mountEl.lang = locale;
     this.#portalTargetEl.lang = locale;
-    // key forces a full App remount when template-id or base-path changes
-    // post-mount (e.g. a consumer swaps which template a mounted widget points
+    // key forces a full App remount when the host changes template-id or
+    // base-path post-mount (e.g. a consumer swaps which template a mounted widget points
     // at, or which backend).
     this.#root.render(
       <React.StrictMode>
@@ -326,8 +347,8 @@ class MakeReportDesignerElement extends HTMLElement {
             <HostEventsContext.Provider value={this.#hostEvents}>
               <LabelsProvider locale={locale} labels={this.#labels}>
                 <App
-                  key={`${basePath ?? ""}|${templateId ?? "list"}`}
-                  templateId={templateId}
+                  key={`${basePath ?? ""}|${this.#revision}`}
+                  templateId={this.#mountedTemplateId}
                   onSave={this.#handleSave}
                   title={this.#headerTitle}
                   icon={this.#icon}

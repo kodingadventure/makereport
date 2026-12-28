@@ -57,7 +57,10 @@ The notes below are for code that used this library under its old name, goweasy 
 - The optional [fagusbin](https://github.com/kodingadventure/fagusbin) module carries the Fagus program in your application, so its users do not install it. See [Carry Fagus in your application](https://github.com/kodingadventure/makereport/blob/main/docs/guide/pdf-engine.md#carry-fagus-in-your-application).
 - The error code `pdf-engine-not-executable` (`PDFEngineNotExecutable`) reports an engine the system does not allow to run, with the designer label key `error.pdf-engine-not-executable`.
 - On Windows, makereport starts Fagus without opening a console window.
+- `onTemplateChange` (event `makereport:template-change`) tells your app which template is open, so it can keep it in the URL and a reload opens it again. Run `makereport-sync embed-types` to get the prop.
 - In the designer, `Show more` in the report list loads reports past the first 50.
+- The `Preview` tab shows the report on a sheet of the chosen page size, with a dashed line at the page margins and the size above it. A report whose CSS has its own `@page` rule is previewed without the sheet.
+- `Format` in the template, header and footer editors warns when a Handlebars block does not fit the HTML tags around it. New label key: `editor.formatBlockWarning`.
 - The editor header shows `Unsaved changes` or `Saved`, and the `Assets` tab says how to use an image. New label keys: `header.unsaved`, `header.saved`, `list.showMore`, `assets.usageHint`, `errors.loadFields`.
 - The `Preview` tab says when it failed, when the template is still empty, and that page numbers are real only in the PDF. A custom page size with no usable width or height says that the PDF is A4. New label keys: `preview.failed`, `preview.emptyTemplate`, `preview.pageNumberHint`, `settings.dimensionInvalid`.
 
@@ -65,6 +68,8 @@ The notes below are for code that used this library under its old name, goweasy 
 
 - JSON responses carry `Cache-Control: no-store`.
 - `Insert` on the `Assets` tab adds the image where your cursor last was, in the template, header or footer.
+- On the `Assets` tab, `Insert` stands out from the delete button, which is now an icon with a name for screen readers, and the hint about using images is a highlighted box. New label key: `assets.delete`.
+- The message for a data source that cannot be fetched (label `error.data-source-fetch-failed`) says that the server log has the reason.
 - In `Page Settings`, one `Unit` under `Page Size` applies to the margins and to a custom width and height, which are now number fields. A custom size starts from the previous one and has no `Orientation`. The labels `settings.widthPlaceholder` and `settings.heightPlaceholder` are no longer shown.
 
 ### Fixed
@@ -74,6 +79,8 @@ The notes below are for code that used this library under its old name, goweasy 
 - Designer saves keep the data source's `staticParams`.
 - Switching tabs keeps each editor's undo history, and `Format` keeps the cursor.
 - The `Assets` tab loads every image and keeps the list when you switch tabs.
+- Image thumbnails on the `Assets` tab are no longer cut off at the top, and have room inside their card.
+- The edit and delete buttons in the report list stay on one line in a narrow window.
 - Suggestions narrow as you type, and `{{asset ` offers images.
 - A data source whose fields cannot be read shows the reason.
 - An emptied description is saved.
