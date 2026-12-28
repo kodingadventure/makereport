@@ -16,3 +16,8 @@ defaults:
       path: ""
     values:
       layout: default
+  # Short menu label; the full page title does not fit beside the logo.
+  - scope:
+      path: "embedding.md"
+    values:
+      nav_title: Embedding
