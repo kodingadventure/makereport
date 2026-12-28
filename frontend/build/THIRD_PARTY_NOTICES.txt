@@ -598,7 +598,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ========================================================================
-@mantine/core@9.9.1 (MIT)
+@mantine/core@9.9.2 (MIT)
 ========================================================================
 
 MIT License
@@ -624,7 +624,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ========================================================================
-@mantine/hooks@9.9.1 (MIT)
+@mantine/hooks@9.9.2 (MIT)
 ========================================================================
 
 MIT License
@@ -676,7 +676,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ========================================================================
-@tabler/icons-react@3.61.0 (MIT)
+@tabler/icons-react@3.62.0 (MIT)
 ========================================================================
 
 MIT License
