@@ -130,7 +130,7 @@ function AssetCard({ asset, onInsert, onDelete }: AssetCardProps) {
           {formatSize(asset.size)}
         </Text>
       </Stack>
-      <Group gap="xs" mt="xs" justify="space-between">
+      <Group gap="xs" mt="xs" justify="space-between" wrap="nowrap">
         <Button
           size="compact-xs"
           variant="filled"
@@ -255,7 +255,7 @@ export default function AssetsPanel({ library, onInsert }: AssetsPanelProps) {
             {t("assets.empty")}
           </Text>
         ) : (
-          <SimpleGrid cols={{ base: 2, sm: 3, md: 4 }}>
+          <SimpleGrid minColWidth="160px">
             {assets.map((asset) => (
               <AssetCard
                 key={asset.id}

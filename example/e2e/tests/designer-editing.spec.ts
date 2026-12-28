@@ -134,6 +134,14 @@ test("designer: an uploaded image stays listed and is suggested right away", asy
     expect(imageBox!.y - frameBox!.y).toBeGreaterThanOrEqual(12);
   });
 
+  await test.step("Insert and delete share one line", async () => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const frame = assets.locator(".mantine-Card-root").filter({ hasText: assetId }).last();
+    const insert = await frame.getByRole("button", { name: "Insert" }).boundingBox();
+    const remove = await frame.getByRole("button", { name: `Delete ${assetId}.png` }).boundingBox();
+    expect(remove!.y).toBeLessThan(insert!.y + insert!.height);
+  });
+
   await test.step("the image is still listed after a tab switch", async () => {
     await openTab(page, "HTML Template");
     await openTab(page, "Assets");
