@@ -2,6 +2,7 @@ package datasources
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/kodingadventure/makereport"
@@ -33,7 +34,7 @@ func InvoiceDetail(store *handlers.Store) makereport.DataSource {
 			var invoices []handlers.Invoice
 			invoices, _, err = store.ListInvoices(ctx, handlers.ListParams{Limit: 1})
 			if err == nil && len(invoices) == 0 {
-				err = fmt.Errorf("no default invoice available")
+				err = makereport.PublicError(errors.New(`no invoices yet; run "moon run example:seed"`))
 			} else if err == nil {
 				inv = invoices[0]
 			}

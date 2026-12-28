@@ -1,4 +1,6 @@
 import {
+  ActionIcon,
+  Alert,
   Button,
   Card,
   FileButton,
@@ -10,7 +12,7 @@ import {
   Text,
   TextInput,
 } from "@mantine/core";
-import { IconPhoto, IconTrash, IconUpload, IconX } from "@tabler/icons-react";
+import { IconInfoCircle, IconPhoto, IconTrash, IconUpload, IconX } from "@tabler/icons-react";
 import { useState } from "react";
 import { useApi } from "../api/api-context";
 import ConfirmDialog from "./confirm-dialog";
@@ -133,15 +135,21 @@ function AssetCard({ asset, onInsert, onDelete }: AssetCardProps) {
       <Group gap="xs" mt="xs" justify="space-between">
         <Button
           size="compact-xs"
-          variant="light"
+          variant="filled"
           leftSection={<IconPhoto size={14} />}
           onClick={() => onInsert(`<img src="{{asset "${asset.id}"}}">`)}
         >
           {t("assets.insert")}
         </Button>
-        <Button size="compact-xs" variant="light" color="red" onClick={() => onDelete(asset)}>
+        <ActionIcon
+          size="sm"
+          variant="subtle"
+          color="red"
+          aria-label={t("assets.delete", { name: asset.name })}
+          onClick={() => onDelete(asset)}
+        >
           <IconTrash size={14} />
-        </Button>
+        </ActionIcon>
       </Group>
     </Card>
   );
@@ -235,9 +243,9 @@ export default function AssetsPanel({ library, onInsert }: AssetsPanelProps) {
         )}
 
         {assets.length > 0 && (
-          <Text size="xs" c="dimmed">
+          <Alert variant="light" icon={<IconInfoCircle />}>
             {t("assets.usageHint")}
-          </Text>
+          </Alert>
         )}
 
         {loading && assets.length === 0 ? (

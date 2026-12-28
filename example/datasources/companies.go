@@ -2,6 +2,7 @@ package datasources
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/kodingadventure/makereport"
@@ -24,7 +25,7 @@ func CompanyDetail(store *handlers.Store) makereport.DataSource {
 				return handlers.CompanyDetail{}, err
 			}
 			if len(companies) == 0 {
-				return handlers.CompanyDetail{}, fmt.Errorf("no default company available")
+				return handlers.CompanyDetail{}, makereport.PublicError(errors.New(`no companies yet; run "moon run example:seed"`))
 			}
 			return store.GetCompany(ctx, companies[0].ID)
 		}

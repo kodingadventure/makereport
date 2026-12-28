@@ -29,7 +29,9 @@ describe("apiErrorMessage", () => {
       code: "data-source-fetch-failed",
       params: { detail: "boom" },
     });
-    expect(apiErrorMessage(plain, t, "errors.renderPreview")).toBe("Fetch failed");
+    expect(apiErrorMessage(plain, t, "errors.renderPreview")).toBe(
+      "The data could not be fetched. The server log has the reason.",
+    );
     expect(apiErrorMessage(detailed, t, "errors.renderPreview")).toBe("Fetch failed: boom");
   });
 

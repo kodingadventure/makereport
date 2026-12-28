@@ -224,6 +224,30 @@ test("designer: Insert goes where the cursor last was", async ({ page }) => {
   });
 });
 
+test("designer: Format warns about a misplaced block until the template is edited", async ({ page }) => {
+  await openTemplate(page);
+  const editor = firstEditor(page, "HTML Template");
+  const panel = page.getByRole("tabpanel", { name: "HTML Template" });
+  const format = panel.getByRole("button", { name: "Format" }).first();
+  const warning = panel.getByText("{{/each}} may be in the wrong place");
+  await clearEditor(page, editor);
+  await page.keyboard.insertText("<table>{{#each rows}}<tr><td>x</td>{{/each}}</tr></table>");
+
+  await format.click();
+  await expect(warning).toBeVisible();
+
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.insertText("<p>edited</p>");
+  await expect(warning).toHaveCount(0);
+
+  await clearEditor(page, editor);
+  await page.keyboard.insertText("<table>{{#each rows}}<tr><td>formatted</td></tr>{{/each}}</table>");
+  await format.click();
+  await expect(editor.locator(".cm-line").nth(1)).toBeVisible();
+  await expect(warning).toHaveCount(0);
+});
+
 test("designer: typing closing tags by hand adds no extra ones", async ({ page }) => {
   await openTemplate(page);
   const editor = firstEditor(page, "HTML Template");
