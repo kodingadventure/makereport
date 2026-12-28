@@ -41,7 +41,7 @@ func setupApp(database *sql.DB) *fiber.App {
 	datasources.SeedTemplates(storage)
 	showcase.Seed(storage)
 
-	assets, err := makereport.NewLocalAssetStorage(filepath.Join(projectDir(), "assets"))
+	assets, err := makereport.NewLocalAssetStorage(filepath.Join(db.DataDir(projectDir()), "assets"))
 	if err != nil {
 		log.Fatalf("failed to create asset storage: %v", err)
 	}
