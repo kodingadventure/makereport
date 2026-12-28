@@ -111,17 +111,15 @@ function AssetCard({ asset, onInsert, onDelete }: AssetCardProps) {
   const api = useApi();
   const { t } = useLabels();
   return (
-    <Card withBorder padding="xs">
-      <Card.Section>
-        <Image
-          src={api.assetContentUrl(asset.id)}
-          alt={asset.name}
-          h={100}
-          fit="contain"
-          fallbackSrc="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E"
-        />
-      </Card.Section>
-      <Stack gap={2} mt="xs">
+    <Card withBorder padding="sm">
+      <Image
+        src={api.assetContentUrl(asset.id)}
+        alt={asset.name}
+        h={100}
+        fit="contain"
+        fallbackSrc="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E"
+      />
+      <Stack gap={2} mt="sm">
         <Text size="xs" fw={500} truncate>
           {asset.name}
         </Text>
