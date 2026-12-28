@@ -6,7 +6,8 @@ import (
 	"strings"
 
 	"github.com/aymerick/raymond/ast"
-	"github.com/aymerick/raymond/parser"
+
+	"github.com/kodingadventure/makereport/internal/handlebars"
 )
 
 // FindUnresolvedFields walks the report's raw templates (header, body,
@@ -64,7 +65,7 @@ func (w *fieldWalker) walk(tplStr string, ctx interface{}) {
 		return
 	}
 	tplStr = pageTokens.Replace(tplStr)
-	program, err := parser.Parse(tplStr)
+	program, err := handlebars.ParseAST(tplStr)
 	if err != nil {
 		return // syntax errors surface via RenderHTML; nothing to check here
 	}
