@@ -385,6 +385,22 @@ test("designer: the preview explains a failed render, an empty template and page
   });
 });
 
+test("designer: the preview sheet follows the page size", async ({ page }) => {
+  await openTemplate(page);
+  await openTab(page, "Preview");
+  const panel = page.getByRole("tabpanel", { name: "Preview" });
+  const sheet = panel.locator(".preview-sheet");
+  await expect(panel.getByText("A4 · 210 × 297 mm · Portrait")).toBeVisible();
+  const a4 = await sheet.boundingBox();
+
+  await page.getByRole("combobox", { name: "Page Size" }).click();
+  await page.getByRole("option", { name: "A5" }).click();
+
+  await expect(panel.getByText("A5 · 148 × 210 mm · Portrait")).toBeVisible();
+  const a5 = await sheet.boundingBox();
+  expect(a5?.width).toBeLessThan(a4?.width ?? 0);
+});
+
 test("designer: a custom page size shares one unit with the margins", async ({ page }) => {
   await openTemplate(page);
   const pick = async (label: string, value: string) => {

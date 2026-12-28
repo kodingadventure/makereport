@@ -3,9 +3,13 @@ import { IconAlertTriangle, IconRefresh } from "@tabler/icons-react";
 import { useState } from "react";
 import { usePart } from "../host/parts";
 import { useLabels } from "../i18n/labels";
+import type { PageSettings } from "../types";
+import PreviewPaper from "./preview-paper";
 
 interface PreviewPanelProps {
   previewHtml: string | null;
+  page?: PageSettings;
+  css?: string;
   unresolvedFields?: string[];
   blockedUrls?: string[];
   failed?: boolean;
@@ -20,6 +24,8 @@ interface PreviewPanelProps {
 // from the designer app — never use dangerouslySetInnerHTML for previews.
 export default function PreviewPanel({
   previewHtml,
+  page,
+  css,
   unresolvedFields = [],
   blockedUrls = [],
   failed,
@@ -124,12 +130,14 @@ export default function PreviewPanel({
             {t("preview.pageNumberHint")}
           </Text>
         )}
-        <iframe
-          className="preview-frame"
-          title={t("preview.frameTitle")}
-          sandbox=""
-          srcDoc={previewHtml}
-        />
+        <PreviewPaper page={page} css={css}>
+          <iframe
+            className="preview-frame"
+            title={t("preview.frameTitle")}
+            sandbox=""
+            srcDoc={previewHtml}
+          />
+        </PreviewPaper>
       </Card>
     </Stack>
   );
