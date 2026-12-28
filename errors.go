@@ -105,7 +105,8 @@ func newTemplateError(err error) error {
 
 // IsTemplateError reports whether err is a broken-template error: a template
 // that fails to parse or render. Its message is written for the template
-// author, so a host may show it as-is.
+// author, so a host may show it as-is. An error that a custom helper panics with
+// also counts as one.
 func IsTemplateError(err error) bool {
 	var te *templateError
 	return errors.As(err, &te)
@@ -113,7 +114,7 @@ func IsTemplateError(err error) bool {
 
 // renderErrorStatus maps a render error to its HTTP status: 400 for a broken
 // template, 503 for an unusable PDF engine, 500 for anything else (PDF
-// generator, host helper failures).
+// generator, storage).
 func renderErrorStatus(err error) int {
 	var ee *PDFEngineError
 	switch {

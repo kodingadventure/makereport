@@ -29,7 +29,8 @@ type ReportConfig struct {
 type LayoutConfig struct {
 	// Page is the printed page geometry. Nil means A4 with a "20mm 15mm" margin.
 	Page *PageSettings `json:"page,omitempty"`
-	// Font is the document-wide body font. Nil means no body font rules.
+	// Font is the document-wide body font. Nil means Arial,
+	// Helvetica, sans-serif at 11pt.
 	Font *DocumentFontSettings `json:"font,omitempty"`
 	// HeaderMargin is an optional CSS margin-shorthand string (e.g. "0 15mm")
 	// for the header. Left and right are distances from the physical page
@@ -68,7 +69,8 @@ type PageSettings struct {
 
 // DocumentFontSettings is the document-wide font configuration.
 type DocumentFontSettings struct {
-	// FontID is the font family name or the ID of a registered font.
+	// FontID is a CSS font-family value, such as the family name of a
+	// registered font.
 	FontID string `json:"fontId,omitempty"`
 	// FontSize is a CSS font-size, e.g. "11pt".
 	FontSize string `json:"fontSize,omitempty"`
@@ -117,7 +119,7 @@ func (l LayoutConfig) toRenderer() renderer.LayoutConfig {
 // SchemaToFields; DataSource implementations no longer provide it directly.
 type Field struct {
 	Name  string `json:"name"`
-	Type  string `json:"type"` // string, integer, float, date, boolean
+	Type  string `json:"type"` // string, float or boolean
 	Label string `json:"label"`
 }
 
@@ -134,10 +136,11 @@ type Template struct {
 	Description string `json:"description"`
 	// Slug is an optional, human-chosen, stable identifier a consumer app can
 	// hardcode to always resolve the same template regardless of environment
-	// or reseeding, instead of depending on the storage-generated ID. Empty
+	// or reseeding, instead of depending on the generated ID. Empty
 	// string is a valid value and does not participate in uniqueness
 	// checking; a non-empty Slug must be unique across all templates in a
-	// given Storage, enforced centrally by the create/update handlers.
+	// given Storage. The API checks this before it saves, and the Storage must
+	// enforce it by returning ErrSlugInUse.
 	Slug       string           `json:"slug"`
 	DataSource DataSourceConfig `json:"dataSource"`
 	Config     ReportConfig     `json:"config"`
@@ -196,8 +199,9 @@ type TestDataSourceRequest struct {
 
 // SchemaNode represents a single field in a data source's schema tree.
 // Leaf types (string, number, boolean, null) have no children.
-// Object types have nested children; array types have one child representing
-// the element shape at path "parent.[0]".
+// Object types have nested children. The children of an array of objects are the
+// fields of its first element ("parent.[0].field"); any other array
+// has one child, its first element, at path "parent.[0]". An empty array has none.
 type SchemaNode struct {
 	Path     string       `json:"path"`
 	Type     string       `json:"type"` // object | array | string | number | boolean | null

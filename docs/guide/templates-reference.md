@@ -7,15 +7,14 @@ This page answers one question: what can a template use, and how does makereport
 
 A report template (`ReportConfig`) is rendered using raw Handlebars (`{{ }}`)
 HTML templates, evaluated against the data with the
-[raymond](https://github.com/aymerick/raymond) engine. This gives you full
-control over markup and layout.
+[raymond](https://github.com/aymerick/raymond) engine.
 
 A raw template is four strings on `ReportConfig`:
 
 | Field           | JSON key        | Purpose                                   |
 | ---------------- | ---------------- | ------------------------------------------ |
-| `RawHTML`         | `rawHTML`         | The document body — Handlebars + HTML     |
-| `RawCSS`           | `rawCSS`           | Extra CSS, appended after the built-in CSS |
+| `RawHTML`         | `rawHTML`         | The document body: Handlebars and HTML     |
+| `RawCSS`           | `rawCSS`           | Extra CSS, appended after the built-in CSS. Plain CSS: Handlebars tags in it are not filled in |
 | `RawHeaderHTML`    | `rawHeaderHTML`    | Optional repeating header (per printed page) |
 | `RawFooterHTML`    | `rawFooterHTML`    | Optional repeating footer (per printed page) |
 
@@ -39,16 +38,13 @@ The preview and the PDF are both made from this document; see
 
 ## Data flow
 
-This follows one user session end to end — connecting a data source,
-authoring a raw template, then previewing and exporting it — across the
-three actors involved: you (in the browser), the embedded designer frontend,
-and the Go backend (plus the data source and Fagus it calls out to).
+This is what happens in the browser and in Go when someone makes a report:
 
 1. **Connect a data source.** In the browser you select a data source such as
    `orders`, which calls `POST /api/data-sources/{type}/test-fetch`. Go fetches
    sample rows from the data source, makereport infers a schema tree from them,
-   and the returned `sampleData` and `schemaTree` bring the Available Fields
-   panel and Handlebars autocomplete to life.
+   and the returned `schemaTree` fills the Available Fields panel and the
+   Handlebars autocomplete.
 2. **Author the template.** In the browser's CodeMirror editor, typing a
    Handlebars tag in `RawHTML` suggests fields, block snippets and helpers from
    `schemaTree`. Picking a helper such as `uppercase` inserts its snippet and
@@ -66,10 +62,10 @@ and the Go backend (plus the data source and Fagus it calls out to).
 
 Key points:
 
-- **Schema discovery and rendering both start from the same `DataSource`** —
-  there's no separate "field declaration" step. makereport walks the
-  `Fetch` result and derives types (`string`/`number`/`boolean`/`object`/`array`)
-  automatically. Array-shaped `Fetch` results are wrapped in a synthetic
+- **You do not declare fields.** The field list and the report both come from the
+  same `DataSource`. makereport walks the `Fetch` result and derives types (`string`/`number`/`boolean`/`object`/`array`,
+  or `null` for a value that is null) automatically. For a list it reads the first
+  row only, so fields that this row lacks are not offered. Array-shaped `Fetch` results are wrapped in a synthetic
   `rows` node (`rows.[0].id`, `rows.[0].customer.name`, ...) matching how
   templates actually see the data (`{{#each rows}}`); object-shaped results
   produce a flat schema rooted at the template's top level, with no `rows`
@@ -84,25 +80,30 @@ Key points:
   `data:` URIs, or `<base URL>/api/assets/{id}/content` for an uploaded image
   when [`SetBaseURL`](./go-api.md#base-url) is set. The preview response also
   adds a `Content-Security-Policy` tag to the document.
+- **The preview does not place the header and footer.** It is not
+  split into pages, so it shows the header and then the footer above the body.
 - **The frontend never renders Handlebars itself.** The template is only
   rendered in Go; the designer's "Preview" tab is a sandboxed `<iframe>` that
   shows the HTML the server rendered, with no client-side template engine.
 
 ## Data shape
 
-`DataSource.Fetch` returns `(interface{}, error)` — the shape of the value
-you return determines how the template sees the data:
+`DataSource.Fetch` returns `(interface{}, error)`. The shape of the value decides
+how the template sees the data:
 
 - Return `[]map[string]interface{}` for row-like data (orders, employees,
   invoice lines, ...). It's exposed to the template as `rows`, so iterate
   with `{{#each rows}}`.
 - Return `map[string]interface{}` for a single conceptual object (a company
   profile, an invoice header, settings, ...). It's exposed at the template
-  root directly — no wrapping, no `{{#each}}` needed, fields are accessed by
-  name straight away (e.g. `{{companyName}}`).
+  root, so you use its fields by name without `{{#each}}` (e.g.
+  `{{companyName}}`).
 - Any other shape (`nil`, a scalar, a slice of non-maps, ...) is rejected
-  with a descriptive error naming the offending Go type — implement one of
-  the two shapes above.
+  with an error.
+- With [`datasource.New`](./go-api.md#data-sources-from-a-function) you return
+  structs, and makereport converts them to these shapes.
+- A field that a row lacks falls back to the field of the same name outside the
+  list; see [A table](./templates.md#a-table).
 - Inside `{{#each rows}}`, use `{{this}}` for the current item's raw value,
   `{{@index}}` / `{{@first}}` / `{{@last}}` for loop position, and any field
   name for that row's fields.
@@ -134,12 +135,23 @@ helpers take the array positionally and the target field via a hash arg
 | Number     | `add`, `subtract`, `multiply`, `divide`, `round`, `formatNumber value decimals=2 locale="id"` (options below) |
 | Date       | `formatDate value "DD/MM/YYYY"`, `parseDate`         |
 | Aggregate  | `sum items field="amount"`, `avg`, `min`, `max`, `count` |
-| Comparison | `eq`, `gt`, `gte`, `lt`, `lte` — usable inline or in `{{#if (eq a b)}}` |
+| Comparison | `eq`, `gt`, `gte`, `lt`, `lte`, usable inline or in `{{#if (eq a b)}}` |
 
 `formatNumber` takes three options: `decimals` (default `0`),
 `thousandSeparator` (default `true`; `thousandSeparator=false` prints `1234567.50`
 instead of `1,234,567.50`) and `locale` (`"id"`, for example, swaps the
 separators: `1.234.567,50`).
+
+`round value` rounds to a whole number. `split value ","` gives a list to loop over:
+`{{#each (split tags ",")}}{{this}}{{/each}}`. `substr value 0 3` takes three
+characters from the start.
+
+`formatDate` takes a pattern made of `YYYY`, `YY`, `MMMM` (March), `MMM` (Mar), `MM`,
+`DD`, `dddd` (Thursday), `ddd` (Thu), `HH` (24 hours), `hh` (12 hours), `mm`, `ss`, `A`
+(PM) and `a` (pm). There is no `D` or `M` without a leading zero. An `a` or `A` in
+ordinary text is replaced too, so write words such as `at` outside the helper. The
+value must look like `2026-03-05`, `2026-03-05T14:07:09`, an RFC 3339 time,
+`05/03/2026` (day first) or `12/31/2026`. Any other value is printed unchanged.
 
 ### Page tokens
 
@@ -147,13 +159,14 @@ separators: `1.234.567,50`).
 | --- | --- |
 | `{{#page}}` | Prints the current page number. No closing tag. |
 | `{{#totalPages}}` | Prints the number of pages. No closing tag. |
-| `{{#continuationNotice}}…{{/continuationNotice}}` | In the header or footer, shows its content from page 2 onward. In the body it is always shown. |
+| `{{#continuationNotice}}…{{/continuationNotice}}` | In the header or footer, shows its content from page 2 onward, on its own line below the rest of the header or footer. In the body and in the preview it is always shown. |
 
 Page numbers are filled in by the PDF engine, so only the PDF has them right. The designer's preview is one long page, so it shows 1 of 1.
 
 Register your own on top of (or overriding) these with
-`Engine.RegisterHelpers(map[string]interface{}{...})` — they're available in
-raw templates the same way.
+`Engine.RegisterHelpers(map[string]interface{}{...})`. You cannot replace `asset`, the page
+tokens `{{#page}}` and `{{#totalPages}}`, or, in headers and footers,
+`continuationNotice`.
 
 ## Designer editor support
 
@@ -161,7 +174,7 @@ raw templates the same way.
 Handlebars-aware autocomplete built on the schema tree from `test-fetch`:
 
 - Typing `{{` offers schema fields (with nested object/array drill-down),
-  block snippets, helpers, **and** any assets you've registered — picking an
+  block snippets, helpers and your registered assets. Picking an
   asset inserts a ready-to-render `<img src="{{asset "id"}}">` in one step
   (or the bare `{{asset "id"}}` expression if you're already inside an HTML
   attribute value).
@@ -183,16 +196,13 @@ Handlebars-aware autocomplete built on the schema tree from `test-fetch`:
   instead of typing the path by hand.
 - Since fields and assets share the same bare-`{{` dropdown, a field and an
   asset with the same name (e.g. a `logo` field and a `logo` asset) both
-  show up — CodeMirror groups them under separate **Fields** / **Assets** /
-  **Helpers** / **Blocks** / **Keywords** section headers, in that order, so
-  the two never look like a single ambiguous entry.
+  show up, under the section headers **Fields**, **Assets**, **Helpers**, **Blocks**
+  and **Keywords**, in that order.
 
 ## Header/footer margin
 
 By default, `RawHeaderHTML`/`RawFooterHTML` content aligns with the page's
-content edges — the same left/right position as `RawHTML`'s body content, no
-extra configuration needed. This comes from how the header/footer are laid
-out: Fagus renders them into the page's `@top-left`/`@bottom-left` margin
+content edges: the same left/right position as the body. Fagus renders them into the page's `@top-left`/`@bottom-left` margin
 boxes, which are themselves already inset by the page margin, so their
 containing width naturally matches the body content's width.
 
@@ -207,7 +217,7 @@ edge (header) or bottom edge (footer) of the paper.
 | ------------------------------ | ------------------------------------------- |
 | unset (empty string)           | Aligns with the body content edge (default) |
 | `"0 15mm"` when `Page.Margin` is `"20mm 15mm"` | Same position as the default |
-| `"0 0"`                        | Flush against the page edge — no margin at all, e.g. for an edge-to-edge banner |
+| `"0 0"`                        | Flush against the page edge, e.g. for an edge-to-edge banner |
 | `"8mm 15mm 0 15mm"` (header)   | 8mm below the top edge of the paper, aligned with the body |
 | left/right greater than the page margin | Pushes further in than the default |
 
@@ -228,14 +238,11 @@ config := &makereport.ReportConfig{
 Top/bottom values are plain padding within the header/footer's margin-box
 strip, so they take room away from the content in that strip.
 
-**Vertical space is capped by the page margin — there's no separate
-"header/footer height" setting.** Fagus renders header/footer content into the
-page's `@top-left`/`@bottom-left` margin box, and that box's height is *always*
-exactly `Page.Margin`'s top/bottom value — there's no way to grow it to fit
-taller content. If your header/footer content (a multi-line header, a large
-logo, a bigger font) needs more vertical room than the configured margin
-provides, **increase `Page.Margin`'s top/bottom value** — that's the only way
-to give it more space. Header content is anchored to the top of that box and
+**The page margin sets the height of the header and footer.** The margin box is
+exactly as high as the top or bottom value of `Page.Margin`, and it does not grow
+with its content. If a header needs more room, for example for a large logo,
+increase the top value of `Page.Margin`; for a footer, the bottom value. Header
+content is anchored to the top of that box and
 footer content to the bottom. Content taller than the margin runs into the
 body: a header grows down and a footer grows up. No line is lost, but it
 overlaps the body text.
@@ -248,8 +255,7 @@ its right edge is lost: use `width: calc(100% - <margin>)` instead.
 
 ## Page break controls
 
-Raw mode has no dedicated page-break config — it's plain Handlebars plus CSS
-utility classes already shipped in the shared pagination CSS:
+There is no page-break setting. Put one of these CSS classes on an element:
 
 | Class              | CSS                              | Use for                          |
 | ------------------ | --------------------------------- | --------------------------------- |
@@ -295,8 +301,8 @@ they are off, or on any other element. To apply it to the first item only, use
 `class="{{#if @first}}avoid-break{{/if}}"`.
 
 See the "Continuation Notice Demo" template
-(`example/showcase/seeds_basics.go`) for these classes applied to a real multi-page
-invoice-lines render.
+(`example/showcase/seeds_basics.go`) for `page-break-before` and `avoid-break` applied to a real
+multi-page invoice-lines render.
 
 ## Built-in styles
 
@@ -304,7 +310,7 @@ makereport adds its own CSS to every rendered document (see
 [ADR 0020](https://github.com/kodingadventure/makereport/blob/main/docs/adr/0020-built-in-styles-opt-out.md)). It styles these
 elements and classes: `table`, `th`, `td`, `.row`, `.column`, `.section`,
 `.section-label`, `.field` (with `.field-label`, `.field-value` and
-`.field.stacked`), `hr`, `p` and `span`. A table therefore gets borders and
+`.field.stacked`), `.empty-state`, `hr`, `p` and `span`. A table therefore gets borders and
 bold, centred headers without any CSS from you.
 
 `.header` and `.footer` are the running elements of the page header and

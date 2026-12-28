@@ -5,9 +5,8 @@
   </picture>
 </h1>
 
-makereport (`github.com/kodingadventure/makereport`) is a Go library that adds a report
-designer and PDF output to your application. People design reports in the browser
-as [Handlebars](https://handlebarsjs.com/) templates (HTML with `{{field}}` tags),
+makereport is a Go library that adds a report designer and PDF output to your
+application. People design reports in the browser as [Handlebars](https://handlebarsjs.com/) templates (HTML with `{{field}}` tags),
 your Go code supplies the data, and [Fagus](https://github.com/nforst/fagus), a
 program that turns HTML and CSS into PDF without a browser, makes the file.
 
@@ -30,8 +29,9 @@ Fiber v3 is supported through the `fiberadapter` sub-package.
 
 Choose it if your server is written in Go and you want people to change reports
 without a new release, with no second service and no browser on the server. A
-PDF with a table of 1,000 rows took about 180 ms and 33 MB of memory in our
-test, against 340 ms and 300 MB for a Chromium that was already running.
+PDF with a table of 1,000 rows took about 180 ms and 33 MiB of memory in our
+test, against 340 ms and 300 MiB for Puppeteer with a Chromium that was already
+open.
 
 Choose something else if you want a drag-and-drop designer, Word or Excel files,
 charts drawn with JavaScript, or PDF/A.

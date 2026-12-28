@@ -154,15 +154,38 @@ func (s *fileStorage) Create(ctx context.Context, template *makereport.Template)
 	if _, err := os.Stat(s.path(template.ID)); err == nil {
 		return fmt.Errorf("template already exists: %s", template.ID)
 	}
+	if err := s.checkSlug(template); err != nil {
+		return err
+	}
 	return s.write(template)
+}
+
+// checkSlug returns ErrSlugInUse when another template has the same slug.
+func (s *fileStorage) checkSlug(template *makereport.Template) error {
+	if template.Slug == "" {
+		return nil
+	}
+	templates, err := s.readAll()
+	if err != nil {
+		return err
+	}
+	for _, other := range templates {
+		if other.Slug == template.Slug && other.ID != template.ID {
+			return fmt.Errorf("slug %q: %w", template.Slug, makereport.ErrSlugInUse)
+		}
+	}
+	return nil
 }
 
 func (s *fileStorage) Get(ctx context.Context, id string) (*makereport.Template, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	data, err := os.ReadFile(s.path(id))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("template %s: %w", id, makereport.ErrNotFound)
+	}
 	if err != nil {
-		return nil, fmt.Errorf("template not found: %s", id)
+		return nil, err
 	}
 	template := &makereport.Template{}
 	if err := json.Unmarshal(data, template); err != nil {
@@ -183,14 +206,19 @@ func (s *fileStorage) GetBySlug(ctx context.Context, slug string) (*makereport.T
 			return template, nil
 		}
 	}
-	return nil, fmt.Errorf("template not found with slug: %s", slug)
+	return nil, fmt.Errorf("template with slug %q: %w", slug, makereport.ErrNotFound)
 }
 
 func (s *fileStorage) Update(ctx context.Context, template *makereport.Template) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, err := os.Stat(s.path(template.ID)); err != nil {
-		return fmt.Errorf("template not found: %s", template.ID)
+	if _, err := os.Stat(s.path(template.ID)); errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("template %s: %w", template.ID, makereport.ErrNotFound)
+	} else if err != nil {
+		return err
+	}
+	if err := s.checkSlug(template); err != nil {
+		return err
 	}
 	return s.write(template)
 }
@@ -198,10 +226,11 @@ func (s *fileStorage) Update(ctx context.Context, template *makereport.Template)
 func (s *fileStorage) Delete(ctx context.Context, id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if err := os.Remove(s.path(id)); err != nil {
+	err := os.Remove(s.path(id))
+	if errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("template %s: %w", id, makereport.ErrNotFound)
 	}
-	return nil
+	return err
 }
 
 func (s *fileStorage) List(ctx context.Context, skip, limit int) ([]*makereport.Template, error) {
@@ -212,7 +241,7 @@ func (s *fileStorage) List(ctx context.Context, skip, limit int) ([]*makereport.
 		return nil, err
 	}
 
-	// Newest first, mirroring the in-memory storage behavior.
+	// Newest first.
 	sort.Slice(templates, func(i, j int) bool {
 		return templates[i].CreatedAt.After(templates[j].CreatedAt)
 	})

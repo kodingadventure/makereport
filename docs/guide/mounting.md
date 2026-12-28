@@ -3,9 +3,9 @@
 This page answers one question: how do you serve makereport from the Go server you already run?
 
 `engine.Handler()` returns an `http.Handler` that serves the API at `<base>/api/*`
-and the designer UI everywhere else under `<base>`. The root package depends on
-`net/http` only; `fiberadapter` carries the Fiber dependency, so `net/http`
-users do not pull Fiber into their build.
+and the designer UI everywhere else under `<base>`. The root package needs no web
+framework; `fiberadapter` carries the Fiber dependency, so `net/http` users do
+not pull Fiber into their build.
 
 `Handler()` reads the full request path, so mount it at the base path and do
 not wrap it in `http.StripPrefix`. Call `SetBasePath` and `SetMaxBodySize`
@@ -42,8 +42,8 @@ log.Fatal(app.Listen(":3000"))
 Register any auth middleware on `app` before calling
 `fiberadapter.RegisterRoutes`.
 
-Your `go.sum` lists the hashes of Fiber v3 and its dependencies even when you do
-not import `fiberadapter`, because it lives in the same module. You do not need
+After `go mod tidy`, your `go.sum` lists the hashes of Fiber v3 and its
+dependencies even when you do not import `fiberadapter`, because it lives in the same module. You do not need
 to do anything about it.
 
 ## chi, Gin, Echo
@@ -64,6 +64,7 @@ r.Any("/designer/*any", gin.WrapH(h))
 
 // Echo (the same call works with github.com/labstack/echo/v4)
 e := echo.New()
+e.Any("/designer", echo.WrapHandler(h)) // without it, only /designer/ works
 e.Any("/designer/*", echo.WrapHandler(h))
 ```
 
@@ -102,12 +103,9 @@ well: Fiber enforces its own limit first and answers a plain-text
 
 ## Mounting under a non-root path
 
-By default `Handler()` serves the API at `/api/*` and the designer SPA
-as a catch-all on everything else — fine when makereport owns the whole
-server. If your app also serves its own routes on the same server (e.g.
-makereport embedded as an admin/reporting section alongside a main
-application), call `SetBasePath` first to scope both under a prefix instead
-of the root, so the SPA catch-all doesn't swallow your own routes:
+By default `Handler()` serves the API at `/api/*` and the designer on every other
+path. If your app serves its own routes on the same server, call `SetBasePath` first
+to put both under a prefix, so the designer does not take your routes:
 
 ```go
 engine := makereport.New()
@@ -115,8 +113,8 @@ engine.SetBasePath("/designer") // must be called before Handler
 
 mux := http.NewServeMux()
 mux.Handle("/designer/", engine.Handler())  // API at /designer/api/*, SPA at /designer/*
-mux.HandleFunc("/", myHomeHandler)      // untouched — not intercepted by the SPA
-mux.HandleFunc("/invoices", myInvoices) // untouched
+mux.HandleFunc("/", myHomeHandler)      // your own routes
+mux.HandleFunc("/invoices", myInvoices)
 ```
 
 With Fiber, `fiberadapter.RegisterRoutes(app, engine)` does the same on a
@@ -132,6 +130,7 @@ served, so you do not rebuild the frontend for a different mount path.
   `{"error":"route not found","code":"route-not-found"}`, for any method; a
   known path with the wrong method answers `405`.
 - Path parameters are decoded.
-- `r.Context()` is cancelled when the client disconnects, so a PDF render stops
-  with it.
+- On `net/http`, `r.Context()` is cancelled when the client disconnects, so a PDF
+  render stops with it. Through `fiberadapter` it is not, so the render runs to
+  its end.
 - The upload endpoint reads `id` from the form body only.

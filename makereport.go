@@ -129,9 +129,10 @@ func (e *Engine) RegisterDataSource(name string, source DataSource) {
 	e.dataSourceRegistry.Register(name, source)
 }
 
-// RegisterHelpers adds custom Handlebars helpers, available to computed field
-// expressions and raw mode templates. Later registrations override built-ins
-// with the same name.
+// RegisterHelpers adds custom Handlebars helpers, available to every template.
+// A registration replaces a built-in helper of the same name, except asset, the
+// page tokens {{#page}} and {{#totalPages}} and, in headers and footers,
+// continuationNotice.
 func (e *Engine) RegisterHelpers(helpers map[string]interface{}) {
 	for name, helper := range helpers {
 		e.helpers[name] = helper
@@ -139,8 +140,8 @@ func (e *Engine) RegisterHelpers(helpers map[string]interface{}) {
 }
 
 // SetAssetStorage sets a custom asset storage implementation. If the given
-// storage exposes SetPublicBaseURL and a base URL was already set, it's
-// forwarded immediately.
+// storage has a SetPublicBaseURL method, it receives the engine's base URL right
+// away, which replaces one you set on the storage yourself.
 func (e *Engine) SetAssetStorage(s AssetStorage) {
 	e.assetStorage = s
 	e.propagateBaseURL()
@@ -154,7 +155,7 @@ func (e *Engine) SetFontStorage(s FontStorage) {
 // SetBaseURL sets the externally-reachable base URL for the mounted routes.
 // If the active AssetStorage implements SetPublicBaseURL(string) — as the
 // built-in LocalAssetStorage does — it's forwarded so the storage can build
-// HTTP preview URLs for Assets (business rule 3).
+// HTTP preview URLs for Assets.
 func (e *Engine) SetBaseURL(url string) {
 	e.baseURL = url
 	e.propagateBaseURL()
@@ -165,8 +166,7 @@ func (e *Engine) SetBaseURL(url string) {
 // makereport alongside its own routes without the SPA
 // catch-all swallowing unrelated paths. Must be called before Handler.
 // path must start with "/" (a leading slash is added if missing); a trailing
-// slash is trimmed. Leave unset (or "") to mount at the root, matching
-// pre-existing behavior.
+// slash is trimmed. Leave unset (or "") to mount at the root.
 func (e *Engine) SetBasePath(path string) {
 	path = strings.TrimSuffix(path, "/")
 	if path != "" && !strings.HasPrefix(path, "/") {

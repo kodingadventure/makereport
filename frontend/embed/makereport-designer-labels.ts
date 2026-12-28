@@ -8,7 +8,8 @@
  *
  * Rules for consumers:
  * - Keys are additive: new keys may be added in later releases, existing keys
- *   are never renamed. A key missing from your dictionary falls back to English.
+ *   are never renamed. A key missing from your dictionary falls back to the
+ *   `locale` dictionary, then to English.
  * - `{name}` placeholders are interpolated at runtime and must not be
  *   translated or removed; keep them verbatim inside your translated text.
  */

@@ -8,7 +8,7 @@ It is for you if you write Go and want reports, invoices or receipts inside an a
 
 makereport is pre-1.0: minor releases may contain breaking changes. Pin the version you use.
 
-## Read these first (about 15 minutes)
+## Read these first
 
 | Page                                 | Answers                                                               |
 | ------------------------------------ | --------------------------------------------------------------------- |

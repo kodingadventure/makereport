@@ -3,26 +3,23 @@
 
 This page answers one question: how do you put the designer inside your own React app?
 
-What makereport actually ships for this is the `<makereport-designer>` Custom
-Element, served as `widget.js` (see
-[Mounting under a non-root path](./mounting.md#mounting-under-a-non-root-path)) — that's the only build
-artifact. `<MakeReportDesigner/>` is **not** part of the makereport package;
-there's no npm install for it. It's a small reference React wrapper
-around `<makereport-designer>` that you copy into your own project — see step 2.
-This split exists because a Custom Element is
-framework-agnostic (works from plain JS, Vue, Angular, ...), while a nice
-React call-site (`<MakeReportDesigner templateId={...} onSave={...} />`)
-needs a thin per-framework adapter on top of it.
+makereport ships the designer as a Custom Element, `<makereport-designer>`, in one
+file: `widget.js` (see
+[Mounting under a non-root path](./mounting.md#mounting-under-a-non-root-path)).
+A Custom Element works from plain JavaScript, Vue, Angular and other frameworks. For
+React there is also `<MakeReportDesigner/>`, a small wrapper around that element.
+The wrapper is not an npm package: you copy it into your own project in step 2. For
+other frameworks, see [Without React](./embed-reference.md#without-react).
 
-If your app is itself a React SPA with its own router and nav chrome (the
-common case — an admin panel, a back office), don't point users at the
-full-page `{basePath}` mount from
-[Mounting under a non-root path](./mounting.md#mounting-under-a-non-root-path). Instead render
-`<makereport-designer>` (via your copy of the wrapper) as a route inside your
-own app: your nav bar, header, and sidebar stay on screen around it, and
-it's just another page as far as your router is concerned. Being a plain
-Custom Element, not an iframe, it also shares your page's viewport/scroll
-instead of being boxed into a fixed-size frame.
+Use this page when your app is a React app with its own router and navigation,
+such as an admin panel. You render the designer as one of your own routes, so your
+nav bar, header and sidebar stay on screen around it. If you have no such app,
+the full page at `{basePath}` from
+[Mounting under a non-root path](./mounting.md#mounting-under-a-non-root-path) is
+simpler.
+
+The designer is part of your page, not an iframe. With an explicit height it
+scrolls inside itself; without one it grows and your page scrolls.
 
 ## 1. Load `widget.js` once, in your HTML shell
 
@@ -33,20 +30,15 @@ instead of being boxed into a fixed-size frame.
 
 `/designer` here must be the exact `basePath` you passed to
 `engine.SetBasePath(...)` on the Go side (or `/widget.js` at the root if you
-didn't call `SetBasePath` at all). This is a plain `<script>` tag, not a
-module import — it registers `<makereport-designer>` as a global Custom
-Element the same way any other web-component library would. Add it once;
-every `<MakeReportDesigner/>` you render anywhere in the app reuses the same
-registration. No dynamic `document.createElement("script")`, no
-ready-state polling.
+didn't call `SetBasePath`). It is a plain `<script>` tag, not a module import, and
+it registers `<makereport-designer>` for the whole page. Add it once; every
+`<MakeReportDesigner/>` in the app uses the same registration.
 
-## 2. Copy the React wrapper into your project — makereport doesn't ship it
+## 2. Copy the React wrapper into your project
 
-`<MakeReportDesigner/>` is a small reference component that lives in this
-repo purely as a copy-paste starting point (`example/frontend/src/embed/` has
-a live example — its files are byte-identical to the ones below,
-copied as-is). Copy all three files into your own source tree (e.g.
-`src/embed/`):
+The wrapper is written for React 19. Copy these three files into your own source
+tree, for example `src/embed/`. The
+example app has the same files, unchanged, in `example/frontend/src/embed/`.
 
 | File | Purpose |
 | --- | --- |
@@ -54,29 +46,28 @@ copied as-is). Copy all three files into your own source tree (e.g.
 | [`frontend/embed/makereport-designer-elements.d.ts`](https://github.com/kodingadventure/makereport/blob/main/frontend/embed/makereport-designer-elements.d.ts) | The canonical, framework-level **contract**: the JSX typing for `<makereport-designer>`, the `MakeReportSavedTemplate` event-payload shape, and the `MakeReportDesignerProps` prop shape. If you need extra props, `extend` the interface in your own wrapper (see below). |
 | [`frontend/embed/makereport-designer-labels.ts`](https://github.com/kodingadventure/makereport/blob/main/frontend/embed/makereport-designer-labels.ts) | The `MakeReportLabels` type and `makeReportLabelsEn`, the English dictionary to start a translation from (see [Translating the designer](#translating-the-designer)). |
 
-All three files have zero imports from makereport's `frontend/src/`, so they
-compile standalone in any React 19 + TypeScript project — nothing else to
-install for them to work.
+The three files import nothing from makereport's `frontend/src/`. They import
+types from `react` and `@mantine/core`, so a project that does not use Mantine
+needs `@mantine/core` as a dev dependency to compile them. Nothing from it ends
+up in your bundle.
 
-Since your app already depends on `github.com/kodingadventure/makereport` in
-`go.mod`, you don't have to copy these by hand — `cmd/makereport-sync` embeds
-all three files (`go:embed`, via `frontend/embed`) and writes them out for you,
-version-matched to whatever makereport release your `go.sum` already pins:
+You don't have to copy them by hand. Your app already has
+`github.com/kodingadventure/makereport` in its `go.mod`, so `makereport-sync` can
+write the files that belong to that version:
 
 ```bash
 go run github.com/kodingadventure/makereport/cmd/makereport-sync embed-types --out frontend/src/embed
 ```
 
-Add `--check` to verify without writing — it exits non-zero if the local
-copy is missing or differs from the embedded source, e.g. as a CI step
-after bumping the makereport version:
+Add `--check` to compare without writing. It exits non-zero if a local file is
+missing or different, so you can run it in CI:
 
 ```bash
 go run github.com/kodingadventure/makereport/cmd/makereport-sync embed-types --out frontend/src/embed --check
 ```
 
-Wire it into your project's task runner once, e.g. a moon.yml task (this
-repo's own `example/moon.yml` does exactly this — see `sync-designer-types`):
+You can put the command in your task runner. This is the task from
+`example/moon.yml`:
 
 ```yaml
 tasks:
@@ -95,9 +86,9 @@ upgrade can add contract files.
 
 ## 3. Wire it into a route
 
-This is the actual pattern used by `example/frontend` — a "Templates" list
-page with an "Open in Designer" button per row, and a `/templates/designer/:templateId?`
-route that mounts the designer:
+`example/frontend` does it like this: a "Templates" page with an "Open in Designer"
+button per row, and a `/templates/designer/:templateId?` route that shows the
+designer:
 
 ```tsx
 // src/pages/designer-page.tsx
@@ -139,9 +130,8 @@ export function DesignerPage() {
 }
 ```
 
-Since `<MakeReportDesigner/>` renders inside your own layout, give it an
-explicit height (as above) — it doesn't know about your header/footer
-chrome and won't size itself around them automatically.
+Give the designer an explicit height, as above. It does not know how tall your own
+header and footer are.
 
 ## Props
 
@@ -152,10 +142,8 @@ chrome and won't size itself around them automatically.
 Every prop, event, styling part and label rule is listed in the
 [Embed reference](./embed-reference.md).
 
-`MakeReportSavedTemplate`, also in `makereport-designer-elements.d.ts`, is the
-payload shape of the `makereport:save` event the Custom Element dispatches —
-deliberately decoupled from makereport's internal `Template` type so the
-contract has no dependency on it:
+`onSave` receives a `MakeReportSavedTemplate`, from
+`makereport-designer-elements.d.ts`:
 
 ```ts
 interface MakeReportSavedTemplate {
@@ -169,8 +157,8 @@ interface MakeReportSavedTemplate {
 The Custom Element's events and the `preventDefault()` contract are in the
 [Embed reference](./embed-reference.md#events).
 
-Need a prop `<MakeReportDesigner/>` doesn't have? Extend the contract in your own
-wrapper component and handle the new prop there:
+For a prop that `<MakeReportDesigner/>` does not have, write your own component
+around it and handle the prop there:
 
 ```tsx
 // src/components/my-designer.tsx
@@ -192,12 +180,10 @@ export function MyDesigner({ readOnlyNotice, ...props }: MyDesignerProps) {
 
 ## Forwarding your app's auth to the widget
 
-The widget's own `{basePath}/api/*` calls (template CRUD, render preview/PDF, data-source
-test-fetch) go through its own internal `axios` instance — they do **not** automatically carry
-any auth your host app already attaches to its own requests (a `fetch`/`axios` interceptor you
-set up for your own API calls has no effect on the widget's). If your backend requires an
-`Authorization` header (rather than relying on a same-origin session cookie, which the browser
-attaches automatically with no wiring needed), pass `getAuthHeaders`:
+The widget calls `{basePath}/api/*` with its own `axios` instance. An interceptor that
+adds auth to your app's requests has no effect on it. A same-origin session cookie works
+without any setup, because the browser sends it. If your backend needs an `Authorization`
+header instead, pass `getAuthHeaders`:
 
 ```tsx
 <MakeReportDesigner
@@ -206,8 +192,17 @@ attaches automatically with no wiring needed), pass `getAuthHeaders`:
 />
 ```
 
-It's called fresh before every request, so a token your app rotates mid-session (a refresh
-flow) is picked up on the next call without remounting the widget.
+It is called before every request, so a refreshed token is used from the next request on,
+without remounting the widget.
+
+Images are the exception, because the browser loads them itself, without these headers:
+
+- The thumbnails on the `Assets` tab stay blank if your backend asks for a header on
+  `GET {basePath}/api/assets/{id}/content`. A session cookie does work there.
+- With [`SetBaseURL`](./go-api.md#base-url), the `Preview` tab loads uploaded images from
+  the same route, without these headers and usually without the session cookie too, because
+  the preview is a sandboxed iframe. If that route needs a login, do not call `SetBaseURL`:
+  the preview then carries the images itself.
 
 Each `<MakeReportDesigner/>` has its own provider, so several designers on one page can
 authenticate independently. To point them at different backends, give each its own
@@ -227,10 +222,8 @@ function TwoDesigners() {
 
 ## Theming the widget
 
-The widget mounts its own separate React root (`ReactDOM.createRoot` inside the Custom
-Element), so it's never nested inside your app's own `MantineProvider` — nothing flows in via
-context inheritance. If you want the widget to match your app's Mantine theme, pass it
-explicitly through the `theme` prop:
+The widget has its own React root, outside your app's `MantineProvider`, so it does not
+inherit your theme. To match it, pass the theme yourself:
 
 ```tsx
 <MakeReportDesigner templateId={templateId} theme={{ primaryColor: "grape" }} />
@@ -241,15 +234,12 @@ literal built on every render does not re-apply them; the widget updates only wh
 changes. The wrapper's imports have no file extensions, so your `tsconfig` does not need
 `allowImportingTsExtensions`.
 
-Whatever you pass is merged into the widget's own theme, with one exception: the widget always
-wins on `theme.components.Portal`, regardless of what you set there — that's what keeps
-Modal/Select/Tooltip dropdowns rendering inside the widget's scoped portal container (see
-"Styling and Mantine portals" below) instead of wherever your app's own Portal target points.
+Your theme is merged into the widget's own, except for `theme.components.Portal`: the widget
+always sets that itself, so that modals and dropdowns stay inside its own container (see
+[Styling and Mantine portals](#styling-and-mantine-portals)).
 
-Light/dark mode works the same way — the widget's `MantineProvider` doesn't know your app is in
-dark mode just because your page around it is, and it never reads or writes your app's own
-`mantine-color-scheme-value` (it keeps its own, separately namespaced, local-storage key so the
-two never collide). Pass `colorScheme` explicitly to keep it in sync:
+The widget does not follow your app's light or dark mode by itself either, and it keeps its
+own setting under its own local-storage key. Pass `colorScheme` to keep the two in step:
 
 ```tsx
 import { useMantineColorScheme } from "@mantine/core";
@@ -260,11 +250,9 @@ function DesignerPage() {
 }
 ```
 
-Omit it and the widget stays in light mode regardless of your app's own scheme. The widget's CSS
-variables and `data-mantine-color-scheme` attribute are also scoped to its own DOM subtree (and
-its portal container), not written to `document.documentElement`/`:root` — so mounting it never
-overrides colors elsewhere on your page, even if your app's own top-level `MantineProvider` also
-manages the `<html>` element.
+Without it, the widget stays in light mode. Its CSS variables and its
+`data-mantine-color-scheme` attribute are set on its own elements and not on `<html>`, so it
+does not change the colors of your page.
 
 The code editors use the theme's monospace font (`theme.fontFamilyMonospace`) at the theme's `sm` font size (`theme.fontSizes.sm`), not the browser's default monospace at 16px.
 
@@ -319,13 +307,13 @@ function LocalizedDesigner({ templateId }: { templateId?: string }) {
 
 - Label keys are `<area>.<name>` (for example `header.back`); server error texts use `error.<code>`. Text with
   a variable uses a `{name}` placeholder.
-- Keep `labels` stable: a module constant or `useMemo`, not an object literal built on every render.
 - `makereport-designer-labels.ts` is part of the contract `makereport-sync embed-types` copies into your app, so
   re-run it after upgrading.
 - The key set is additive (see [ADR 0017](https://github.com/kodingadventure/makereport/blob/main/docs/adr/0017-ui-language-labels-and-error-codes.md)). With a partial dictionary, a key
   added in a later release shows in English; a full `MakeReportLabels` dictionary fails to compile until you add it.
 - Template content, the Preview and the PDF are not translated; they are whatever the template author wrote.
-- The CodeMirror search panel (`Ctrl+F`) and the autocomplete section names stay English.
+- The search panel of the code editors (`Ctrl+F`, or `Cmd+F` on macOS) and the section names and descriptions in
+  autocomplete stay English.
 
 ## Customizing the header
 
@@ -343,7 +331,7 @@ The header's title, icon, and "New Report" button, and the editor's "Back", "Dow
 ```
 
 ```tsx
-// Full control over the title too — any TextProps, not just the text
+// The title takes any TextProps, not only the text
 <MakeReportDesigner
   templateId={templateId}
   title={{ children: "My Reports", fw: 900, c: "grape" }}
@@ -354,8 +342,7 @@ Keep the button props (`newReportButton`, `backButton`, `downloadPdfButton`, `sa
 stable: a module constant or `useMemo`, so the wrapper does not re-apply them on every render.
 
 `newReportButton`'s object form falls back to `children: "New Report"`, the default
-`leftSection` icon, and `onClick` opening the create wizard, for any of those you omit —
-override `onClick` yourself if you need different behavior. Pass `title={null}` or `icon={null}`
+`leftSection` icon, and `onClick` opening the create wizard, for any of those you omit. Pass `title={null}` or `icon={null}`
 to hide either one entirely (omit them instead of passing `null` to keep the defaults). Pass
 `newReportButton={false}` to hide the button entirely. `backButton`, `downloadPdfButton` and `saveButton`
 work the same way:
@@ -364,16 +351,13 @@ work the same way:
 <MakeReportDesigner templateId={templateId} backButton={false} downloadPdfButton={false} />
 ```
 
-**Caveat on custom `icon` components:** the widget bundles its own React copy. A plain element
-(an inline SVG, an `<img>`, a stateless icon component with no hooks — like the Tabler icons
-shown above) is always safe. A custom icon *component* that itself calls hooks can throw
-"Invalid hook call" if it resolves against a React copy different from the widget's bundled one
-— prefer static elements.
+**Custom `icon` components:** the widget bundles its own copy of React. An inline SVG, an
+`<img>` or an icon component without hooks, like the Tabler icon above, is safe. A component
+that calls hooks can throw "Invalid hook call", because its hooks belong to your copy of React.
 
 ## Styling internal parts
 
-`styles` and `classNames` let you reach into eight named seams of the widget's internal
-layout:
+`styles` and `classNames` style eight named parts of the widget:
 
 ```tsx
 <MakeReportDesigner
@@ -390,12 +374,11 @@ layout:
 | `editorArea` | The content area below the header (template list / editor / create wizard). |
 | `sidePanelLeft` | The Report Details panel. |
 | `sidePanelRight` | The Available Fields panel. |
-| `tabs` | The tabs in the middle of the editor. |
+| `tabs` | The tabs in the middle of the editor, panels included. |
 | `codeEditor` | Each HTML/CSS code editor. |
 | `previewPanel` | The content of the Preview tab. |
 
-The part list is copy-pasted into consumer repos along with the rest of the contract, so a
-future release may add parts (additive, non-breaking) but won't rename or remove existing ones
+A later release may add parts, but it won't rename or remove one
 (see [ADR 0016](https://github.com/kodingadventure/makereport/blob/main/docs/adr/0016-named-styling-seams.md)).
 
 - The side panels carry a `data-collapsed` attribute (`"true"` or `"false"`). When collapsed,
@@ -418,31 +401,29 @@ future release may add parts (additive, non-breaking) but won't rename or remove
 Mantine components inside the widget (Accordion, Tabs, Button, Text, Tooltip, ...) can be styled
 through the `theme` prop, for example
 `theme={{ components: { Tabs: { styles: { ... }, defaultProps: { ... } } } }}`. CodeMirror is not
-a Mantine component: use the `codeEditor` seam, plus `theme.fontFamilyMonospace` and
+a Mantine component: use the `codeEditor` part, plus `theme.fontFamilyMonospace` and
 `theme.fontSizes.sm`.
 
 ## Styling and Mantine portals
 
 The widget ships its own Mantine v9 styles scoped under a
-`[data-makereport-designer]` attribute selector, so it won't leak into or
-clash with your host app's CSS even if your app also uses Mantine at a
-different version. This scoping also covers Mantine components that
-portal to `document.body` (`Modal`, `Select`/`Combobox` dropdowns,
-`Tooltip`, ...) — the widget redirects its own Mantine `Portal` target to
-a container it controls, so those still render styled correctly instead
-of picking up whatever (or no) styles are active at `document.body`. You
-don't need to do anything for this to work; it's mentioned here only so a
-misstyled dropdown is recognized as a bug report, not expected behavior.
+`[data-makereport-designer]` attribute selector, so its component styles do not
+reach your app, even if your app also uses Mantine at a different version. The
+other direction is open: there is no Shadow DOM, so global element rules of your
+app, such as `button { ... }` or `table { ... }`, also apply inside the widget.
+One group of Mantine classes is not scoped: `visibleFrom` and `hiddenFrom`. If
+your app uses them with its own breakpoints, check those elements on the page
+that holds the designer.
+
+The scoping also covers what Mantine renders at the end of `document.body`, such as modals,
+dropdowns and tooltips: the widget sends them to a container of its own. You don't need to
+do anything for this. If a dropdown looks unstyled, that is a bug; please report it.
 
 ## How it works
 
-The full-page `{basePath}` mount (documented in
-[Mounting under a non-root path](./mounting.md#mounting-under-a-non-root-path)) is a
-thin HTML shell around the exact same `<makereport-designer>` Custom Element
-that `<MakeReportDesigner/>` renders — there is one implementation of the
-Designer UI, consumed two ways: inline in your own React tree via
-`<MakeReportDesigner/>`, or full-bleed when navigating directly to
-`{basePath}`. Pick per-consumer: embed if you have your own SPA shell,
-full-page-mount if you don't.
+The full page at `{basePath}` (see
+[Mounting under a non-root path](./mounting.md#mounting-under-a-non-root-path)) is a small
+HTML page around the same `<makereport-designer>` element that `<MakeReportDesigner/>`
+renders, so both show the same designer.
 
 <!-- {% endraw %} -->

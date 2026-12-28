@@ -61,10 +61,11 @@ func CheckPDFEngine(ctx context.Context, path string) (PDFEngineInfo, error) {
 }
 
 // FindPDFEngines looks for PDF engines on PATH and in common install
-// locations, probing each one. It lists every engine that exists, ready ones
-// first and then by highest version, so a host can offer the list
-// or pick the first ready entry. Engines that exist but cannot render keep
-// their Problem. Probing runs the candidates, so it can take a few seconds.
+// locations, probing each one. It lists ready engines first and then by highest
+// version, so a host can offer the list or pick the first ready entry. A
+// program that runs but cannot be used, such as one that is too old, keeps its
+// Problem. A file the system does not allow to run is left out, and
+// MAKEREPORT_PDF_ENGINE is not read. Probing runs the candidates, so it can take a few seconds.
 func FindPDFEngines(ctx context.Context) []PDFEngineInfo {
 	return pdf.FindEngines(ctx)
 }

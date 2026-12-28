@@ -12,7 +12,7 @@ The shape of what your data source returns decides how you reach it.
 - A list of rows (a slice of structs or maps) shows up as `rows`. Loop over it with `{{#each rows}}`.
 - A single object (one struct or map) shows up at the top level. Use its fields directly, such as `{{companyName}}`.
 
-[`datasource.New`](./go-api.md#data-sources-from-a-function) accepts structs; a `DataSource` you write yourself returns maps. Anything else is rejected with an error that names the Go type. [Data shape](./templates-reference.md#data-shape) has the details, including the loop variables `{{@index}}`, `{{@first}}` and `{{@last}}`.
+[`datasource.New`](./go-api.md#data-sources-from-a-function) accepts structs; a `DataSource` you write yourself returns maps. Anything else is rejected with an error. [Data shape](./templates-reference.md#data-shape) has the details, including the loop variables `{{@index}}`, `{{@first}}` and `{{@last}}`.
 
 ## A table
 
@@ -36,6 +36,8 @@ The shape of what your data source returns decides how you reach it.
 makereport adds built-in styles, so this table has borders and bold, centred header cells without any CSS from you. To style tables yourself, turn off the `Built-in styles` switch in the designer's page settings. The same switch is `layout.disableBuiltInStyles` in the saved template. Do not use `.header` or `.footer` as ordinary class names: makereport uses them for the page header and footer, and `.row` is styled by the built-in styles. See [Built-in styles](./templates-reference.md#built-in-styles).
 
 Inside `{{#each rows}}` a bare name is a field of the current row. Nested fields use a dot, such as `{{customer.name}}`.
+
+If a row lacks a field, the template prints the field of the same name from the object around the list, even when you write `{{this.notes}}`. In the invoice below, an item without `notes` would print the notes of the invoice. So return the field with an empty value instead of leaving it out.
 
 ## An invoice
 

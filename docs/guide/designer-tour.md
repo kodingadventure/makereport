@@ -22,7 +22,7 @@ The new report form asks for four things.
 - **Slug** is an optional, stable identifier. Your own code can call a report by its slug, so it keeps working if you rename the report. See [Templates & Handlebars](./templates.md#print-a-saved-report-from-code). It fills in from the name until you edit it yourself. A slug that is not empty must be unique.
 - **Data Source** is one of the sources you registered with `RegisterDataSource`. It is optional; without one the template has no data.
 
-When you pick a data source, the form lists its fields with their types. makereport reads them from a sample fetch, so you do not declare fields anywhere. If the fetch fails, the reason appears under `Data Source`.
+When you pick a data source, the form lists its fields with their types. makereport reads them from a sample fetch, so you do not declare fields anywhere. If the fetch fails, a message appears under `Data Source`. The reason is in the server log, unless your data source wraps the error in `makereport.PublicError`.
 
 ![The new report form with the name Monthly orders, the slug monthly-orders and the orders data source selected, with its fields listed below.](./assets/create-report-wizard.png)
 
@@ -58,13 +58,15 @@ The `Header & Footer` tab holds one template for the top of every page and one f
 
 ### Assets
 
-The `Assets` tab lists the images you can use in templates. `Upload image` adds one, and you choose its asset ID. A hint above the images says how to use them: `Insert`, or type `{{asset` in the editor. `Insert` adds an `<img>` tag for it where your cursor last was, in the template, header or footer, or at the end of the template if you have not clicked in an editor yet. The trash icon deletes an image after you confirm. See [Fonts & images](./fonts-and-images.md).
+The `Assets` and `Fonts` tabs need a storage that you set up in Go; see [Fonts & images](./fonts-and-images.md).
+
+The `Assets` tab lists the images you can use in templates. `Upload image` adds one, and you choose its asset ID. A hint above the images says how to use them: `Insert`, or type `{{asset` in the editor. `Insert` adds an `<img>` tag for it where your cursor last was, in the template, header or footer, or at the end of the template if you have not clicked in an editor yet. The trash icon deletes an image after you confirm.
 
 ![The Assets tab showing one image with its ID, its size, an Insert button and a delete button, and an Upload image button.](./assets/assets-panel.png)
 
 ### Fonts
 
-The `Fonts` tab lists the font families your server has registered and which faces each one has. It is read-only: fonts come from a folder on the server, and `Refresh` rescans it. See [Fonts & images](./fonts-and-images.md).
+The `Fonts` tab lists the font families your server has registered and which faces each one has. It is read-only: fonts come from a folder on the server, and `Refresh` rescans it.
 
 ![The Fonts tab listing three font families with their faces, and a Refresh button.](./assets/fonts-panel.png)
 
@@ -82,8 +84,8 @@ The invoice in the screenshots has its own `@page` rule, so it shows without the
 
 The preview can show up to two warnings above the page.
 
-- **Some fields resolved to nothing** lists field paths that have no matching data, which is usually a typo. In the screenshot below, `{{this.cusotmer}}` is one. A single bare name such as `{{cusotmer}}` is not checked, because it could also be a helper.
-- **Some images, fonts or stylesheets were blocked** lists URLs that makereport refused to load because their host is not allowed. See [Security](./security.md#outside-urls-are-blocked).
+- **Some fields resolved to nothing** lists field paths that have no matching data, which is usually a typo. In the screenshot below, `{{this.cusotmer}}` is one. A single bare name such as `{{cusotmer}}` is not checked, because it could also be a helper. Neither are the arguments of helpers and blocks, such as `itemz` in `{{#each itemz}}`.
+- **Some images, fonts or stylesheets were blocked** lists URLs that makereport refused to load, for example because their host is not allowed or because the path is relative. See [Security](./security.md#outside-urls-are-blocked).
 
 ![The Preview tab with two yellow warnings, one for a misspelled field and one for a blocked image URL, above a rendered invoice with a broken logo.](./assets/preview-warnings.png)
 
@@ -91,7 +93,7 @@ The preview can show up to two warnings above the page.
 
 `Download PDF` renders the same page through Fagus and downloads it as `<report name>.pdf`. If it fails, see the [FAQ](./faq.md).
 
-`Save Report` stores your changes. Preview and PDF use what is on screen, saved or not. If you click `Back` with unsaved changes, the designer asks whether to discard them.
+`Save Report` stores your changes. It needs a report name and an HTML template that is not empty. Preview and PDF use what is on screen, saved or not. If you click `Back` with unsaved changes, the designer asks whether to discard them.
 
 Next: [Templates & Handlebars](./templates.md)
 

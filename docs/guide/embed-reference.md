@@ -12,28 +12,28 @@ The contract lives in `makereport-designer-elements.d.ts`, `makereport-designer-
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
 | `templateId` | `string \| null` | no | Opens directly in the editor for this template, skipping the list. Changing it remounts the widget's internal state, unless it is the template already open, so it's safe to drive straight off a route param. |
-| `onSave` | `(template: MakeReportSavedTemplate) => void` | no | Fires after a template is successfully created or updated — e.g. `navigate("/templates")` or invalidate your own template-list cache here. |
-| `onClose` | `() => void` | no | Fires when the user clicks the editor's Back button. When given, the widget skips its internal template list and your handler owns navigation; omit it to keep the built-in list. |
+| `onSave` | `(template: MakeReportSavedTemplate) => void` | no | Fires after a template is created or updated. Use it to navigate back to your list or refresh it. |
+| `onClose` | `() => void` | no | Fires when the user clicks the editor's Back button. When given, Back no longer opens the widget's own template list and your handler owns navigation; omit it to keep the built-in list. It does not fire for Back in the New Report form. |
 | `onDownloadPdf` | `(blob: Blob, filename: string) => void` | no | Fires instead of the built-in `<a download>` when the user clicks Download PDF, with the rendered PDF and the filename the widget would have used. Use it where `<a download>` does nothing, such as a desktop webview. |
 | `onDirtyChange` | `(dirty: boolean) => void` | no | Fires when the editor's unsaved state changes: `true` once its content differs from what was last loaded or saved, `false` after a save, after undoing back to that content, or when the editor closes. See [Unsaved changes](#unsaved-changes). |
 | `onTemplateChange` | `(templateId: string \| null) => void` | no | Fires when the user opens a template inside the widget (from the list or the New Report form), with its ID, and with `null` when they go back to the list or start a new report. See [Keeping the open template in your URL](./embedding.md#keeping-the-open-template-in-your-url). |
-| `getAuthHeaders` | `() => Record<string, string> \| undefined \| null` | no | Called fresh on every request the widget's internal API client makes; the returned object is merged into that request's headers. Use it to attach your host app's auth token. Omit if your backend already authenticates the widget's requests some other way (e.g. a same-origin session cookie). |
+| `getAuthHeaders` | `() => Record<string, string> \| undefined \| null` | no | Called before every request of the widget; what it returns is added to the request's headers. Use it to send your app's auth token. Omit if your backend already authenticates the widget's requests some other way (e.g. a same-origin session cookie). |
 | `basePath` | `string` | no | Mount path of the makereport backend this designer talks to (the value passed to `SetBasePath`). Omit to use the base path `widget.js` was served from. Set per instance to point several designers on one page at different backends; changing it remounts the widget. |
-| `theme` | `MantineThemeOverride` | no | Mantine theme override applied to the widget's own internal `MantineProvider` — see [Theming the widget](./embedding.md#theming-the-widget). |
-| `colorScheme` | `"light" \| "dark" \| "auto"` | no | Light/dark mode for the widget's own internal `MantineProvider` — see [Theming the widget](./embedding.md#theming-the-widget). |
+| `theme` | `MantineThemeOverride` | no | Mantine theme for the widget. See [Theming the widget](./embedding.md#theming-the-widget). |
+| `colorScheme` | `"light" \| "dark" \| "auto"` | no | Light/dark mode of the widget. See [Theming the widget](./embedding.md#theming-the-widget). |
 | `locale` | `string` | no | UI language as a BCP 47 tag. Built-in dictionaries: `en` (default) and `id`. Any other tag formats dates for that locale and takes its text from `labels`. Can change at runtime without losing editor state. See [Translating the designer](./embedding.md#translating-the-designer). |
 | `labels` | `Partial<MakeReportLabels>` | no | Overrides individual UI texts, per key. Precedence: a button's own `children` (`backButton`, `downloadPdfButton`, `newReportButton`, `saveButton`) > `labels` > the `locale` dictionary > English. See [Translating the designer](./embedding.md#translating-the-designer). |
 | `title` | `string \| null \| TextProps` | no | Header title. Omit for the default "MakeReport Designer"; pass `null` or `""` to hide it; pass a string to just change the text; pass Mantine `TextProps` (e.g. `{ children, fw, c, ... }`) for full control over content and styling. |
 | `icon` | `ReactNode \| null` | no | Header icon, replacing the default file-text icon. Pass `null` to hide it. See [Customizing the header](./embedding.md#customizing-the-header) for a caveat on custom icon components. |
-| `newReportButton` | `false \| ButtonProps` | no | Controls the header's "New Report" button. Omit to show it with the default label; pass `false` to hide it; pass Mantine `ButtonProps` (e.g. `{ children, size, color, ... }`) for a custom label and/or full styling control. |
-| `backButton` | `false \| ButtonProps` | no | Controls the editor's "Back" button. Omit to show it with the default label; pass `false` to hide it; pass Mantine `ButtonProps` (e.g. `{ children, size, ... }`) for a custom label and/or styling. An `onClick` overrides the built-in behavior, including the discard modal and `makereport:close`. |
-| `downloadPdfButton` | `false \| ButtonProps` | no | Controls the editor's "Download PDF" button. Omit to show it with the default label; pass `false` to hide it; pass Mantine `ButtonProps` for a custom label and/or styling. An `onClick` overrides the built-in behavior, including `makereport:download-pdf`. |
-| `saveButton` | `false \| ButtonProps` | no | Controls the editor's "Save Report" button. Omit to show it with the default label; pass `false` to hide it; pass Mantine `ButtonProps` for a custom label and/or styling. An `onClick` overrides the built-in save. |
+| `newReportButton` | `false \| (ButtonProps & { onClick? })` | no | Controls the header's "New Report" button. Omit to show it with the default label; pass `false` to hide it; pass Mantine `ButtonProps` (e.g. `{ children, size, color, ... }`) for a custom label and/or full styling control. |
+| `backButton` | `false \| (ButtonProps & { onClick? })` | no | Controls the editor's "Back" button. Omit to show it with the default label; pass `false` to hide it; pass Mantine `ButtonProps` (e.g. `{ children, size, ... }`) for a custom label and/or styling. An `onClick` overrides the built-in behavior, including the discard modal and `makereport:close`. |
+| `downloadPdfButton` | `false \| (ButtonProps & { onClick? })` | no | Controls the editor's "Download PDF" button. Omit to show it with the default label; pass `false` to hide it; pass Mantine `ButtonProps` for a custom label and/or styling. An `onClick` overrides the built-in behavior, including `makereport:download-pdf`. |
+| `saveButton` | `false \| (ButtonProps & { onClick? })` | no | Controls the editor's "Save Report" button. Omit to show it with the default label; pass `false` to hide it; pass Mantine `ButtonProps` for a custom label and/or styling. An `onClick` overrides the built-in save. |
 | `defaultPanelsCollapsed` | `boolean \| { left?: boolean; right?: boolean }` | no | Starts the editor with the side panels collapsed: `true` for both, or `left` / `right` per side. Read each time the editor opens; the user can still open the panels. |
-| `styles` | `Partial<Record<MakeReportDesignerPart, CSSProperties>>` | no | Inline styles applied to specific parts of the widget's internal layout. See [Styling internal parts](./embedding.md#styling-internal-parts). |
+| `styles` | `Partial<Record<MakeReportDesignerPart, CSSProperties & MakeReportDesignerCssVars>>` | no | Inline styles applied to specific parts of the widget's internal layout. See [Styling internal parts](./embedding.md#styling-internal-parts). |
 | `classNames` | `Partial<Record<MakeReportDesignerPart, string>>` | no | Extra CSS classes applied to specific parts of the widget's internal layout. See [Styling internal parts](./embedding.md#styling-internal-parts). |
 | `className` | `string` | no | CSS class applied to the wrapper element. |
-| `style` | `CSSProperties` | no | Inline styles applied to the wrapper element — use this to size it (see above). |
+| `style` | `CSSProperties` | no | Inline styles applied to the wrapper element. Use it to give the designer a height. |
 
 ## Events
 
@@ -48,6 +48,28 @@ The `<makereport-designer>` Custom Element dispatches these events. They bubble 
 | `makereport:template-change` | no | `MakeReportTemplateChange` (`{ templateId: string \| null }`) |
 
 A non-React host calls `event.preventDefault()` in its `makereport:close` or `makereport:download-pdf` listener to take over. Without that, Back goes to the built-in template list and Download PDF uses `<a download>`. The React wrapper does this for you when `onClose` or `onDownloadPdf` is given. `<a download>` saves nothing in some desktop webviews (for example WKWebView), so a desktop host should use `onDownloadPdf` or `downloadPdfButton={false}`. See [ADR 0015](https://github.com/kodingadventure/makereport/blob/main/docs/adr/0015-host-takeover-via-cancelable-events.md).
+
+## Without React
+
+Set these two as attributes of `<makereport-designer>`:
+
+| Attribute | Same as the prop |
+| --- | --- |
+| `template-id` | `templateId` |
+| `base-path` | `basePath` |
+
+The rest are JavaScript properties of the element. Most have the name of the prop: `theme`, `colorScheme`, `locale`, `labels`, `icon`, `newReportButton`, `backButton`, `downloadPdfButton`, `saveButton`, `defaultPanelsCollapsed`, `styles` and `classNames`. Two differ: `getAuthHeaders` is `authHeaderProvider`, and `title` is `headerTitle`, because `title` is the browser's own tooltip property. The callback props are the [events](#events) above.
+
+```js
+const el = document.createElement("makereport-designer");
+el.setAttribute("base-path", "/designer");
+el.authHeaderProvider = () => ({ Authorization: `Bearer ${getMyAppToken()}` });
+el.style.height = "80vh";
+el.addEventListener("makereport:save", (e) => console.log(e.detail.id));
+document.querySelector("#designer").append(el);
+```
+
+Run this after `widget.js` has loaded, and set the properties before you add the element to the page, so its first requests carry your headers.
 
 ## Unsaved changes
 

@@ -9,3 +9,5 @@ We rejected always inlining `data:` URIs — it works everywhere but bloats HTML
 **Consequences**: custom `AssetStorage` implementations (e.g. S3-backed) must handle both `forPDF` branches themselves — the built-in default only covers local-disk storage colocated with the WeasyPrint subprocess.
 
 > Refined by [ADR 0006](./0006-url-fetch-policy.md): `file://` is only fetched for URLs the same render emitted.
+
+> Since [ADR 0018](./0018-fetch-policy-enforced-in-go.md) the PDF pass inlines the files as `data:` URIs before the engine runs, and [ADR 0021](./0021-fagus-is-the-built-in-pdf-engine.md) replaced WeasyPrint with Fagus. The `forPDF` flag still stands. In the preview, `data:` is now the default, and HTTP is used only for uploaded files when a base URL is set.

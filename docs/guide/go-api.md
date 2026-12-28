@@ -59,8 +59,10 @@ html, err := engine.RenderHTML(ctx, config, map[string]any{"name": "World"})
 pdfBytes, err := engine.RenderPDF(ctx, config, map[string]any{"name": "World"})
 ```
 
-See `example_test.go` for runnable versions and `example/` for a fuller app
-with several data sources (see
+[`example_test.go`](https://github.com/kodingadventure/makereport/blob/main/example_test.go)
+has more: serving with `net/http` and Fiber, a `Storage` that keeps templates in
+files, and checking the PDF engine. `example/` is a fuller app with several data
+sources (see
 [Running the example app](https://github.com/kodingadventure/makereport/blob/main/CONTRIBUTING.md#running-the-example-app)).
 
 ## Data sources from a function
@@ -117,7 +119,8 @@ for _, e := range makereport.FindPDFEngines(ctx) { // ready engines first
   and returns a `PDFEngineInfo` (`Path`, `Kind`, `Version`, `Problem`). Its
   error is a `*PDFEngineError`, non-nil exactly when `Problem` is.
 - `FindPDFEngines(ctx)` probes `PATH` and common install locations and lists
-  every engine it finds, ready ones first, then by highest version. It runs the
+  the engines it finds, ready ones first, then by highest version. A file that
+  the system does not allow to run is left out. It runs the
   candidates, so it can take a few seconds. On Windows it looks on `PATH` only:
   elsewhere, point `SetPDFEngine` at your `fagus.exe`.
 - `PDFEngineError.Code` is one of `PDFEngineNotFound`, `PDFEngineNotExecutable`,
@@ -126,7 +129,9 @@ for _, e := range makereport.FindPDFEngines(ctx) { // ready engines first
   server details: show them to operators, not to end users.
 - `PDFEngineKindFagus` is the value of `Kind`. The list may grow.
 - `IsTemplateError(err)` tells a broken template (its message is written for
-  the template author) from a PDF engine or other failure.
+  the template author) from a PDF engine or other failure. An error that one of
+  your own helpers panics with counts as a broken template too, so keep secrets
+  out of it.
 - For how the HTTP API reports an engine error or a broken template, see
   [Errors](./rest-api.md#errors).
 
@@ -136,8 +141,8 @@ for _, e := range makereport.FindPDFEngines(ctx) { // ready engines first
 | ------------- | --------------------------------- | ---------------------------------------------------- |
 | `Storage`     | `MemoryStorage` (in-process map)  | Persist templates; see [Storage](#storage) |
 | `DataSource`  | none (you register your own)      | `Fetch(params)` returns rows or a single object + `TestConnection()`; schema is auto-inferred, no manual field declarations |
-| `AssetStorage` | none (built-in: `NewLocalAssetStorage(dir)`) | Store uploaded images and resolve them for `{{asset}}` — `Create`/`Get`/`List`/`Delete`/`ResolveURL`; must leave font faces out of `List` |
-| `FontStorage` | none (`LocalAssetStorage` implements it too) | Font records for `@font-face` — `CreateFont`/`GetFont`/`ListFonts`/`DeleteFont` |
+| `AssetStorage` | none (built-in: `NewLocalAssetStorage(dir)`) | Store uploaded images and resolve them for `{{asset}}`: `Create`/`Get`/`List`/`Delete`/`ResolveURL`; must leave font faces out of `List` |
+| `FontStorage` | none (`LocalAssetStorage` implements it too) | Font records for `@font-face`: `CreateFont`/`GetFont`/`ListFonts`/`DeleteFont` |
 | `PDFGenerator`| built-in (runs Fagus)             | `Generate(ctx, html) ([]byte, error)`; default runs a [PDF engine](#pdf-engine) (`MAKEREPORT_PDF_ENGINE`, else `fagus`; set one with `SetPDFEngine`); implements `PolicyAwarePDFGenerator` |
 
 Swap any of them with `engine.SetStorage(...)`, `engine.RegisterDataSource(name, ...)`,
@@ -184,6 +189,15 @@ segments joined by single hyphens) by returning `makereport.ErrInvalidAssetID`,
 and an ID that is taken by returning `makereport.ErrAssetIDExists`. The API
 answers `400` and `409`, and sends the error's text to the caller, including any
 text you wrap around it.
+
+These methods are optional. makereport uses them when your storage has them:
+
+| Method | What it enables |
+| --- | --- |
+| `ReadContent(ctx context.Context, id string) (io.ReadCloser, *Asset, error)` | `GET /api/assets/{id}/content`, which the thumbnails on the `Assets` tab load. Without it that route answers `501`. |
+| `RescanImages(ctx context.Context) error` | `POST /api/images/rescan`; `501` without it. |
+| `RescanFonts(ctx context.Context) error` | `Refresh` on the `Fonts` tab; `501` without it. |
+| `SetPublicBaseURL(url string)` | Receives the value of `SetBaseURL`. |
 
 ## Base URL
 

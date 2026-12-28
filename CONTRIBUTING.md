@@ -5,7 +5,7 @@ be agreed before you write the code.
 
 ## Setup
 
-You need [moon](https://moonrepo.dev/docs/install). It downloads the Go and
+You need [moon](https://moonrepo.dev/docs/install) 2. It downloads the Go and
 Node versions pinned in `.moon/toolchains.yml`, so don't install those by hand.
 The first run takes a minute or two.
 
@@ -18,6 +18,9 @@ moon run install-fagus             # only for PDF output and PDF tests
 `fagus` in `~/.local/bin`, or in `FAGUS_INSTALL_DIR`; that folder must be on
 your `PATH`. On other systems, see
 [PDF engine setup](docs/guide/pdf-engine.md).
+
+moon installs `golangci-lint` with `go install`, so the lint tasks also need
+`$HOME/go/bin` on your `PATH`.
 
 ## Commands
 
@@ -37,12 +40,17 @@ projects need theirs, such as `frontend:test`.
 | Seed the example app | `moon run example:seed`                             |
 | Browser test         | `moon run example-e2e:test`                         |
 
-`moon run example:reset` wipes `example/data/`, including whatever you created
-in the example app.
+Before you push, run the checks for the code you touched. CI also lints and
+tests `example/`, checks formatting, and runs `go vet` for Windows; the tasks are
+listed in [`docs/agents/verify.md`](docs/agents/verify.md).
+
+`moon run example:reset` deletes the example app's database and generated files
+in `example/data/`, including the reports you created, and seeds it again.
+Images you uploaded stay in `example/assets/`.
 
 The browser test needs Fagus and downloads Chromium on its first run. It
 uses its own data dir (`example/e2e/.data/`) and ports `18080` and `15174`, so
-it never touches `example/data/`. It is not part of `moon ci`; CI runs it as a
+it never touches `example/data/`. Its uploads do go to `example/assets/`. It is not part of `moon ci`; CI runs it as a
 separate step.
 
 PDF tests skip when Fagus is missing. CI sets
@@ -188,8 +196,9 @@ Coding conventions for Go and TypeScript are in
 Frontend files use kebab-case. Code, comments, docs, and commit messages are in
 English.
 
-The agent skills in `.claude/skills/` are installed from public sources and
-pinned in `skills-lock.json`; their licenses are in [`NOTICE`](NOTICE) and the
+Except for `check-style`, which is written here, the agent skills in
+`.claude/skills/` are installed from public sources and pinned in
+`skills-lock.json`; their licenses are in [`NOTICE`](NOTICE) and the
 reasoning is in
 [ADR 0011](docs/adr/0011-track-agent-skills-from-public-sources.md). Do not edit
 them in place: change them upstream.

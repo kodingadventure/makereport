@@ -12,7 +12,7 @@ Run only the stacks a change touches. Always through `moon run`.
 ## Frontend (`frontend/**` `.ts .tsx .js .jsx .css`)
 
 - `moon run frontend:format-check` — prettier (fix with `moon run frontend:format`)
-- `moon run frontend:lint` — tsc + eslint
+- `moon run frontend:lint` — tsc + oxlint
 - `moon run frontend:test`
 
 ## Example app (`example/**`)
