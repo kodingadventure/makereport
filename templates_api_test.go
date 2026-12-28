@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -90,6 +91,35 @@ func TestUpdateTemplate_DuplicateSlugRejected(t *testing.T) {
 	}
 	if resp.StatusCode != http.StatusConflict {
 		t.Fatalf("update to duplicate slug: expected 409, got %d", resp.StatusCode)
+	}
+}
+
+func TestUpdateTemplate_RejectedUpdateChangesNothing(t *testing.T) {
+	gw, app := newTemplatesTestApp()
+	createTemplateJSON(t, app, map[string]interface{}{"name": "A", "slug": "slug-a"})
+	_, tpl := createTemplateJSON(t, app, map[string]interface{}{"name": "B", "slug": "slug-b"})
+	id := tpl["id"].(string)
+
+	for want, body := range map[int]string{
+		http.StatusConflict:   `{"name":"changed","slug":"slug-a"}`,
+		http.StatusBadRequest: `{"name":"changed","slug":"slug-c","dataSource":{"type":"nope"}}`,
+	} {
+		req := httptest.NewRequest(http.MethodPut, "/api/templates/"+id, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := app.Test(req)
+		if err != nil {
+			t.Fatalf("request failed: %v", err)
+		}
+		if resp.StatusCode != want {
+			t.Errorf("%s: want %d, got %d", body, want, resp.StatusCode)
+		}
+		stored, err := gw.storage.Get(context.Background(), id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if stored.Name != "B" || stored.Slug != "slug-b" {
+			t.Errorf("%s: stored template changed to %q, %q", body, stored.Name, stored.Slug)
+		}
 	}
 }
 

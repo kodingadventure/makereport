@@ -243,11 +243,15 @@ func (e *Engine) updateTemplateHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	template, err := e.storage.Get(r.Context(), r.PathValue("id"))
+	stored, err := e.storage.Get(r.Context(), r.PathValue("id"))
 	if err != nil {
 		e.storageLookupError(w, r, err)
 		return
 	}
+	// Edit a copy: an in-memory storage returns its own pointer, and a request
+	// rejected below must not change the stored template.
+	edited := *stored
+	template := &edited
 
 	if req.Name != "" {
 		template.Name = req.Name

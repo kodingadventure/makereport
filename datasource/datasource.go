@@ -2,10 +2,13 @@
 package datasource
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"strconv"
+	"strings"
 
 	"github.com/kodingadventure/makereport"
 )
@@ -72,10 +75,13 @@ func toFetchShape(v interface{}) (interface{}, error) {
 	if err != nil {
 		return nil, fmt.Errorf("marshal fetch result: %w", err)
 	}
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.UseNumber()
 	var probe interface{}
-	if err := json.Unmarshal(b, &probe); err != nil {
+	if err := dec.Decode(&probe); err != nil {
 		return nil, fmt.Errorf("unmarshal fetch result: %w", err)
 	}
+	probe = decodeNumbers(probe)
 	switch t := probe.(type) {
 	case []interface{}:
 		rows := make([]map[string]interface{}, len(t))
@@ -98,4 +104,30 @@ func toFetchShape(v interface{}) (interface{}, error) {
 	default:
 		return nil, fmt.Errorf("unsupported fetch result shape: %T", probe)
 	}
+}
+
+// decodeNumbers replaces every json.Number with a float64, except an integer
+// that a float64 would change, such as a 64-bit id: it stays a json.Number.
+func decodeNumbers(v interface{}) interface{} {
+	switch t := v.(type) {
+	case map[string]interface{}:
+		for k, e := range t {
+			t[k] = decodeNumbers(e)
+		}
+	case []interface{}:
+		for i, e := range t {
+			t[i] = decodeNumbers(e)
+		}
+	case json.Number:
+		f, err := t.Float64()
+		if err != nil {
+			return t
+		}
+		isInteger := !strings.ContainsAny(t.String(), ".eE")
+		if isInteger && strconv.FormatFloat(f, 'f', 0, 64) != t.String() {
+			return t
+		}
+		return f
+	}
+	return v
 }
