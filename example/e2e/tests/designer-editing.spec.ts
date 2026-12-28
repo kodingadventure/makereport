@@ -234,6 +234,30 @@ test("designer: typing closing tags by hand adds no extra ones", async ({ page }
   await expect(editor).toHaveText("<tr><td>{{id}}</td></tr>");
 });
 
+test("designer: a suggested each block takes its list from the data and stays one block", async ({ page }) => {
+  await openTemplate(page);
+  const editor = firstEditor(page, "HTML Template");
+  const option = (name: string) =>
+    page.getByRole("tabpanel", { name: "HTML Template" }).getByRole("option").filter({ hasText: name });
+  await clearEditor(page, editor);
+
+  await page.keyboard.type("{{#ea");
+  await option("each").click();
+  await option("rows").click();
+  await expect(editor).toHaveText(/^\{\{#each rows\}\}\s*\{\{\/each\}\}$/);
+
+  await test.step("picking the list again replaces only its name", async () => {
+    await page.keyboard.press("ControlOrMeta+Home");
+    for (let i = 0; i < "{{#each rows".length; i++) await page.keyboard.press("ArrowRight");
+    for (let i = 0; i < "rows".length; i++) await page.keyboard.press("Backspace");
+    await page.keyboard.press("Control+Space");
+    await expect(option("rows")).toBeVisible();
+    await expect(option("table")).toHaveCount(0);
+    await option("rows").click();
+    await expect(editor).toHaveText(/^\{\{#each rows\}\}\s*\{\{\/each\}\}$/);
+  });
+});
+
 test("designer: picking the selected page size or orientation again keeps it", async ({ page }) => {
   await openTemplate(page);
   for (const [label, value] of [

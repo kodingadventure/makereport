@@ -69,12 +69,15 @@ The notes below are for code that used this library under its old name, goweasy 
 
 ### Fixed
 
+- For builds of `main`: the PDF has the page size and orientation of the report. With Fagus, every page came out as A4 portrait.
+- A custom page with only a width or only a height prints as A4.
 - Designer saves keep the data source's `staticParams`.
 - Switching tabs keeps each editor's undo history, and `Format` keeps the cursor.
 - The `Assets` tab loads every image and keeps the list when you switch tabs.
 - Suggestions narrow as you type, and `{{asset ` offers images.
 - A data source whose fields cannot be read shows the reason.
 - An emptied description is saved.
+- Picking a field inside a tag that is already closed no longer adds a second block or a second `}}`. The `each` snippet offers the lists of your data, and HTML tags are not suggested inside `{{ }}`.
 - `{{this.` suggests the fields of the current row.
 - The message for a missing report name or HTML template goes away once you fill the field.
 - A failed preview no longer leaves the previous page on screen.

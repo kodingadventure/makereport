@@ -97,22 +97,27 @@ export function getSchemaCompletions(
 // objects and primitives are filtered out. To reach an array nested inside
 // an object, the user types the object's path manually (e.g.
 // "{{#each customer.") — the next completion pass then offers that object's
-// array children.
+// array children. `argOnly` inserts just the path, for a tag that already has
+// its "}}".
 export function getEachArgCompletions(
   schemaMap: Record<string, SchemaNode>,
   contextPath: string,
   outputPrefix = "",
+  argOnly = false,
 ): Completion[] {
   return schemaChildren(schemaMap, contextPath)
     .filter((child) => child.type === "array")
     .map((child) => {
       const label = relativeLabel(child.path, contextPath, schemaMap);
-      return snippetCompletion(`${outputPrefix}${label}}}\n  \${}\n{{/each}}`, {
+      const path = `${outputPrefix}${label}`;
+      const option = {
         label,
         type: "property",
         detail: typeDetail(child.type),
         info: "Iterate over array",
-      });
+      };
+      if (argOnly) return { ...option, apply: path };
+      return snippetCompletion(`${path}}}\n  \${}\n{{/each}}`, option);
     });
 }
 
