@@ -42,6 +42,8 @@ A named page size has an `Orientation`. `Custom` shows `Width` and `Height` inst
 
 The `HTML Template` tab is where you write the report as HTML with Handlebars tags. Typing `{{` offers the fields of your data source, block snippets such as `each` and `if`, helpers, and your uploaded images. The list narrows as you type, and after `{{asset ` it offers only images. The `Format` button tidies the HTML and `Help` explains the editor.
 
+`Format` also checks that the Handlebars blocks fit the HTML tags around them, for example when a tag opens inside `{{#each}}` and closes outside it, or a block is never closed. It still formats, and shows a warning under the button with the line number. The warning goes away when you edit the template, or when you close it. It is a hint, not a validator: when in doubt it says nothing.
+
 ![The HTML Template tab with an invoice written as HTML with Handlebars tags, next to the report settings on the left and the available fields on the right.](./assets/editor-html.png)
 
 There is no separate "computed field" feature. A computed value is a Handlebars expression in the template, such as `{{multiply qty price}}`. See [Templates & Handlebars](./templates.md).
@@ -50,13 +52,13 @@ Extra CSS for the report goes in the same tab.
 
 ### Header & Footer
 
-The `Header & Footer` tab holds one template for the top of every page and one for the bottom. They are Handlebars too. The page number and the page count are available as `{{#page}}` and `{{#totalPages}}`: the `#` is required and there is no closing tag. Each has an optional margin override.
+The `Header & Footer` tab holds one template for the top of every page and one for the bottom. They are Handlebars too, and `Format` checks them the same way. The page number and the page count are available as `{{#page}}` and `{{#totalPages}}`: the `#` is required and there is no closing tag. Each has an optional margin override.
 
 ![The Header and Footer tab with a header template, a footer template that prints the page number, and a margin override note for each.](./assets/editor-header-footer.png)
 
 ### Assets
 
-The `Assets` tab lists the images you can use in templates. `Upload image` adds one, and you choose its asset ID. A hint above the images says how to use them: `Insert`, or type `{{asset` in the editor. `Insert` adds an `<img>` tag for it where your cursor last was, in the template, header or footer, or at the end of the template if you have not clicked in an editor yet. See [Fonts & images](./fonts-and-images.md).
+The `Assets` tab lists the images you can use in templates. `Upload image` adds one, and you choose its asset ID. A hint above the images says how to use them: `Insert`, or type `{{asset` in the editor. `Insert` adds an `<img>` tag for it where your cursor last was, in the template, header or footer, or at the end of the template if you have not clicked in an editor yet. The trash icon deletes an image after you confirm. See [Fonts & images](./fonts-and-images.md).
 
 ![The Assets tab showing one image with its ID, its size, an Insert button and a delete button, and an Upload image button.](./assets/assets-panel.png)
 
@@ -70,7 +72,11 @@ The `Fonts` tab lists the font families your server has registered and which fac
 
 The `Preview` tab renders the template with live data each time you open it. `Refresh` renders it again while the tab is open.
 
-The preview is one long page, so `{{#page}}` and `{{#totalPages}}` both show 1; a note above the page says so when the template uses them. The PDF has the real numbers. When the template, header and footer are all empty, the tab says that the template is still empty. When rendering fails, the previous page is removed and the tab asks you to fix the problem in the error message and click `Refresh`.
+The preview shows the report on a sheet as large as one page, as set in `Page Settings`. A dashed line marks the page margins, and a line above the sheet names the size in your `Unit`, with the orientation for a named size. A sheet wider than the tab scrolls sideways; it is not scaled down. If the report's CSS has its own `@page` rule, the template lays out its pages itself, so the preview has no sheet and no size line.
+
+The sheet is not split into pages: a longer report scrolls inside it. So `{{#page}}` and `{{#totalPages}}` both show 1; a note above the page says so when the template uses them. The PDF has the real numbers. When the template, header and footer are all empty, the tab says that the template is still empty. When rendering fails, the previous page is removed and the tab asks you to fix the problem in the error message and click `Refresh`.
+
+The invoice in the screenshots has its own `@page` rule, so it shows without the sheet.
 
 ![The Preview tab showing a rendered invoice.](./assets/preview.png)
 
