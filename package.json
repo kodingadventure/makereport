@@ -8,7 +8,7 @@
     "oxlint:summary": "bash scripts/oxlint-summary.sh frontend"
   },
   "devDependencies": {
-    "fallow": "^3.59.1",
+    "fallow": "^4.0.1",
     "prettier": "^3.10.3"
   }
 }
