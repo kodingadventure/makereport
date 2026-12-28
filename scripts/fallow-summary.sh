@@ -4,7 +4,7 @@ set -euo pipefail
 DIR="${1:-.}"
 cd "$DIR"
 
-JSON=$(npx fallow dupes --format json 2>/dev/null)
+JSON=$(npx fallow duplication --format json 2>/dev/null)
 
 SUMMARY=$(echo "$JSON" | jq -r '
   "## Duplication Report\n",
@@ -46,7 +46,7 @@ echo "$JSON" | jq -r '
   "Refactor by extracting shared logic into a custom hook + shared components.\n\n" +
   "### Clone groups (sorted by size, largest first):\n" +
   (
-    (.clone_groups | sort_by(.line_count) | reverse | map(
+    ([.clone_families[].groups[]] | sort_by(.line_count) | reverse | map(
       "- `\(.fingerprint)` (\(.line_count) lines" +
       (if .suggested_name then ", suggested: `\(.suggested_name)`)" else ")" end) + ": " +
       ([.instances[] | .file + ":" + (.start_line | tostring) + "-" + (.end_line | tostring)] | join(", "))
