@@ -45,3 +45,10 @@ describe("AssetsPanel usage hint", () => {
     expect(screen.queryByText(HINT)).not.toBeInTheDocument();
   });
 });
+
+describe("AssetsPanel image card", () => {
+  it("names the image its delete button removes", () => {
+    renderPanel([LOGO]);
+    expect(screen.getByRole("button", { name: "Delete logo.png" })).toBeInTheDocument();
+  });
+});

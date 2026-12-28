@@ -33,6 +33,40 @@ body {
   background: white;
 }
 
+/* The preview on a sheet of the chosen page size. The sheet stays light in the
+   dark theme, like the paper it stands for. Mixing the text and body colors
+   gives a gray that follows the theme. */
+.preview-surface {
+  display: flex;
+  overflow-x: auto;
+  padding: var(--mantine-spacing-md);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--mantine-color-text) 12%, var(--mantine-color-body));
+}
+
+.preview-sheet {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  margin-inline: auto;
+  background: white;
+  box-shadow: var(--mantine-shadow-sm);
+  color-scheme: light;
+}
+
+/* The page margin line. An outline, so it takes no room from the content. */
+.preview-margin {
+  height: 100%;
+  outline: 1px dashed var(--mantine-color-gray-5);
+}
+
+.preview-sheet .preview-frame {
+  display: block;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+
 .tree-node-row {
   border-radius: 4px;
   padding: 4px 8px;

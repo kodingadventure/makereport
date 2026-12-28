@@ -148,6 +148,8 @@ export function buildTabs({
       panel: (
         <PreviewPanel
           previewHtml={previewHtml}
+          page={config.layout.page}
+          css={config.rawCSS}
           unresolvedFields={unresolvedFields}
           blockedUrls={blockedUrls}
           failed={previewFailed}

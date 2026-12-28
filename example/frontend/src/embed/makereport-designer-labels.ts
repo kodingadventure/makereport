@@ -73,6 +73,8 @@ export const makeReportLabelsEn = {
   "editor.cssStylesLabel": "CSS Styles (Optional)",
   "editor.help": "Help",
   "editor.format": "Format",
+  "editor.formatBlockWarning":
+    "Line {line}: {tag} may be in the wrong place. Check it against the HTML tags around it.",
   "editor.headerTemplateLabel": "Header Template (Handlebars syntax, optional)",
   "editor.footerTemplateLabel": "Footer Template (Handlebars syntax, optional)",
   "editor.headerMarginSwitch": "Custom header margin (default: matches page margin)",
@@ -144,6 +146,7 @@ export const makeReportLabelsEn = {
   "assets.upload": "Upload",
   "assets.cancel": "Cancel",
   "assets.insert": "Insert",
+  "assets.delete": "Delete {name}",
   "assets.confirmDelete": "Are you sure you want to delete this asset?",
   "assets.deleteTitle": 'Delete "{name}"?',
   "assets.deleteConfirm": "Delete",
@@ -222,7 +225,7 @@ export const makeReportLabelsEn = {
   "error.data-source-not-found": "data source not found: {type}",
   "error.data-source-connection-failed": "Connection failed",
   "error.data-source-connection-failed-detail": "Connection failed: {detail}",
-  "error.data-source-fetch-failed": "Fetch failed",
+  "error.data-source-fetch-failed": "The data could not be fetched. The server log has the reason.",
   "error.data-source-fetch-failed-detail": "Fetch failed: {detail}",
   "error.template-error": "{detail}",
   "error.pdf-engine-not-found":
