@@ -22,7 +22,7 @@ Fiber v3 is supported through the `fiberadapter` sub-package.
 - A report designer in the browser, compiled into your binary with `go:embed`.
 - Data sources written in Go. makereport infers their schema, so you do not declare fields.
 - Handlebars HTML templates, with built-in helpers and your own.
-- A live preview, and PDF output through Fagus.
+- A live preview, and PDF output through [Fagus](https://github.com/nforst/fagus).
 - One `http.Handler` for `net/http`, chi, Gin and Echo, and `fiberadapter` for Fiber v3.
 - A React component: a small wrapper around the designer that you copy into your app.
 
