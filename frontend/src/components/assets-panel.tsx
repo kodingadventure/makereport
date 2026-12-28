@@ -111,7 +111,7 @@ function AssetCard({ asset, onInsert, onDelete }: AssetCardProps) {
   const api = useApi();
   const { t } = useLabels();
   return (
-    <Card withBorder p="xs">
+    <Card withBorder padding="xs">
       <Card.Section>
         <Image
           src={api.assetContentUrl(asset.id)}

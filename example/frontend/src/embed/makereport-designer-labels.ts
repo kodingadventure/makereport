@@ -151,7 +151,7 @@ export const makeReportLabelsEn = {
   "assets.deleteTitle": 'Delete "{name}"?',
   "assets.deleteConfirm": "Delete",
   "assets.usageHint":
-    "Click Insert to add an image to the template, or type {{asset in the editor.",
+    "Click Insert to add an image where your cursor last was, in the template, header or footer. You can also type {{asset in the editor.",
   "fonts.title": "Fonts",
   "fonts.refresh": "Refresh",
   "fonts.refreshing": "Refreshing...",

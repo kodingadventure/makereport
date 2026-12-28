@@ -78,6 +78,7 @@ The notes below are for code that used this library under its old name, goweasy 
 - Designer saves keep the data source's `staticParams`.
 - Switching tabs keeps each editor's undo history, and `Format` keeps the cursor.
 - The `Assets` tab loads every image and keeps the list when you switch tabs.
+- Image thumbnails on the `Assets` tab are no longer cut off at the top.
 - Suggestions narrow as you type, and `{{asset ` offers images.
 - A data source whose fields cannot be read shows the reason.
 - An emptied description is saved.
