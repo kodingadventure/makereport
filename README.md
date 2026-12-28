@@ -1,4 +1,9 @@
-# makereport
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/guide/assets/makereport-logo-dark.svg">
+    <img src="./docs/guide/assets/makereport-logo-light.svg" alt="makereport" width="360">
+  </picture>
+</h1>
 
 makereport (`github.com/kodingadventure/makereport`) is a Go library that adds a report
 designer and PDF output to your application. People design reports in the browser
