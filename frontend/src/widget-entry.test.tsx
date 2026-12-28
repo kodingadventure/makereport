@@ -84,6 +84,13 @@ describe("MakeReportDesignerElement theme passthrough", () => {
     expect(portalTarget?.getAttribute("data-mantine-color-scheme")).toBeTruthy();
   });
 
+  it("nests the color scheme element inside a scope element so scheme-keyed rules match", () => {
+    const root = themeCapture.rootElement;
+    expect(root?.getAttribute("data-mantine-color-scheme")).toBe("light");
+    expect(root?.getAttribute("data-makereport-designer")).toBe("");
+    expect(root?.parentElement?.getAttribute("data-makereport-designer")).toBe("");
+  });
+
   it("defaults to light and never scopes to document.documentElement or :root", () => {
     act(() => {
       el.theme = { primaryColor: "pink" };

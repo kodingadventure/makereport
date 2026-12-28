@@ -92,6 +92,13 @@ The notes below are for code that used this library under its old name, goweasy 
 
 ### Fixed
 
+- `round` rounds to the nearest whole number. It used to round some values up twice, such as 2.2 to 3.
+- `datasource.New` keeps integers above 2^53, such as 64-bit ids, exact. In the value `Fetch` returns, such an integer is a `json.Number`.
+- A rejected template update no longer changes the template in `MemoryStorage`.
+- `getAuthHeaders` applies to the first requests when the designer opens on a template. Run `makereport-sync embed-types` to get the fix.
+- In the designer, text fields have a border again and a switch that is off is visible.
+- The editor suggestions for `round` and `split` insert tags that render.
+- `THIRD_PARTY_NOTICES.txt` includes the licenses of the code inside prettier, and of three packages that ship no license file.
 - For builds of `main`: the PDF has the page size and orientation of the report. With Fagus, every page came out as A4 portrait.
 - A custom page with only a width or only a height prints as A4.
 - Designer saves keep the data source's `staticParams`.

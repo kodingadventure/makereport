@@ -34,6 +34,7 @@ class MakeReportDesignerElement extends HTMLElement {
   static observedAttributes = ["template-id", "base-path"];
   #root: ReactDOM.Root | null = null;
   #mountEl: HTMLDivElement | null = null;
+  #schemeEl: HTMLDivElement | null = null;
   #portalEl: HTMLDivElement | null = null;
   #portalTargetEl: HTMLDivElement | null = null;
   #authHeaderProvider: AuthHeaderProvider | null = null;
@@ -222,6 +223,19 @@ class MakeReportDesignerElement extends HTMLElement {
     this.appendChild(mountEl);
     this.#mountEl = mountEl;
 
+    // The element that carries `data-mantine-color-scheme`. The postcss step
+    // turns Mantine's `[data-mantine-color-scheme=…] .m_xxx` rules into
+    // `[data-makereport-designer] :where([…]) .m_xxx`, so the scheme element
+    // must be a *descendant* of a scope element: with both attributes on one
+    // element the rules never match, and inputs lose their border. It is a
+    // scope element too, because Mantine writes the scheme's variables to
+    // `[data-makereport-designer][data-mantine-color-scheme=…]`.
+    const schemeEl = document.createElement("div");
+    schemeEl.setAttribute(SCOPE_ATTR, "");
+    schemeEl.style.height = "100%";
+    mountEl.appendChild(schemeEl);
+    this.#schemeEl = schemeEl;
+
     // Shared portal target for every Mantine Portal in this instance
     // (Modal/Popover/Select dropdown/Tooltip/Menu) — see
     // docs/adr/0009-designer-light-dom-custom-element.md.
@@ -241,19 +255,14 @@ class MakeReportDesignerElement extends HTMLElement {
     this.#portalEl.style.height = "0";
     this.#portalEl.style.minHeight = "0";
     this.#portalEl.style.overflow = "visible";
-    // Mantine's popover/tooltip backgrounds are keyed on
-    // `:where([data-mantine-color-scheme=…]) .m_xxx`, which the postcss step
-    // prefixes into `[data-makereport-designer] :where([…]) .m_xxx` — i.e. the
-    // scheme element must be a *descendant* of a scope element. So the Portal
-    // target is an inner element (scope + scheme), nested in the outer one
-    // (scope only); with both attributes on one element, the rule never
-    // matched and dropdowns/tooltips rendered transparent.
+    // The Portal target is an inner element (scope + scheme) nested in the
+    // outer one (scope only), for the same reason as `schemeEl` above.
     this.#portalTargetEl = document.createElement("div");
     this.#portalTargetEl.setAttribute(SCOPE_ATTR, "");
     this.#portalEl.appendChild(this.#portalTargetEl);
     document.body.appendChild(this.#portalEl);
 
-    this.#root = ReactDOM.createRoot(mountEl);
+    this.#root = ReactDOM.createRoot(schemeEl);
     this.#render();
   }
 
@@ -261,6 +270,7 @@ class MakeReportDesignerElement extends HTMLElement {
     this.#root?.unmount();
     this.#root = null;
     this.#mountEl = null;
+    this.#schemeEl = null;
     this.#portalEl?.remove();
     this.#portalEl = null;
     this.#portalTargetEl = null;
@@ -336,7 +346,7 @@ class MakeReportDesignerElement extends HTMLElement {
           // fight the host app's own top-level `MantineProvider` for the
           // same `<html>` attribute and leak this widget's CSS variables
           // onto the host page globally via a `:root { ... }` style block.
-          getRootElement={() => this.#mountEl ?? document.body}
+          getRootElement={() => this.#schemeEl ?? document.body}
           cssVariablesSelector={`[${SCOPE_ATTR}]`}
           colorSchemeManager={colorSchemeManager}
           defaultColorScheme={this.#colorScheme === "auto" ? "auto" : "light"}
