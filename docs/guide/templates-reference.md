@@ -149,7 +149,7 @@ separators: `1.234.567,50`).
 | `{{#totalPages}}` | Prints the number of pages. No closing tag. |
 | `{{#continuationNotice}}…{{/continuationNotice}}` | In the header or footer, shows its content from page 2 onward. In the body it is always shown. |
 
-Page numbers are filled in by the PDF engine, so only the PDF has them right.
+Page numbers are filled in by the PDF engine, so only the PDF has them right. The designer's preview is one long page, so it shows 1 of 1.
 
 Register your own on top of (or overriding) these with
 `Engine.RegisterHelpers(map[string]interface{}{...})` — they're available in
@@ -170,6 +170,8 @@ Handlebars-aware autocomplete built on the schema tree from `test-fetch`:
 - Suggestions narrow as you type, by the text after the last dot
   (`{{customer.na` matches on `na`). While the word can still become `asset`,
   every image stays listed.
+- `this.` stands for the current scope. Inside an `{{#each}}` block,
+  `{{this.` offers the fields of the row; outside one, the top-level fields.
 - Selecting `each`/`if`/`unless`/`with` expands into a full block with a tab
   stop for its argument and body.
 - Selecting a helper (e.g. `uppercase`) expands into a full mustache with a
