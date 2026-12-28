@@ -8,6 +8,9 @@ interface PreviewPanelProps {
   previewHtml: string | null;
   unresolvedFields?: string[];
   blockedUrls?: string[];
+  failed?: boolean;
+  emptyTemplate?: boolean;
+  hasPageNumbers?: boolean;
   onRefresh?: () => void;
   refreshing?: boolean;
 }
@@ -19,6 +22,9 @@ export default function PreviewPanel({
   previewHtml,
   unresolvedFields = [],
   blockedUrls = [],
+  failed,
+  emptyTemplate,
+  hasPageNumbers,
   onRefresh,
   refreshing,
 }: PreviewPanelProps) {
@@ -45,13 +51,22 @@ export default function PreviewPanel({
     </Group>
   );
 
-  if (!previewHtml) {
+  // Why there is no frame to show, the most pressing reason first.
+  const notice = failed
+    ? "preview.failed"
+    : emptyTemplate
+      ? "preview.emptyTemplate"
+      : !previewHtml
+        ? "preview.empty"
+        : null;
+
+  if (notice || !previewHtml) {
     return (
       <Stack gap="md" className={part.className} style={part.style}>
         {refreshRow}
         <Card withBorder p="md">
           <Text c="dimmed" ta="center" py="xl">
-            {t("preview.empty")}
+            {t(notice ?? "preview.empty")}
           </Text>
         </Card>
       </Stack>
@@ -104,6 +119,11 @@ export default function PreviewPanel({
       )}
 
       <Card withBorder p="md">
+        {hasPageNumbers && (
+          <Text c="dimmed" size="xs" mb="xs">
+            {t("preview.pageNumberHint")}
+          </Text>
+        )}
         <iframe
           className="preview-frame"
           title={t("preview.frameTitle")}

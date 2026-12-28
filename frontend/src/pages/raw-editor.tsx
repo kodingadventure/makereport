@@ -80,12 +80,13 @@ export default function RawEditor({
     loading,
     saving,
     error,
-    setError,
+    clearError,
     activeTab,
     handleTabChange,
     previewHtml,
     unresolvedFields,
     blockedUrls,
+    previewFailed,
     rendering,
     renderError,
     clearRenderError,
@@ -112,7 +113,7 @@ export default function RawEditor({
         error={error}
         renderError={renderError}
         onCloseError={() => {
-          setError(null);
+          clearError();
           clearRenderError();
         }}
         header={
@@ -127,9 +128,7 @@ export default function RawEditor({
             downloadPdfButton={downloadPdfButton}
             saveButton={saveButton}
             onGeneratePDF={handleGeneratePDF}
-            onSave={() =>
-              handleSave(() => (!config.rawHTML?.trim() ? t("editor.htmlRequired") : null))
-            }
+            onSave={() => handleSave(() => (config.rawHTML?.trim() ? null : "html"))}
           />
         }
         reportSettings={
@@ -159,6 +158,7 @@ export default function RawEditor({
           previewHtml,
           unresolvedFields,
           blockedUrls,
+          previewFailed,
           insertSlots: insertTarget.slots,
           onInsertHtml: insertTarget.insert,
           onRefreshPreview: handlePreview,

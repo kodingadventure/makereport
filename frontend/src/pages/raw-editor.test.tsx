@@ -183,3 +183,70 @@ describe("RawEditor error alert", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
+
+describe("RawEditor required field messages", () => {
+  const save = () => fireEvent.click(screen.getByRole("button", { name: "Save Report" }));
+
+  it("drops the name message once a name is typed, until the next Save", async () => {
+    const { updateTemplate } = renderEditor();
+    const nameInput = await loaded();
+    fireEvent.change(nameInput, { target: { value: " " } });
+    save();
+    expect(await screen.findByText("Report name is required")).toBeInTheDocument();
+
+    // Another field does not clear it, and neither does a blank name.
+    fireEvent.change(screen.getByRole("textbox", { name: /^Description/ }), {
+      target: { value: "x" },
+    });
+    fireEvent.change(nameInput, { target: { value: "  " } });
+    expect(screen.getByText("Report name is required")).toBeInTheDocument();
+
+    fireEvent.change(nameInput, { target: { value: "A" } });
+    expect(screen.queryByText("Report name is required")).not.toBeInTheDocument();
+    fireEvent.change(nameInput, { target: { value: "" } });
+    expect(screen.queryByText("Report name is required")).not.toBeInTheDocument();
+
+    save();
+    expect(await screen.findByText("Report name is required")).toBeInTheDocument();
+    expect(updateTemplate).not.toHaveBeenCalled();
+  });
+
+  it("drops the HTML message once the template is written", async () => {
+    const { updateTemplate } = renderEditor({
+      getTemplate: vi.fn().mockResolvedValue({
+        ...TEMPLATE,
+        config: { ...TEMPLATE.config, rawHTML: "" },
+      }),
+      listAssets: vi.fn().mockResolvedValue({
+        data: [{ id: "logo", filename: "logo.png", contentType: "image/png", size: 1 }],
+        skip: 0,
+        limit: 100,
+      }),
+      assetContentUrl: vi.fn().mockReturnValue("logo.png"),
+    } as Partial<MakeReportAPI>);
+    const nameInput = await loaded();
+    save();
+    expect(await screen.findByText("HTML template is required")).toBeInTheDocument();
+
+    fireEvent.change(nameInput, { target: { value: "Invoice 2" } });
+    expect(screen.getByText("HTML template is required")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Assets" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Insert" }));
+    await waitFor(() =>
+      expect(screen.queryByText("HTML template is required")).not.toBeInTheDocument(),
+    );
+    expect(updateTemplate).not.toHaveBeenCalled();
+  });
+
+  it("keeps a failed save message while the fields are edited", async () => {
+    renderEditor({ updateTemplate: vi.fn().mockRejectedValue(new Error("boom")) });
+    const nameInput = await loaded();
+    save();
+    const alert = await screen.findByRole("alert");
+    const message = alert.textContent;
+
+    fireEvent.change(nameInput, { target: { value: "Invoice 2" } });
+    expect(screen.getByRole("alert")).toHaveTextContent(message!);
+  });
+});

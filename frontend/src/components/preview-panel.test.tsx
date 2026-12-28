@@ -66,3 +66,36 @@ describe("PreviewPanel previewPanel seam", () => {
     expect(container.querySelector(".host-preview")).not.toBeNull();
   });
 });
+
+describe("PreviewPanel notices", () => {
+  const FAILED = "The preview failed. Fix the problem in the error message, then click Refresh.";
+  const EMPTY_TEMPLATE = "The template is still empty. Write it on the HTML Template tab.";
+  const NOT_RENDERED = "Click Refresh to render the preview";
+  const PAGE_HINT = "The preview is one long page. The PDF has the real page numbers.";
+  const frame = () => screen.queryByTitle("Report preview");
+
+  it.each([
+    [FAILED, { previewHtml: null, failed: true, emptyTemplate: true }],
+    [EMPTY_TEMPLATE, { previewHtml: null, emptyTemplate: true }],
+    [EMPTY_TEMPLATE, { previewHtml: "<p></p>", emptyTemplate: true, hasPageNumbers: true }],
+    [NOT_RENDERED, { previewHtml: null, hasPageNumbers: true }],
+  ])("shows only %j, with Refresh", (message, props) => {
+    renderPanel({ ...props, onRefresh: vi.fn() });
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Refresh" })).toBeInTheDocument();
+    expect(frame()).not.toBeInTheDocument();
+    expect(screen.queryByText(PAGE_HINT)).not.toBeInTheDocument();
+  });
+
+  it("keeps the frame for a template that renders to nothing", () => {
+    renderPanel({ previewHtml: "<html></html>" });
+    expect(frame()).toBeInTheDocument();
+    expect(screen.queryByText(PAGE_HINT)).not.toBeInTheDocument();
+  });
+
+  it("explains page numbers above the frame", () => {
+    renderPanel({ previewHtml: "<p>x</p>", hasPageNumbers: true });
+    expect(screen.getByText(PAGE_HINT)).toBeInTheDocument();
+    expect(frame()).toBeInTheDocument();
+  });
+});

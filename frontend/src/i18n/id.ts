@@ -81,6 +81,10 @@ export const labelsId: MakeReportLabels = {
   "editor.discardCancel": "Tetap Mengedit",
   "preview.refresh": "Segarkan",
   "preview.empty": "Klik Segarkan untuk merender pratinjau",
+  "preview.failed": "Pratinjau gagal. Perbaiki masalah di pesan error, lalu klik Segarkan.",
+  "preview.emptyTemplate": "Template masih kosong. Tulis isinya di tab Template HTML.",
+  "preview.pageNumberHint":
+    "Pratinjau adalah satu halaman panjang. Nomor halaman sebenarnya ada di PDF.",
   "preview.unresolvedTitle": "Beberapa field tidak menghasilkan nilai",
   "preview.unresolvedHint":
     "Field template ini tidak punya data yang cocok — periksa salah ketik atau field sumber data yang diganti nama:",

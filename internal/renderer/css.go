@@ -475,6 +475,13 @@ func paginationCSS() string {
 .pn-raw-page::after { content: counter(page); }
 .pn-raw-total::after { content: counter(pages); }
 
+/* A screen preview is one long page: "1 of 1". PDFs use print media. */
+@media screen {
+  html {
+    counter-reset: page 1 pages 1;
+  }
+}
+
 .page-break {
   page-break-after: always;
 }

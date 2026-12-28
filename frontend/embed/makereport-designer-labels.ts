@@ -92,6 +92,9 @@ export const makeReportLabelsEn = {
   "editor.discardCancel": "Keep Editing",
   "preview.refresh": "Refresh",
   "preview.empty": "Click Refresh to render the preview",
+  "preview.failed": "The preview failed. Fix the problem in the error message, then click Refresh.",
+  "preview.emptyTemplate": "The template is still empty. Write it on the HTML Template tab.",
+  "preview.pageNumberHint": "The preview is one long page. The PDF has the real page numbers.",
   "preview.unresolvedTitle": "Some fields resolved to nothing",
   "preview.unresolvedHint":
     "These template fields have no matching data — check for a typo or a renamed data source field:",
