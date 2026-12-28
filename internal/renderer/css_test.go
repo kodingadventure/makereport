@@ -144,6 +144,9 @@ func TestBuildFullCSS_RespectsPageSettings(t *testing.T) {
 	if !strings.Contains(css, "--page-height: 816px") {
 		t.Error("BuildFullCSS should use Letter landscape --page-height")
 	}
+	if !strings.Contains(css, "size: 1056px 816px;") {
+		t.Error("BuildFullCSS should put the lengths themselves in @page size")
+	}
 	if !strings.Contains(css, "margin: 10mm") {
 		t.Error("BuildFullCSS should use custom margin")
 	}

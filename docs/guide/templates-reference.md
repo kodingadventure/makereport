@@ -173,7 +173,10 @@ Handlebars-aware autocomplete built on the schema tree from `test-fetch`:
 - `this.` stands for the current scope. Inside an `{{#each}}` block,
   `{{this.` offers the fields of the row; outside one, the top-level fields.
 - Selecting `each`/`if`/`unless`/`with` expands into a full block with a tab
-  stop for its argument and body.
+  stop for its argument and body. `each` then offers the lists of your data
+  for the argument.
+- In a tag that already has its `}}`, a suggestion replaces the word at the
+  cursor and adds no second block or `}}`.
 - Selecting a helper (e.g. `uppercase`) expands into a full mustache with a
   tab stop per argument (`{{uppercase str}}`), and immediately reopens the
   completion dropdown on that first argument so you can pick a schema field

@@ -1,14 +1,11 @@
 import {
   autocompletion,
-  snippetCompletion,
-  startCompletion,
   type Completion,
   type CompletionContext,
   type CompletionSection,
   type CompletionSource,
 } from "@codemirror/autocomplete";
 import { htmlCompletionSource } from "@codemirror/lang-html";
-import type { EditorView } from "@codemirror/view";
 import type { Asset, SchemaNode } from "../types";
 import { assetCompletionSource, assetCompletionsForContext } from "./handlebars-asset-completions";
 import {
@@ -18,133 +15,15 @@ import {
   resolveContext,
   typedPathOf,
 } from "./handlebars-field-completions";
+import { closingBracesAfter, outsideMustache } from "./handlebars-mustache";
+import {
+  BLOCK_SNIPPETS,
+  CLOSING_KEYWORDS,
+  HELPER_SNIPPETS,
+  OPEN_KEYWORDS,
+} from "./handlebars-snippets";
 
 export { assetCompletionSource } from "./handlebars-asset-completions";
-
-// makereport built-in helpers (internal/handlebars/helpers.go). Shown for raw
-// template expressions.
-const HELPERS: { label: string; detail: string }[] = [
-  ["uppercase", "uppercase str"],
-  ["lowercase", "lowercase str"],
-  ["trim", "trim str"],
-  ["concat", "concat a b"],
-  ["substr", "substr str start length"],
-  ["split", "split str sep index"],
-  ["add", "add a b"],
-  ["subtract", "subtract a b"],
-  ["multiply", "multiply a b"],
-  ["divide", "divide a b"],
-  ["round", "round value decimals"],
-  ["formatNumber", `formatNumber value decimals=2 locale="id"`],
-  ["formatDate", `formatDate value "DD/MM/YYYY"`],
-  ["parseDate", "parseDate value"],
-  ["sum", `sum items field="amount"`],
-  ["avg", `avg items field="amount"`],
-  ["min", `min items field="amount"`],
-  ["max", `max items field="amount"`],
-  ["count", "count items"],
-  ["eq", "eq a b"],
-  ["gt", "gt a b"],
-  ["gte", "gte a b"],
-  ["lt", "lt a b"],
-  ["lte", "lte a b"],
-].map(([label, detail]) => ({ label, detail }));
-
-// parseHelperArgs splits a detail signature (e.g. `formatNumber value
-// decimals=2 locale="id"`) into arg tokens, dropping the helper name.
-// Quoted tokens stay intact so `locale="id"` is one placeholder, not two.
-function parseHelperArgs(detail: string): string[] {
-  const rest = detail.slice(detail.indexOf(" ") + 1);
-  return rest === detail ? [] : (rest.match(/"[^"]*"|\S+/g) ?? []);
-}
-
-// Expands each helper into a full `{{helper arg ...}}` mustache with a tab
-// stop per arg, mirroring BLOCK_SNIPPETS's "each"/"if" expansion — otherwise
-// selecting a helper from the dropdown would insert only its bare name. The
-// first arg is left selected by the snippet, so we immediately reopen the
-// completion picker there (helperArgSource below) to offer schema fields
-// instead of making the user type the field path by hand.
-const HELPER_SNIPPETS: Completion[] = HELPERS.map((h) => {
-  const args = parseHelperArgs(h.detail);
-  const body = args.map((a) => `\${${a}}`).join(" ");
-  const template = body ? `{{${h.label} ${body}}}` : `{{${h.label}}}`;
-  const snippet = snippetCompletion(template, {
-    label: h.label,
-    type: "function",
-    detail: h.detail,
-  });
-  const snippetApply = snippet.apply;
-  if (args.length === 0 || typeof snippetApply !== "function") return snippet;
-  return {
-    ...snippet,
-    apply: (view: EditorView, completion: Completion, from: number, to: number) => {
-      snippetApply(view, completion, from, to);
-      startCompletion(view);
-    },
-  };
-});
-
-const BLOCK_SNIPPETS: Completion[] = [
-  snippetCompletion("{{#each ${items}}}\n  ${}\n{{/each}}", {
-    label: "each",
-    type: "keyword",
-    detail: "block",
-    info: "Iterate over array",
-  }),
-  snippetCompletion("{{#if ${condition}}}\n  ${}\n{{/if}}", {
-    label: "if",
-    type: "keyword",
-    detail: "Conditional block",
-  }),
-  snippetCompletion("{{#unless ${condition}}}\n  ${}\n{{/unless}}", {
-    label: "unless",
-    type: "keyword",
-    detail: "Negative conditional",
-  }),
-  snippetCompletion("{{#with ${context}}}\n  ${}\n{{/with}}", {
-    label: "with",
-    type: "keyword",
-    detail: "Change context",
-  }),
-  snippetCompletion("{{#page}}", {
-    label: "page",
-    type: "keyword",
-    detail: "Current page number (CSS counter)",
-  }),
-  snippetCompletion("{{#totalPages}}", {
-    label: "totalPages",
-    type: "keyword",
-    detail: "Total page count (CSS counter)",
-  }),
-  snippetCompletion("{{#continuationNotice}}\n  ${}\n{{/continuationNotice}}", {
-    label: "continuationNotice",
-    type: "keyword",
-    detail: "block",
-    info: "Header/footer content shown from page 2 onward, suppressed on page 1",
-  }),
-];
-
-const KEYWORDS: Completion[] = [
-  { label: "else", type: "keyword", detail: "Inverse block", apply: "{{else}}" },
-  { label: "/each", type: "keyword", detail: "Close each", apply: "{{/each}}" },
-  { label: "/if", type: "keyword", detail: "Close if", apply: "{{/if}}" },
-  { label: "/unless", type: "keyword", detail: "Close unless", apply: "{{/unless}}" },
-  { label: "/with", type: "keyword", detail: "Close with", apply: "{{/with}}" },
-  {
-    label: "/continuationNotice",
-    type: "keyword",
-    detail: "Close continuationNotice",
-    apply: "{{/continuationNotice}}",
-  },
-  { label: "this", type: "keyword", detail: "Current item", apply: "{{this}}" },
-  { label: "@index", type: "keyword", detail: "Loop index (0-based)", apply: "{{@index}}" },
-  { label: "@key", type: "keyword", detail: "Loop key", apply: "{{@key}}" },
-  { label: "@first", type: "keyword", detail: "First item?", apply: "{{@first}}" },
-  { label: "@last", type: "keyword", detail: "Last item?", apply: "{{@last}}" },
-];
-
-const CLOSING_KEYWORDS = KEYWORDS.filter((k) => k.label.startsWith("/"));
-const OPEN_KEYWORDS = KEYWORDS.filter((k) => !k.label.startsWith("/"));
 
 // Sections shown only where fields and assets are offered side by side (the
 // bare "{{" list in handlebarsFieldSource) — same-named field/asset entries
@@ -179,7 +58,9 @@ function narrowOptions(options: readonly Completion[], typed: string): Completio
 const EACH_ARG_KEYWORD = /^\{\{#each\s+/;
 
 // eachArgSource completes the argument of an in-progress "{{#each " tag with
-// schema-aware array fields, scoped to any enclosing {{#each}} block.
+// schema-aware array fields, scoped to any enclosing {{#each}} block. In a tag
+// that already has its "}}" only the argument is replaced; elsewhere a pick
+// adds the rest of the block.
 export function eachArgSource(schemaMap: Record<string, SchemaNode>): CompletionSource {
   return (context: CompletionContext) => {
     const match = context.matchBefore(/\{\{#each\s+[\w.-]*/);
@@ -195,9 +76,13 @@ export function eachArgSource(schemaMap: Record<string, SchemaNode>): Completion
     const doc = context.state.sliceDoc(0, context.pos);
     const { contextPath, outputPrefix } = resolveContext(schemaMap, doc, match.from, typedPath);
 
+    const closing = closingBracesAfter(context);
+    const options = getEachArgCompletions(schemaMap, contextPath, outputPrefix, closing !== null);
+
     return {
       from: argFrom,
-      options: narrowOptions(getEachArgCompletions(schemaMap, contextPath, outputPrefix), typed),
+      to: closing?.from,
+      options: narrowOptions(options, typed),
       filter: false,
     };
   };
@@ -250,10 +135,13 @@ export function handlebarsFieldSource(
 
     const prefix = context.state.sliceDoc(match.from, context.pos);
     const typed = prefix.slice(2);
+    // Every option below brings its own "}}", so it replaces the one in place.
+    const to = closingBracesAfter(context)?.to;
 
     if (prefix.includes("/")) {
       return {
         from: match.from,
+        to,
         options: narrowOptions(CLOSING_KEYWORDS, typed),
         filter: false,
       };
@@ -261,6 +149,7 @@ export function handlebarsFieldSource(
     if (prefix.includes("#")) {
       return {
         from: match.from,
+        to,
         options: narrowOptions(BLOCK_SNIPPETS, typed),
         filter: false,
       };
@@ -281,6 +170,7 @@ export function handlebarsFieldSource(
 
     return {
       from: match.from,
+      to,
       options: [
         ...narrow(fieldOptions, FIELDS_SECTION),
         ...(spellingAsset
@@ -308,7 +198,7 @@ export function handlebarsCompletions(
   return [
     autocompletion({
       override: [
-        htmlCompletionSource,
+        outsideMustache(htmlCompletionSource),
         assetCompletionSource(assets),
         eachArgSource(schemaMap),
         helperArgSource(schemaMap),

@@ -105,13 +105,18 @@ func splitMarginShorthand(value string) (top, right, bottom, left string) {
 // The alignment only applies to content that fits. Fagus lays taller content
 // out from the top of the box downward. A header then runs into the body; a
 // footer would run off the page, so headerFooterCSS moves it up.
+//
+// size holds the lengths themselves: Fagus ignores a size that uses var(), with
+// no warning, and prints A4. The --page-width and --page-height properties stay
+// for template CSS.
 func pageCSS(layout LayoutConfig) string {
 	layout.Unwrap()
 	pageWidth, pageHeight := pageSizePixels("A4")
 	pageMargin := "20mm 15mm"
 
 	if layout.Page != nil {
-		if layout.Page.Size != "" {
+		// One length alone would be a valid size: a square page.
+		if strings.TrimSpace(layout.Page.Width) != "" && strings.TrimSpace(layout.Page.Height) != "" {
 			pageWidth = layout.Page.Width
 			pageHeight = layout.Page.Height
 		}
@@ -135,7 +140,7 @@ func pageCSS(layout LayoutConfig) string {
 /* Page Setup for printing */
 @page {
   bleed: 0;
-  size: var(--page-width) var(--page-height);
+  size: %s %s;
   margin: %s;
 
   /* Header and footer positioning — see the pageCSS doc comment. */
@@ -148,7 +153,8 @@ func pageCSS(layout LayoutConfig) string {
     content: element(page-footer);
   }
 }
-`, pageWidth, pageHeight, marginTop, marginRight, marginBottom, marginLeft, pageMargin)
+`, pageWidth, pageHeight, marginTop, marginRight, marginBottom, marginLeft,
+		pageWidth, pageHeight, pageMargin)
 }
 
 // baseCSS returns the document reset.
