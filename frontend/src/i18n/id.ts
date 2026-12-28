@@ -142,7 +142,7 @@ export const labelsId: MakeReportLabels = {
   "assets.deleteTitle": 'Hapus "{name}"?',
   "assets.deleteConfirm": "Hapus",
   "assets.usageHint":
-    "Klik Sisipkan untuk memasang gambar di template, atau ketik {{asset di editor.",
+    "Klik Sisipkan untuk memasang gambar di posisi kursor terakhir, baik di template, header, maupun footer. Bisa juga ketik {{asset di editor.",
   "fonts.title": "Font",
   "fonts.refresh": "Segarkan",
   "fonts.refreshing": "Menyegarkan...",
