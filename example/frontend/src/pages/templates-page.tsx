@@ -42,6 +42,7 @@ export function TemplatesPage() {
                   <Button
                     component={Link}
                     to={`/templates/designer/${template.id}`}
+                    state={{ from: "/templates" }}
                     variant="light"
                   >
                     Open in Designer

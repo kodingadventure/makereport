@@ -127,11 +127,19 @@ test("designer: an uploaded image stays listed and is suggested right away", asy
     await expect(card).toBeVisible();
   });
 
-  await test.step("the thumbnail is not cut off by its card", async () => {
+  await test.step("the thumbnail has room inside its card", async () => {
     const frame = assets.locator(".mantine-Card-root").filter({ hasText: assetId }).last();
     const frameBox = await frame.boundingBox();
     const imageBox = await frame.getByAltText(`${assetId}.png`).boundingBox();
-    expect(imageBox!.y).toBeGreaterThanOrEqual(frameBox!.y);
+    expect(imageBox!.y - frameBox!.y).toBeGreaterThanOrEqual(12);
+  });
+
+  await test.step("Insert and delete share one line", async () => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const frame = assets.locator(".mantine-Card-root").filter({ hasText: assetId }).last();
+    const insert = await frame.getByRole("button", { name: "Insert" }).boundingBox();
+    const remove = await frame.getByRole("button", { name: `Delete ${assetId}.png` }).boundingBox();
+    expect(remove!.y).toBeLessThan(insert!.y + insert!.height);
   });
 
   await test.step("the image is still listed after a tab switch", async () => {

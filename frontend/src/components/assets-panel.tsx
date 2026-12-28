@@ -111,17 +111,15 @@ function AssetCard({ asset, onInsert, onDelete }: AssetCardProps) {
   const api = useApi();
   const { t } = useLabels();
   return (
-    <Card withBorder padding="xs">
-      <Card.Section>
-        <Image
-          src={api.assetContentUrl(asset.id)}
-          alt={asset.name}
-          h={100}
-          fit="contain"
-          fallbackSrc="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E"
-        />
-      </Card.Section>
-      <Stack gap={2} mt="xs">
+    <Card withBorder padding="sm">
+      <Image
+        src={api.assetContentUrl(asset.id)}
+        alt={asset.name}
+        h={100}
+        fit="contain"
+        fallbackSrc="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E"
+      />
+      <Stack gap={2} mt="sm">
         <Text size="xs" fw={500} truncate>
           {asset.name}
         </Text>
@@ -132,7 +130,7 @@ function AssetCard({ asset, onInsert, onDelete }: AssetCardProps) {
           {formatSize(asset.size)}
         </Text>
       </Stack>
-      <Group gap="xs" mt="xs" justify="space-between">
+      <Group gap="xs" mt="xs" justify="space-between" wrap="nowrap">
         <Button
           size="compact-xs"
           variant="filled"
@@ -257,7 +255,7 @@ export default function AssetsPanel({ library, onInsert }: AssetsPanelProps) {
             {t("assets.empty")}
           </Text>
         ) : (
-          <SimpleGrid cols={{ base: 2, sm: 3, md: 4 }}>
+          <SimpleGrid minColWidth="160px">
             {assets.map((asset) => (
               <AssetCard
                 key={asset.id}

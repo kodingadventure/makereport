@@ -119,7 +119,7 @@ export default function ReportList({ onSelect, onCreate }: ReportListProps) {
               </Table.Td>
               <Table.Td>{formatDate(template.createdAt)}</Table.Td>
               <Table.Td>
-                <Group gap="xs" justify="flex-end">
+                <Group gap="xs" justify="flex-end" wrap="nowrap">
                   <ActionIcon
                     variant="light"
                     color="blue"

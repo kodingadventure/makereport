@@ -11,11 +11,12 @@ The contract lives in `makereport-designer-elements.d.ts`, `makereport-designer-
 
 | Prop | Type | Required | Description |
 | --- | --- | --- | --- |
-| `templateId` | `string \| null` | no | Opens directly in the editor for this template, skipping the list. Changing it remounts the widget's internal state, so it's safe to drive straight off a route param. |
+| `templateId` | `string \| null` | no | Opens directly in the editor for this template, skipping the list. Changing it remounts the widget's internal state, unless it is the template already open, so it's safe to drive straight off a route param. |
 | `onSave` | `(template: MakeReportSavedTemplate) => void` | no | Fires after a template is successfully created or updated — e.g. `navigate("/templates")` or invalidate your own template-list cache here. |
 | `onClose` | `() => void` | no | Fires when the user clicks the editor's Back button. When given, the widget skips its internal template list and your handler owns navigation; omit it to keep the built-in list. |
 | `onDownloadPdf` | `(blob: Blob, filename: string) => void` | no | Fires instead of the built-in `<a download>` when the user clicks Download PDF, with the rendered PDF and the filename the widget would have used. Use it where `<a download>` does nothing, such as a desktop webview. |
 | `onDirtyChange` | `(dirty: boolean) => void` | no | Fires when the editor's unsaved state changes: `true` once its content differs from what was last loaded or saved, `false` after a save, after undoing back to that content, or when the editor closes. See [Unsaved changes](#unsaved-changes). |
+| `onTemplateChange` | `(templateId: string \| null) => void` | no | Fires when the user opens a template inside the widget (from the list or the New Report form), with its ID, and with `null` when they go back to the list or start a new report. See [Keeping the open template in your URL](./embedding.md#keeping-the-open-template-in-your-url). |
 | `getAuthHeaders` | `() => Record<string, string> \| undefined \| null` | no | Called fresh on every request the widget's internal API client makes; the returned object is merged into that request's headers. Use it to attach your host app's auth token. Omit if your backend already authenticates the widget's requests some other way (e.g. a same-origin session cookie). |
 | `basePath` | `string` | no | Mount path of the makereport backend this designer talks to (the value passed to `SetBasePath`). Omit to use the base path `widget.js` was served from. Set per instance to point several designers on one page at different backends; changing it remounts the widget. |
 | `theme` | `MantineThemeOverride` | no | Mantine theme override applied to the widget's own internal `MantineProvider` — see [Theming the widget](./embedding.md#theming-the-widget). |
@@ -44,6 +45,7 @@ The `<makereport-designer>` Custom Element dispatches these events. They bubble 
 | `makereport:close` | yes | none |
 | `makereport:download-pdf` | yes | `MakeReportPdfDownload` (`{ blob: Blob; filename: string }`) |
 | `makereport:dirty-change` | no | `MakeReportDirtyChange` (`{ dirty: boolean }`) |
+| `makereport:template-change` | no | `MakeReportTemplateChange` (`{ templateId: string \| null }`) |
 
 A non-React host calls `event.preventDefault()` in its `makereport:close` or `makereport:download-pdf` listener to take over. Without that, Back goes to the built-in template list and Download PDF uses `<a download>`. The React wrapper does this for you when `onClose` or `onDownloadPdf` is given. `<a download>` saves nothing in some desktop webviews (for example WKWebView), so a desktop host should use `onDownloadPdf` or `downloadPdfButton={false}`. See [ADR 0015](https://github.com/kodingadventure/makereport/blob/main/docs/adr/0015-host-takeover-via-cancelable-events.md).
 
