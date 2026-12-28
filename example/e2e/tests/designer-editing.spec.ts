@@ -336,3 +336,28 @@ test("designer: the preview explains a failed render, an empty template and page
     await expect(hint).toBeVisible();
   });
 });
+
+test("designer: a custom page size shares one unit with the margins", async ({ page }) => {
+  await openTemplate(page);
+  const pick = async (label: string, value: string) => {
+    await page.getByRole("combobox", { name: label }).click();
+    await page.getByRole("option", { name: value, exact: true }).click();
+  };
+  const width = page.getByRole("textbox", { name: "Width" });
+  const height = page.getByRole("textbox", { name: "Height" });
+  await expect(page.getByRole("combobox", { name: "Page Size" })).toHaveValue("A4");
+
+  await pick("Page Size", "Custom");
+  await expect(width).toHaveValue("210 mm");
+  await expect(height).toHaveValue("297 mm");
+  await expect(page.getByRole("combobox", { name: "Orientation" })).toHaveCount(0);
+
+  await pick("Unit", "cm");
+  await expect(width).toHaveValue("21 cm");
+  await expect(height).toHaveValue("29.7 cm");
+
+  await width.fill("10");
+  await openTab(page, "Preview");
+  const frame = page.getByRole("tabpanel", { name: "Preview" }).locator("iframe.preview-frame");
+  await expect(frame).toHaveAttribute("srcdoc", /--page-width: 10cm;/);
+});

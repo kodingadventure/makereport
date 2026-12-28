@@ -14,6 +14,43 @@ export interface MarginSides {
   unit: MarginUnit;
 }
 
+// The margin in effect when none is stored. Must match the fallback in
+// internal/renderer/css.go's pageCSS.
+export const DEFAULT_PAGE_MARGIN = "20mm 15mm";
+
+// Enough decimals that converting to another unit and back shows the same number.
+const UNIT_DECIMALS: Record<MarginUnit, number> = { mm: 2, cm: 3, in: 4, px: 2 };
+
+const PX_PER_UNIT: Record<MarginUnit, number> = {
+  mm: 96 / 25.4,
+  cm: 96 / 2.54,
+  in: 96,
+  px: 1,
+};
+
+// CSS units that are read but not offered in the Unit select; shown as mm.
+const PX_PER_OTHER_UNIT: Record<string, number> = { pt: 96 / 72, pc: 16, q: 96 / 101.6 };
+
+export function roundToUnit(n: number, unit: MarginUnit): number {
+  const scale = 10 ** UNIT_DECIMALS[unit];
+  return Math.round(n * scale) / scale;
+}
+
+export function convertLength(n: number, from: MarginUnit, to: MarginUnit): number {
+  if (from === to) return n;
+  return roundToUnit((n * PX_PER_UNIT[from]) / PX_PER_UNIT[to], to);
+}
+
+// Reads a number with a CSS unit, whatever its case. pt, pc and Q come back in
+// mm; any other unit is returned as null.
+export function readLength(num: number, unit: string): { num: number; unit: MarginUnit } | null {
+  const lower = unit.toLowerCase();
+  if (MARGIN_UNITS.includes(lower as MarginUnit)) return { num, unit: lower as MarginUnit };
+  const px = PX_PER_OTHER_UNIT[lower];
+  if (!px) return null;
+  return { num: roundToUnit((num * px) / PX_PER_UNIT.mm, "mm"), unit: "mm" };
+}
+
 const ZERO_MARGIN: MarginSides = { top: 0, right: 0, bottom: 0, left: 0, unit: "mm" };
 
 const TOKEN_RE = /^(-?\d*\.?\d+)([a-z]*)$/i;
@@ -31,15 +68,14 @@ export function parseMarginShorthand(value?: string): MarginSides {
   });
   if (parsedTokens.some((t) => t === null)) return { ...ZERO_MARGIN };
 
-  const units = new Set(parsedTokens.filter((t) => t!.unit).map((t) => t!.unit));
-  if (units.size > 1) return { ...ZERO_MARGIN };
+  // Sides in different units ("1in 10mm") are shown in the first one.
+  const found = parsedTokens.find((t) => t!.unit)?.unit ?? "";
+  const unit: MarginUnit = readLength(0, found)?.unit ?? "mm";
 
-  const found = units.values().next().value;
-  const unit: MarginUnit = MARGIN_UNITS.includes(found as MarginUnit)
-    ? (found as MarginUnit)
-    : "mm";
-
-  const nums = parsedTokens.map((t) => t!.num);
+  const nums = parsedTokens.map((t) => {
+    const length = readLength(t!.num, t!.unit || found);
+    return length ? convertLength(length.num, length.unit, unit) : t!.num;
+  });
   let top: number, right: number, bottom: number, left: number;
   switch (nums.length) {
     case 1:
@@ -62,13 +98,9 @@ export function parseMarginShorthand(value?: string): MarginSides {
   return { top, right, bottom, left, unit };
 }
 
-function formatNum(n: number): string {
-  return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
-}
-
 export function serializeMargin(sides: MarginSides): string {
   const { top, right, bottom, left, unit } = sides;
-  const fmt = (n: number) => `${formatNum(n)}${unit}`;
+  const fmt = (n: number) => `${roundToUnit(n, unit)}${unit}`;
 
   if (top === right && right === bottom && bottom === left) return fmt(top);
   if (top === bottom && right === left) return `${fmt(top)} ${fmt(right)}`;
@@ -76,24 +108,23 @@ export function serializeMargin(sides: MarginSides): string {
   return `${fmt(top)} ${fmt(right)} ${fmt(bottom)} ${fmt(left)}`;
 }
 
-const PX_PER_UNIT: Record<MarginUnit, number> = {
-  mm: 96 / 25.4,
-  cm: 96 / 2.54,
-  in: 96,
-  px: 1,
-};
-
 export function convertMarginUnit(sides: MarginSides, unit: MarginUnit): MarginSides {
   if (sides.unit === unit) return sides;
-  const factor = PX_PER_UNIT[sides.unit] / PX_PER_UNIT[unit];
-  const round = (n: number) => Math.round(n * factor * 100) / 100;
+  const convert = (n: number) => convertLength(n, sides.unit, unit);
   return {
-    top: round(sides.top),
-    right: round(sides.right),
-    bottom: round(sides.bottom),
-    left: round(sides.left),
+    top: convert(sides.top),
+    right: convert(sides.right),
+    bottom: convert(sides.bottom),
+    left: convert(sides.left),
     unit,
   };
+}
+
+// The stored margin string rewritten in another unit. An empty margin stands
+// for the default one, so switching units does not turn it into zero.
+export function convertMarginShorthand(value: string | undefined, unit: MarginUnit): string {
+  const sides = parseMarginShorthand(value?.trim() ? value : DEFAULT_PAGE_MARGIN);
+  return serializeMargin(convertMarginUnit(sides, unit));
 }
 
 export function isUniform(sides: MarginSides): boolean {

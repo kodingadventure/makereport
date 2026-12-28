@@ -117,6 +117,7 @@ export const makeReportLabelsEn = {
   "settings.widthPlaceholder": "e.g., 100mm",
   "settings.height": "Height",
   "settings.heightPlaceholder": "e.g., 150mm",
+  "settings.dimensionInvalid": "Enter a size. Until then the PDF is A4.",
   "settings.orientation": "Orientation",
   "settings.portrait": "Portrait",
   "settings.landscape": "Landscape",

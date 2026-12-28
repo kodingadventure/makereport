@@ -108,6 +108,7 @@ export const labelsId: MakeReportLabels = {
   "settings.widthPlaceholder": "mis., 100mm",
   "settings.height": "Tinggi",
   "settings.heightPlaceholder": "mis., 150mm",
+  "settings.dimensionInvalid": "Isi ukurannya. Selama belum diisi, PDF memakai A4.",
   "settings.orientation": "Orientasi",
   "settings.portrait": "Potret",
   "settings.landscape": "Lanskap",

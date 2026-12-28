@@ -50,13 +50,13 @@ describe("parseMarginShorthand", () => {
     });
   });
 
-  it("falls back to zero uniform margin for mixed units", () => {
-    expect(parseMarginShorthand("10mm 15in")).toEqual({
-      top: 0,
-      right: 0,
-      bottom: 0,
-      left: 0,
-      unit: "mm",
+  it("reads mixed units in the first one", () => {
+    expect(parseMarginShorthand("1in 12.7mm")).toEqual({
+      top: 1,
+      right: 0.5,
+      bottom: 1,
+      left: 0.5,
+      unit: "in",
     });
   });
 
@@ -222,5 +222,17 @@ describe("expressMarginInUnitOf", () => {
   it("keeps the margin when there is no reference", () => {
     expect(expressMarginInUnitOf("20mm 15mm", undefined)).toBe("20mm 15mm");
     expect(expressMarginInUnitOf("20mm 15mm", "")).toBe("20mm 15mm");
+  });
+});
+
+describe("parseMarginShorthand units", () => {
+  it("reads units whatever their case", () => {
+    expect(parseMarginShorthand("1IN 1in")).toMatchObject({ top: 1, unit: "in" });
+  });
+
+  it("reads pt, pc and Q as mm", () => {
+    expect(parseMarginShorthand("72pt")).toMatchObject({ top: 25.4, unit: "mm" });
+    expect(parseMarginShorthand("6pc")).toMatchObject({ top: 25.4, unit: "mm" });
+    expect(parseMarginShorthand("40Q")).toMatchObject({ top: 10, unit: "mm" });
   });
 });
