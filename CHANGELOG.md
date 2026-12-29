@@ -98,6 +98,7 @@ The notes below are for code that used this library under its old name, goweasy 
 - `getAuthHeaders` applies to the first requests when the designer opens on a template. Run `makereport-sync embed-types` to get the fix.
 - In the designer, text fields have a border again and a switch that is off is visible.
 - The editor suggestions for `round` and `split` insert tags that render.
+- The editor suggestion for `formatNumber` no longer adds `locale="id"`, so numbers come out in the English format unless you set a locale.
 - `THIRD_PARTY_NOTICES.txt` includes the licenses of the code inside prettier, and of three packages that ship no license file.
 - For builds of `main`: the PDF has the page size and orientation of the report. With Fagus, every page came out as A4 portrait.
 - A custom page with only a width or only a height prints as A4.

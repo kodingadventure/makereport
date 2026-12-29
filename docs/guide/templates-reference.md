@@ -124,7 +124,7 @@ helpers take the array positionally and the target field via a hash arg
 | Category   | Helpers                                              |
 | ---------- | ----------------------------------------------------- |
 | String     | `uppercase`, `lowercase`, `trim`, `concat`, `substr`, `split` |
-| Number     | `add`, `subtract`, `multiply`, `divide`, `round`, `formatNumber value decimals=2 locale="id"` (options below) |
+| Number     | `add`, `subtract`, `multiply`, `divide`, `round`, `formatNumber value decimals=2` (options below) |
 | Date       | `formatDate value "DD/MM/YYYY"`, `parseDate`         |
 | Aggregate  | `sum items field="amount"`, `avg`, `min`, `max`, `count` |
 | Comparison | `eq`, `gt`, `gte`, `lt`, `lte`, usable inline or in `{{#if (eq a b)}}` |
