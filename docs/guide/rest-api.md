@@ -187,7 +187,7 @@ Failures are answered with the matching HTTP status and a JSON body
 `{"error": "<message>", "code": "<code>", "params": {...}}`. The exception is a known
 path with the wrong method, which gets a plain-text `405`. `error` is a message,
 in English unless it is your own `PublicError`; `code` is a stable identifier the designer translates (see
-[Translating the designer](./embedding.md#translating-the-designer));
+[Labels](./embed-reference.md#labels));
 `params` holds the values that go into the text and is left out when empty. The message depends on where the error came from:
 
 - Errors makereport raises itself are sent as-is: invalid input (`Invalid request

@@ -40,13 +40,14 @@ example app has the same files, unchanged, in `example/frontend/src/embed/`.
 | File | Purpose |
 | --- | --- |
 | [`frontend/embed/makereport-designer.tsx`](https://github.com/kodingadventure/makereport/blob/main/frontend/embed/makereport-designer.tsx) | The React wrapper itself (the `MakeReportDesigner` function). To add behaviour, such as local state or an error boundary, wrap it in a component of your own. |
-| [`frontend/embed/makereport-designer-elements.d.ts`](https://github.com/kodingadventure/makereport/blob/main/frontend/embed/makereport-designer-elements.d.ts) | The **contract**: the JSX typing for `<makereport-designer>`, the `MakeReportSavedTemplate` event-payload shape, and the `MakeReportDesignerProps` prop shape. If you need extra props, `extend` the interface in your own wrapper (see below). |
+| [`frontend/embed/makereport-designer-elements.d.ts`](https://github.com/kodingadventure/makereport/blob/main/frontend/embed/makereport-designer-elements.d.ts) | The **contract**: the JSX typing for `<makereport-designer>`, the `MakeReportSavedTemplate` event-payload shape, and the `MakeReportDesignerProps` prop shape. If you need extra props, `extend` the interface in your own wrapper. |
 | [`frontend/embed/makereport-designer-labels.ts`](https://github.com/kodingadventure/makereport/blob/main/frontend/embed/makereport-designer-labels.ts) | The `MakeReportLabels` type and `makeReportLabelsEn`, the English dictionary to start a translation from (see [Translating the designer](#translating-the-designer)). |
 
 The three files import nothing from makereport's `frontend/src/`. They import
 types from `react` and `@mantine/core`, so a project that does not use Mantine
 needs `@mantine/core` as a dev dependency to compile them. Nothing from it ends
-up in your bundle.
+up in your bundle. Their imports have no file extensions, so your `tsconfig`
+does not need `allowImportingTsExtensions`.
 
 Or let `makereport-sync` write them. It writes the files that belong to the
 `github.com/kodingadventure/makereport` version in your `go.mod`:
@@ -55,29 +56,13 @@ Or let `makereport-sync` write them. It writes the files that belong to the
 go run github.com/kodingadventure/makereport/cmd/makereport-sync embed-types --out frontend/src/embed
 ```
 
-Add `--check` to compare without writing. It exits non-zero if a local file is
-missing or different, so you can run it in CI:
-
-```bash
-go run github.com/kodingadventure/makereport/cmd/makereport-sync embed-types --out frontend/src/embed --check
-```
-
-You can also run it from your task runner, as `example/moon.yml` does:
-
-```yaml
-tasks:
-  sync-designer-types:
-    command: "go run github.com/kodingadventure/makereport/cmd/makereport-sync embed-types --out frontend/src/embed"
-```
+Add `--check` to compare without writing: it exits non-zero if a local file is
+missing or different, so you can run it in CI.
 
 **Do not edit the three copied files.** `makereport-sync` overwrites them, so put
 your own code in a separate file that wraps `MakeReportDesigner`, and re-run the
-command after every makereport upgrade.
-
-`embed-types` marks each file that did not exist in the destination before with `(new)` (for
-example `wrote frontend/src/embed/makereport-designer-labels.ts (new)`) and ends with
-`embed-types: <n> new file(s); add them to version control`. Commit those files too: a makereport
-upgrade can add contract files.
+command after every makereport upgrade. It marks each file that is new to you
+with `(new)`; commit those too.
 
 ## 3. Wire it into a route
 
@@ -134,42 +119,7 @@ header and footer are.
 <MakeReportDesigner templateId={templateId} onSave={onSave} onClose={onClose} />
 ```
 
-Every prop, event, styling part and label rule is listed in the
-[Embed reference](./embed-reference.md), including the Custom Element's
-[events and the `preventDefault()` contract](./embed-reference.md#events).
-
-`onSave` receives a `MakeReportSavedTemplate`, from
-`makereport-designer-elements.d.ts`:
-
-```ts
-interface MakeReportSavedTemplate {
-  id: string;
-  name: string;
-  slug: string;
-  [key: string]: unknown;
-}
-```
-
-For a prop that `<MakeReportDesigner/>` does not have, write your own component
-around it and handle the prop there:
-
-```tsx
-// src/components/my-designer.tsx
-import { MakeReportDesigner, type MakeReportDesignerProps } from "../embed/makereport-designer";
-
-interface MyDesignerProps extends MakeReportDesignerProps {
-  readOnlyNotice?: string;
-}
-
-export function MyDesigner({ readOnlyNotice, ...props }: MyDesignerProps) {
-  return (
-    <>
-      {readOnlyNotice && <p>{readOnlyNotice}</p>}
-      <MakeReportDesigner {...props} />
-    </>
-  );
-}
-```
+Every prop and event is listed in the [Embed reference](./embed-reference.md#props).
 
 ## Forwarding your app's auth to the widget
 
@@ -222,11 +172,6 @@ inherit your theme. To match it, pass the theme yourself:
 <MakeReportDesigner templateId={templateId} theme={{ primaryColor: "grape" }} />
 ```
 
-The wrapper compares `theme`, `styles`, `classNames` and `labels` by content, so an object
-literal built on every render does not re-apply them; the widget updates only when a value
-changes. The wrapper's imports have no file extensions, so your `tsconfig` does not need
-`allowImportingTsExtensions`.
-
 Your theme is merged into the widget's own, except for `theme.components.Portal`: the widget
 always sets that itself, so that modals and dropdowns stay inside its own container (see
 [Styling and Mantine portals](#styling-and-mantine-portals)).
@@ -247,7 +192,11 @@ Without it, the widget stays in light mode. Its CSS variables and its
 `data-mantine-color-scheme` attribute are set on its own elements and not on `<html>`, so it
 does not change the colors of your page.
 
-The code editors use the theme's monospace font (`theme.fontFamilyMonospace`) at the theme's `sm` font size (`theme.fontSizes.sm`), not the browser's default monospace at 16px.
+Mantine components inside the widget (Accordion, Tabs, Button, Text, Tooltip, ...) can be styled
+through `theme` too, for example
+`theme={{ components: { Tabs: { styles: { ... }, defaultProps: { ... } } } }}`. The code editors
+are CodeMirror, not Mantine: they take `theme.fontFamilyMonospace` and `theme.fontSizes.sm`, and
+the `codeEditor` [styling part](#styling-internal-parts).
 
 ## Translating the designer
 
@@ -257,11 +206,8 @@ The designer's UI text is English by default. Pass `locale="id"` for the built-i
 <MakeReportDesigner templateId={templateId} locale="id" />
 ```
 
-For another language, pass your own texts with its locale tag. `makeReportLabelsEn` (the English dictionary,
-exported from `makereport-designer-labels.ts` and re-exported by `makereport-designer.tsx`) lists every key.
-
-For a full translation, type the dictionary as `MakeReportLabels` and write every key yourself, so a missing key
-fails to compile. Do not spread `makeReportLabelsEn` into it: the spread fills the gaps and hides a missing key.
+For another language, pass its locale tag and your own texts in `labels`. `makeReportLabelsEn`, exported by
+`makereport-designer.tsx`, lists every key.
 
 ```tsx
 import { MakeReportDesigner, type MakeReportLabels } from "./makereport-designer";
@@ -276,46 +222,15 @@ export function HindiDesigner() {
 }
 ```
 
-For a partial translation, pass only the keys you have to `labels`; the rest stays in English:
-
-```tsx
-import { MakeReportDesigner, type MakeReportLabels } from "./makereport-designer";
-
-const hiPartial: Partial<MakeReportLabels> = { "header.back": "वापस" };
-
-export function PartlyHindiDesigner() {
-  return <MakeReportDesigner locale="hi" labels={hiPartial} />;
-}
-```
-
-To follow a language picker in your own Settings page, drive `locale` from your state. The designer re-renders
-in place, so the open template and unsaved edits stay:
-
-```tsx
-function LocalizedDesigner({ templateId }: { templateId?: string }) {
-  const { language } = useSettings(); // "en" | "id" | ...
-  return <MakeReportDesigner templateId={templateId} locale={language} />;
-}
-```
-
-- Label keys are `<area>.<name>` (for example `header.back`); server error texts use `error.<code>`. Text with
-  a variable uses a `{name}` placeholder.
-- `makereport-designer-labels.ts` is part of the contract `makereport-sync embed-types` copies into your app, so
-  re-run it after upgrading.
-- The key set is additive (see [ADR 0017](https://github.com/kodingadventure/makereport/blob/main/docs/adr/0017-ui-language-labels-and-error-codes.md)). With a partial dictionary, a key
-  added in a later release shows in English; a full `MakeReportLabels` dictionary fails to compile until you add it.
-- Template content, the Preview and the PDF are not translated; they are whatever the template author wrote.
-- The search panel of the code editors (`Ctrl+F`, or `Cmd+F` on macOS) and the section names and descriptions in
-  autocomplete stay English.
+Typed as `MakeReportLabels`, a missing key fails to compile, so do not spread `makeReportLabelsEn` into it: that
+hides the gap. For a partial translation, use `Partial<MakeReportLabels>`; the rest stays in English. You can
+change `locale` while the designer is open. Key names and what is never translated are under
+[Labels](./embed-reference.md#labels).
 
 ## Customizing the header
 
-You can override each of these on its own: the header's title, icon and "New Report"
-button, and the editor's "Back", "Download PDF" and "Save Report" buttons. With
-`title={null}`, `icon={null}` and `newReportButton={false}` all set, the header row is not
-rendered. `title`, `newReportButton`, `backButton`, `downloadPdfButton` and `saveButton`
-accept a shorthand (a plain string, or nothing) or the full Mantine
-`TextProps`/`ButtonProps` shape for size, color, weight or other styling:
+You can change or hide the header's title, icon and "New Report" button, and the editor's "Back",
+"Download PDF" and "Save Report" buttons. See [Props](./embed-reference.md#props) for what each takes.
 
 ```tsx
 <MakeReportDesigner
@@ -323,29 +238,12 @@ accept a shorthand (a plain string, or nothing) or the full Mantine
   title="My Reports"
   icon={<IconClipboardText size={28} />}
   newReportButton={{ children: "Add Report", size: "xs", color: "grape" }}
+  downloadPdfButton={false}
 />
 ```
 
-```tsx
-// The title takes any TextProps, not only the text
-<MakeReportDesigner
-  templateId={templateId}
-  title={{ children: "My Reports", fw: 900, c: "grape" }}
-/>
-```
-
-Keep the button props (`newReportButton`, `backButton`, `downloadPdfButton`, `saveButton`)
-stable: a module constant or `useMemo`, so the wrapper does not re-apply them on every render.
-
-`newReportButton`'s object form falls back to `children: "New Report"`, the default
-`leftSection` icon, and `onClick` opening the create wizard, for any of those you omit. Pass `title={null}` or `icon={null}`
-to hide either one entirely (omit them instead of passing `null` to keep the defaults). Pass
-`newReportButton={false}` to hide the button entirely. `backButton`, `downloadPdfButton` and `saveButton`
-work the same way:
-
-```tsx
-<MakeReportDesigner templateId={templateId} backButton={false} downloadPdfButton={false} />
-```
+With `title={null}`, `icon={null}` and `newReportButton={false}` all set, the header row is not
+rendered. In real code, keep button objects [stable](./embed-reference.md#stable-props).
 
 **Custom `icon` components:** the widget bundles its own copy of React. An inline SVG, an
 `<img>` or an icon component without hooks, like the Tabler icon above, is safe. A component
@@ -353,7 +251,8 @@ that calls hooks can throw "Invalid hook call", because its hooks belong to your
 
 ## Styling internal parts
 
-`styles` and `classNames` style eight named parts of the widget:
+`styles` and `classNames` style named parts of the widget, listed under
+[Styling parts](./embed-reference.md#styling-parts):
 
 ```tsx
 <MakeReportDesigner
@@ -362,43 +261,6 @@ that calls hooks can throw "Invalid hook call", because its hooks belong to your
   classNames={{ header: "my-app-header" }}
 />
 ```
-
-| Part | Layout node |
-| --- | --- |
-| `root` | The widget's outer container. |
-| `header` | The header bar (title, icon, "New Report" button). |
-| `editorArea` | The content area below the header (template list / editor / create wizard). |
-| `sidePanelLeft` | The Report Details panel. |
-| `sidePanelRight` | The Available Fields panel. |
-| `tabs` | The tabs in the middle of the editor, panels included. |
-| `codeEditor` | Each HTML/CSS code editor. |
-| `previewPanel` | The content of the Preview tab. |
-
-A later release may add parts, but it won't rename or remove one
-(see [ADR 0016](https://github.com/kodingadventure/makereport/blob/main/docs/adr/0016-named-styling-seams.md)).
-
-- The side panels carry a `data-collapsed` attribute (`"true"` or `"false"`). When collapsed,
-  the rail width and its gap to the tabs come from `--makereport-panel-rail-width` (default
-  `40px`) and `--makereport-panel-rail-gap` (default the theme's `md` spacing). Set them through
-  `styles` on that panel or on `root`; `width` in `styles` applies only while the panel is open.
-  The `MakeReportDesignerCssVars` type lists these variables.
-- `editorArea` carries a default padding of the theme's `md` spacing; padding from
-  `styles.editorArea` or `classNames.editorArea` replaces it.
-- `header` has no target when the header collapses (see "Customizing the header").
-
-```tsx
-<MakeReportDesigner
-  styles={{
-    root: { "--makereport-panel-rail-width": "32px", "--makereport-panel-rail-gap": "8px" },
-  }}
-/>
-```
-
-Mantine components inside the widget (Accordion, Tabs, Button, Text, Tooltip, ...) can be styled
-through the `theme` prop, for example
-`theme={{ components: { Tabs: { styles: { ... }, defaultProps: { ... } } } }}`. CodeMirror is not
-a Mantine component: use the `codeEditor` part, plus `theme.fontFamilyMonospace` and
-`theme.fontSizes.sm`.
 
 ## Styling and Mantine portals
 
@@ -414,12 +276,5 @@ that holds the designer.
 The scoping also covers what Mantine renders at the end of `document.body`, such as modals,
 dropdowns and tooltips: the widget sends them to a container of its own. If a dropdown
 looks unstyled, that is a bug; please report it.
-
-## How it works
-
-The full page at `{basePath}` (see
-[Mounting under a non-root path](./mounting.md#mounting-under-a-non-root-path)) is a small
-HTML page around the same `<makereport-designer>` element that `<MakeReportDesigner/>`
-renders.
 
 <!-- {% endraw %} -->
