@@ -1,12 +1,13 @@
 # Contributing
 
-For anything larger than a small fix, open an issue first so the approach can
-be agreed before you write the code.
+For anything larger than a small fix, open an issue first to agree on the
+approach before you write the code.
 
 ## Setup
 
-You need [moon](https://moonrepo.dev/docs/install) 2. It downloads the Go and
-Node versions pinned in `.moon/toolchains.yml`, so don't install those by hand.
+You need [moon](https://moonrepo.dev/docs/install) 2. It installs the Go, Node
+and golangci-lint versions pinned in `.moon/toolchains.yml`, so don't install
+those by hand.
 The first run takes a minute or two.
 
 ```sh
@@ -61,9 +62,6 @@ PDF tests skip when Fagus is missing. CI sets
 `example/` is a separate Go module (`github.com/kodingadventure/makereport/example`)
 with a realistic invoicing app built on makereport: seeded templates and data
 sources in `example/showcase/`, and a React front end in `example/frontend/`.
-Tool versions (Node, Go, golangci-lint) are pinned in `.moon/toolchains.yml`
-and installed by [moon](https://moonrepo.dev); run everything through
-`moon run`:
 
 ```sh
 moon run install           # Go and frontend dependencies

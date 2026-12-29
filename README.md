@@ -5,14 +5,11 @@
   </picture>
 </h1>
 
-makereport is a Go library that adds a report designer and PDF output to your
-application. People design reports in the browser as [Handlebars](https://handlebarsjs.com/) templates (HTML with `{{field}}` tags),
+**makereport** is a Go library that adds a report designer and PDF output to your
+application. People design reports in the browser as
+[Handlebars](https://handlebarsjs.com/) templates (HTML with `{{field}}` tags),
 your Go code supplies the data, and [Fagus](https://github.com/nforst/fagus), a
 program that turns HTML and CSS into PDF without a browser, makes the file.
-
-You mount everything on your own server as a standard `http.Handler`. The React
-designer is embedded with `go:embed`, so there is no separate frontend to deploy.
-Fiber v3 is supported through the `fiberadapter` sub-package.
 
 ![The makereport designer editing an invoice: report settings on the left, the HTML template with Handlebars tags in the middle and the available fields on the right.](./docs/guide/assets/editor-html.png)
 
@@ -121,23 +118,23 @@ fonts are blocked by default. Before you expose makereport, read
 
 New here? Read Start here, Quick start and Designer tour in that order.
 
-| Page                                                      | Answers                                                                    |
-| --------------------------------------------------------- | -------------------------------------------------------------------------- |
-| [Start here](./docs/guide/README.md)                      | What the guide covers and where to go next.                                |
+| Page                                                      | Answers                                                                     |
+| --------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [Start here](./docs/guide/README.md)                      | What the guide covers and where to go next.                                 |
 | [Why makereport](./docs/guide/why-makereport.md)          | When makereport fits, when it does not, and how it compares to other tools. |
-| [Quick start](./docs/guide/quick-start.md)                | How to run the designer in a new Go project and make a first PDF.          |
-| [Designer tour](./docs/guide/designer-tour.md)            | What each screen of the designer is for.                                   |
-| [Templates & Handlebars](./docs/guide/templates.md)       | How data reaches a template, and how to write a table.                     |
-| [Template reference](./docs/guide/templates-reference.md) | Data shape, helpers, header and footer margins, page breaks, built-in CSS. |
-| [Fonts & images](./docs/guide/fonts-and-images.md)        | How to add your own fonts and logos.                                       |
-| [PDF engine setup](./docs/guide/pdf-engine.md)            | How to install Fagus and point makereport at it.                           |
-| [Mounting on your server](./docs/guide/mounting.md)       | How to serve makereport from `net/http`, Fiber, chi, Gin or Echo.          |
-| [Embedding in React](./docs/guide/embedding.md)           | How to put the designer inside your own React app.                         |
-| [Embed reference](./docs/guide/embed-reference.md)        | Every prop, event, styling part and label rule of the embedded designer.   |
-| [REST API](./docs/guide/rest-api.md)                      | The HTTP routes and how they report errors.                                |
-| [Go API](./docs/guide/go-api.md)                          | How to use makereport from Go code and replace its parts.                  |
-| [Security](./docs/guide/security.md)                      | What to do before anyone else can open the designer.                       |
-| [FAQ](./docs/guide/faq.md)                                | Short answers to common problems.                                          |
+| [Quick start](./docs/guide/quick-start.md)                | How to run the designer in a new Go project and make a first PDF.           |
+| [Designer tour](./docs/guide/designer-tour.md)            | What each screen of the designer is for.                                    |
+| [Templates & Handlebars](./docs/guide/templates.md)       | How data reaches a template, and how to write a table.                      |
+| [Template reference](./docs/guide/templates-reference.md) | Data shape, helpers, header and footer margins, page breaks, built-in CSS.  |
+| [Fonts & images](./docs/guide/fonts-and-images.md)        | How to add your own fonts and logos.                                        |
+| [PDF engine setup](./docs/guide/pdf-engine.md)            | How to install Fagus and point makereport at it.                            |
+| [Mounting on your server](./docs/guide/mounting.md)       | How to serve makereport from `net/http`, Fiber, chi, Gin or Echo.           |
+| [Embedding in React](./docs/guide/embedding.md)           | How to put the designer inside your own React app.                          |
+| [Embed reference](./docs/guide/embed-reference.md)        | Every prop, event, styling part and label rule of the embedded designer.    |
+| [REST API](./docs/guide/rest-api.md)                      | The HTTP routes and how they report errors.                                 |
+| [Go API](./docs/guide/go-api.md)                          | How to use makereport from Go code and replace its parts.                   |
+| [Security](./docs/guide/security.md)                      | What to do before anyone else can open the designer.                        |
+| [FAQ](./docs/guide/faq.md)                                | Short answers to common problems.                                           |
 
 ## Contributing
 

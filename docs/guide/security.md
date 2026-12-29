@@ -1,9 +1,7 @@
 # Security
 <!-- {% raw %} -->
 
-This page answers one question: what should you do before other people can open the designer?
-
-**makereport does not authenticate requests.** Without protection, anyone who can reach its routes can read, change and delete templates, upload and delete assets, run every registered data source and see the rows it returns, and start PDF renders. Put your login in front of it first, then check the sections below.
+**makereport does not authenticate requests.** Without protection, anyone who can reach its routes can read, change and delete templates, upload and delete assets, run every registered data source and see the rows it returns, and start PDF renders. Put your login in front of it before other people can open the designer.
 
 ## Put your login in front of it
 
@@ -82,13 +80,13 @@ Notes:
 
 ## Official documents
 
-Anyone who can call the by-slug routes can send their own data. For an invoice or receipt, that is not what you want. Turn it off:
+Anyone who can call the by-slug routes can send their own data. For an invoice or receipt, turn that off:
 
 ```go
 engine.SetAllowSlugClientData(false)
 ```
 
-Callers that send data then get `403`, and an empty request renders from the report's stored data source.
+Callers that send data then get `403`, and an empty request renders with the report's stored `staticParams`.
 
 This covers the by-slug routes only. Someone who can also reach `/api/render/pdf` or the template routes can still make a PDF with any content, so let these callers reach nothing but `/api/render/pdf-by-slug/` and `/api/render/preview-by-slug/`. See [REST API](./rest-api.md).
 
@@ -102,7 +100,7 @@ Serve `RenderHTML` output with care. The preview endpoint adds a CSP and the des
 
 ## Error messages
 
-Errors from your own code are hidden from API callers, who only see a general text such as `internal error` or `Bad Request`. The details are logged. There are two exceptions: an error that one of your own Handlebars helpers panics with, and an `AssetStorage` error that wraps `ErrInvalidAssetID` or `ErrAssetIDExists`. Their full text is sent, so keep secrets out of it. To show a message to the designer, wrap it with `makereport.PublicError`, and only for messages that are safe to show. See [Errors](./rest-api.md#errors).
+Errors from your own code are hidden from API callers, who only see a general text such as `internal error` or `Bad Request`. The details are logged. There are two exceptions: an error that one of your own Handlebars helpers panics with, and an `AssetStorage` error that wraps `ErrInvalidAssetID` or `ErrAssetIDExists`. Their full text is sent, so keep secrets out of it. To show a message in the designer, wrap it with `makereport.PublicError`, but only if it is safe to show. See [Errors](./rest-api.md#errors).
 
 ## Keep Fagus updated
 
@@ -110,7 +108,7 @@ The built-in PDF generator requires Fagus 1.5 or newer (see [Requirements](https
 
 ## Report a vulnerability
 
-To report a vulnerability, follow [Security policy](https://github.com/kodingadventure/makereport/blob/main/SECURITY.md).
+Follow the [Security policy](https://github.com/kodingadventure/makereport/blob/main/SECURITY.md).
 
 Next: [FAQ](./faq.md)
 

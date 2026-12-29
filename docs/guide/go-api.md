@@ -1,8 +1,6 @@
 # Go API
 <!-- {% raw %} -->
 
-This page answers one question: how do you use makereport from Go code and replace its parts?
-
 ## Programmatic usage
 
 ```go
@@ -49,7 +47,7 @@ func main() {
 }
 ```
 
-Or render directly, with no HTTP layer at all:
+Or render without HTTP:
 
 ```go
 config := &makereport.ReportConfig{
@@ -67,8 +65,7 @@ sources (see
 
 ## Data sources from a function
 
-The `datasource` package turns a Go function into a `DataSource`, so you do not
-write the two methods yourself:
+The `datasource` package turns a Go function into a `DataSource`:
 
 ```go
 orders := datasource.New(
@@ -168,15 +165,14 @@ type Storage interface {
 
 ## Storage error contract
 
-- The template `Storage` has a strict error contract (see
-  [ADR 0019](https://github.com/kodingadventure/makereport/blob/main/docs/adr/0019-storage-error-contract.md)). `Get`, `GetBySlug`,
-  `Update` and `Delete` wrap `makereport.ErrNotFound` for an unknown id or slug,
+- In a template `Storage`, `Get`, `GetBySlug`, `Update` and `Delete` wrap `makereport.ErrNotFound` for an unknown id or slug,
   and the API answers `404`. `Create` and `Update` wrap `makereport.ErrSlugInUse`
   when a non-empty slug belongs to another template, and the API answers
   `409`. Any other error is a failure and answers `500`; it is logged, not
   shown. The API sets `CreatedAt` and `UpdatedAt`; a `Storage` stores them as
   given. A `Storage` that returns a plain error for an unknown id produces
-  `500`.
+  `500`. See
+  [ADR 0019](https://github.com/kodingadventure/makereport/blob/main/docs/adr/0019-storage-error-contract.md).
 - `DELETE /api/assets/{id}` answers `404` for an unknown id when the
   `AssetStorage` returns an error wrapping `makereport.ErrNotFound`
   (`LocalAssetStorage` does); other errors stay `500`.
@@ -190,7 +186,7 @@ and an ID that is taken by returning `makereport.ErrAssetIDExists`. The API
 answers `400` and `409`, and sends the error's text to the caller, including any
 text you wrap around it.
 
-These methods are optional. makereport uses them when your storage has them:
+makereport uses these optional methods when your storage has them:
 
 | Method | What it enables |
 | --- | --- |
@@ -210,7 +206,7 @@ engine.SetBasePath("/designer")
 engine.SetBaseURL("https://host/designer")
 ```
 
-The URL must include the base path, with no trailing slash. Without the base
-path, those image URLs answer `404`.
+The URL must include the base path, or those image URLs answer `404`. Leave out
+the trailing slash.
 
 <!-- {% endraw %} -->

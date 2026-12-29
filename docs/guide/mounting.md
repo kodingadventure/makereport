@@ -1,7 +1,5 @@
 # Mounting on your server
 
-This page answers one question: how do you serve makereport from the Go server you already run?
-
 `engine.Handler()` returns an `http.Handler` that serves the API at `<base>/api/*`
 and the designer UI everywhere else under `<base>`. The root package needs no web
 framework; `fiberadapter` carries the Fiber dependency, so `net/http` users do
@@ -43,8 +41,7 @@ Register any auth middleware on `app` before calling
 `fiberadapter.RegisterRoutes`.
 
 After `go mod tidy`, your `go.sum` lists the hashes of Fiber v3 and its
-dependencies even when you do not import `fiberadapter`, because it lives in the same module. You do not need
-to do anything about it.
+dependencies even when you do not import `fiberadapter`, because it lives in the same module.
 
 ## chi, Gin, Echo
 

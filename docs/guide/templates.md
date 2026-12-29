@@ -1,8 +1,6 @@
 # Templates & Handlebars
 <!-- {% raw %} -->
 
-This page answers one question: how do you turn the rows of a data source into a report page?
-
 A template is HTML with [Handlebars](https://handlebarsjs.com/) tags in it. makereport runs it against the data your data source returns and gets back an HTML page, which it shows in the preview or hands to Fagus for a PDF.
 
 ## What the template sees
@@ -12,7 +10,7 @@ The shape of what your data source returns decides how you reach it.
 - A list of rows (a slice of structs or maps) shows up as `rows`. Loop over it with `{{#each rows}}`.
 - A single object (one struct or map) shows up at the top level. Use its fields directly, such as `{{companyName}}`.
 
-[`datasource.New`](./go-api.md#data-sources-from-a-function) accepts structs; a `DataSource` you write yourself returns maps. Anything else is rejected with an error. [Data shape](./templates-reference.md#data-shape) has the details, including the loop variables `{{@index}}`, `{{@first}}` and `{{@last}}`.
+[`datasource.New`](./go-api.md#data-sources-from-a-function) accepts structs; a `DataSource` you write yourself returns maps. Anything else is rejected with an error. See [Data shape](./templates-reference.md#data-shape) for details, including the loop variables `{{@index}}`, `{{@first}}` and `{{@last}}`.
 
 ## A table
 
@@ -91,7 +89,7 @@ For page numbers, put this in the footer template:
 
 ## Helpers
 
-Helpers change a value before it is printed. A few you will reach for first:
+Helpers change a value before it is printed. Some common ones:
 
 - `{{uppercase customer}}` upper-cases text.
 - `{{formatNumber amount decimals=2}}` formats a number.

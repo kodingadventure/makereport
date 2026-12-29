@@ -1,8 +1,6 @@
 # Embedding the designer as a React component
 <!-- {% raw %} -->
 
-This page answers one question: how do you put the designer inside your own React app?
-
 makereport ships the designer as a Custom Element, `<makereport-designer>`, in one
 file: `widget.js` (see
 [Mounting under a non-root path](./mounting.md#mounting-under-a-non-root-path)).
@@ -11,10 +9,9 @@ React there is also `<MakeReportDesigner/>`, a small wrapper around that element
 The wrapper is not an npm package: you copy it into your own project in step 2. For
 other frameworks, see [Without React](./embed-reference.md#without-react).
 
-Use this page when your app is a React app with its own router and navigation,
-such as an admin panel. You render the designer as one of your own routes, so your
-nav bar, header and sidebar stay on screen around it. If you have no such app,
-the full page at `{basePath}` from
+Use this page if your React app has its own router and navigation, such as an
+admin panel. The designer becomes one of your routes, with your nav bar, header
+and sidebar around it. If you have no such app, the full page at `{basePath}` from
 [Mounting under a non-root path](./mounting.md#mounting-under-a-non-root-path) is
 simpler.
 
@@ -42,8 +39,8 @@ example app has the same files, unchanged, in `example/frontend/src/embed/`.
 
 | File | Purpose |
 | --- | --- |
-| [`frontend/embed/makereport-designer.tsx`](https://github.com/kodingadventure/makereport/blob/main/frontend/embed/makereport-designer.tsx) | The React wrapper's implementation (the `MakeReportDesigner` function). To add behaviour, such as local state or an error boundary, wrap it in a component of your own. |
-| [`frontend/embed/makereport-designer-elements.d.ts`](https://github.com/kodingadventure/makereport/blob/main/frontend/embed/makereport-designer-elements.d.ts) | The canonical, framework-level **contract**: the JSX typing for `<makereport-designer>`, the `MakeReportSavedTemplate` event-payload shape, and the `MakeReportDesignerProps` prop shape. If you need extra props, `extend` the interface in your own wrapper (see below). |
+| [`frontend/embed/makereport-designer.tsx`](https://github.com/kodingadventure/makereport/blob/main/frontend/embed/makereport-designer.tsx) | The React wrapper itself (the `MakeReportDesigner` function). To add behaviour, such as local state or an error boundary, wrap it in a component of your own. |
+| [`frontend/embed/makereport-designer-elements.d.ts`](https://github.com/kodingadventure/makereport/blob/main/frontend/embed/makereport-designer-elements.d.ts) | The **contract**: the JSX typing for `<makereport-designer>`, the `MakeReportSavedTemplate` event-payload shape, and the `MakeReportDesignerProps` prop shape. If you need extra props, `extend` the interface in your own wrapper (see below). |
 | [`frontend/embed/makereport-designer-labels.ts`](https://github.com/kodingadventure/makereport/blob/main/frontend/embed/makereport-designer-labels.ts) | The `MakeReportLabels` type and `makeReportLabelsEn`, the English dictionary to start a translation from (see [Translating the designer](#translating-the-designer)). |
 
 The three files import nothing from makereport's `frontend/src/`. They import
@@ -51,9 +48,8 @@ types from `react` and `@mantine/core`, so a project that does not use Mantine
 needs `@mantine/core` as a dev dependency to compile them. Nothing from it ends
 up in your bundle.
 
-You don't have to copy them by hand. Your app already has
-`github.com/kodingadventure/makereport` in its `go.mod`, so `makereport-sync` can
-write the files that belong to that version:
+Or let `makereport-sync` write them. It writes the files that belong to the
+`github.com/kodingadventure/makereport` version in your `go.mod`:
 
 ```bash
 go run github.com/kodingadventure/makereport/cmd/makereport-sync embed-types --out frontend/src/embed
@@ -66,8 +62,7 @@ missing or different, so you can run it in CI:
 go run github.com/kodingadventure/makereport/cmd/makereport-sync embed-types --out frontend/src/embed --check
 ```
 
-You can put the command in your task runner. This is the task from
-`example/moon.yml`:
+You can also run it from your task runner, as `example/moon.yml` does:
 
 ```yaml
 tasks:
@@ -140,7 +135,8 @@ header and footer are.
 ```
 
 Every prop, event, styling part and label rule is listed in the
-[Embed reference](./embed-reference.md).
+[Embed reference](./embed-reference.md), including the Custom Element's
+[events and the `preventDefault()` contract](./embed-reference.md#events).
 
 `onSave` receives a `MakeReportSavedTemplate`, from
 `makereport-designer-elements.d.ts`:
@@ -153,9 +149,6 @@ interface MakeReportSavedTemplate {
   [key: string]: unknown;
 }
 ```
-
-The Custom Element's events and the `preventDefault()` contract are in the
-[Embed reference](./embed-reference.md#events).
 
 For a prop that `<MakeReportDesigner/>` does not have, write your own component
 around it and handle the prop there:
@@ -317,9 +310,12 @@ function LocalizedDesigner({ templateId }: { templateId?: string }) {
 
 ## Customizing the header
 
-The header's title, icon, and "New Report" button, and the editor's "Back", "Download PDF" and "Save Report" buttons, are each independently overridable. When `title={null}`, `icon={null}` and `newReportButton={false}` are all given, the header row is not rendered at all. `title`,
-`newReportButton`, `backButton`, `downloadPdfButton` and `saveButton` accept either a shorthand (a plain string, or nothing) or the full Mantine
-`TextProps`/`ButtonProps` shape for size, color, weight, or any other styling:
+You can override each of these on its own: the header's title, icon and "New Report"
+button, and the editor's "Back", "Download PDF" and "Save Report" buttons. With
+`title={null}`, `icon={null}` and `newReportButton={false}` all set, the header row is not
+rendered. `title`, `newReportButton`, `backButton`, `downloadPdfButton` and `saveButton`
+accept a shorthand (a plain string, or nothing) or the full Mantine
+`TextProps`/`ButtonProps` shape for size, color, weight or other styling:
 
 ```tsx
 <MakeReportDesigner
@@ -416,14 +412,14 @@ your app uses them with its own breakpoints, check those elements on the page
 that holds the designer.
 
 The scoping also covers what Mantine renders at the end of `document.body`, such as modals,
-dropdowns and tooltips: the widget sends them to a container of its own. You don't need to
-do anything for this. If a dropdown looks unstyled, that is a bug; please report it.
+dropdowns and tooltips: the widget sends them to a container of its own. If a dropdown
+looks unstyled, that is a bug; please report it.
 
 ## How it works
 
 The full page at `{basePath}` (see
 [Mounting under a non-root path](./mounting.md#mounting-under-a-non-root-path)) is a small
 HTML page around the same `<makereport-designer>` element that `<MakeReportDesigner/>`
-renders, so both show the same designer.
+renders.
 
 <!-- {% endraw %} -->

@@ -1,7 +1,5 @@
 # PDF engine setup
 
-This page answers one question: how do you install what makereport needs to make a PDF, and how do you tell makereport where it is?
-
 makereport does not draw PDFs itself. It hands the finished HTML to [Fagus](https://github.com/nforst/fagus), a single program that turns HTML and CSS into PDF. That program is called the PDF engine. makereport needs Fagus 1.5 or newer, and you either install it yourself or [carry it in your application](#carry-fagus-in-your-application). The preview does not need it.
 
 ## Install

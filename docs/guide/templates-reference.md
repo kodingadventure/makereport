@@ -1,13 +1,10 @@
 # Template reference
 <!-- {% raw %} -->
 
-This page answers one question: what can a template use, and how does makereport turn it into a page?
-
 ## How a template renders
 
-A report template (`ReportConfig`) is rendered using raw Handlebars (`{{ }}`)
-HTML templates, evaluated against the data with the
-[raymond](https://github.com/aymerick/raymond) engine.
+A report template (`ReportConfig`) is HTML with Handlebars (`{{ }}`) tags. The
+[raymond](https://github.com/aymerick/raymond) engine runs it against the data.
 
 A raw template is four strings on `ReportConfig`:
 
@@ -38,8 +35,6 @@ The preview and the PDF are both made from this document; see
 
 ## Data flow
 
-This is what happens in the browser and in Go when someone makes a report:
-
 1. **Connect a data source.** In the browser you select a data source such as
    `orders`, which calls `POST /api/data-sources/{type}/test-fetch`. Go fetches
    sample rows from the data source, makereport infers a schema tree from them,
@@ -47,8 +42,7 @@ This is what happens in the browser and in Go when someone makes a report:
    Handlebars autocomplete.
 2. **Author the template.** In the browser's CodeMirror editor, typing a
    Handlebars tag in `RawHTML` suggests fields, block snippets and helpers from
-   `schemaTree`. Picking a helper such as `uppercase` inserts its snippet and
-   reopens the picker on its argument, so you can pick a field to fill it.
+   `schemaTree`; see [Designer editor support](#designer-editor-support).
 3. **Preview.** Opening the Preview tab calls `POST /api/render/preview` with
    the config and data source. Go fetches the rows from the data source,
    executes header, body and footer, builds the CSS and wraps the document; the
@@ -82,9 +76,7 @@ Key points:
   adds a `Content-Security-Policy` tag to the document.
 - **The preview does not place the header and footer.** It is not
   split into pages, so it shows the header and then the footer above the body.
-- **The frontend never renders Handlebars itself.** The template is only
-  rendered in Go; the designer's "Preview" tab is a sandboxed `<iframe>` that
-  shows the HTML the server rendered, with no client-side template engine.
+- **The frontend never renders Handlebars.** Only Go does.
 
 ## Data shape
 
@@ -163,7 +155,7 @@ value must look like `2026-03-05`, `2026-03-05T14:07:09`, an RFC 3339 time,
 
 Page numbers are filled in by the PDF engine, so only the PDF has them right. The designer's preview is one long page, so it shows 1 of 1.
 
-Register your own on top of (or overriding) these with
+Register your own helpers, or override these, with
 `Engine.RegisterHelpers(map[string]interface{}{...})`. You cannot replace `asset`, the page
 tokens `{{#page}}` and `{{#totalPages}}`, or, in headers and footers,
 `continuationNotice`.
@@ -203,8 +195,8 @@ Handlebars-aware autocomplete built on the schema tree from `test-fetch`:
 
 By default, `RawHeaderHTML`/`RawFooterHTML` content aligns with the page's
 content edges: the same left/right position as the body. Fagus renders them into the page's `@top-left`/`@bottom-left` margin
-boxes, which are themselves already inset by the page margin, so their
-containing width naturally matches the body content's width.
+boxes. These are already inset by the page margin, so their width matches the
+body's.
 
 Set `LayoutConfig.HeaderMargin` / `LayoutConfig.FooterMargin` (CSS
 margin-shorthand strings, e.g. `"0 0"` or `"10mm 20mm"`) to override this.
@@ -235,8 +227,8 @@ config := &makereport.ReportConfig{
 }
 ```
 
-Top/bottom values are plain padding within the header/footer's margin-box
-strip, so they take room away from the content in that strip.
+Top and bottom values are padding inside the margin box, so they take room
+away from the header or footer content.
 
 **The page margin sets the height of the header and footer.** The margin box is
 exactly as high as the top or bottom value of `Page.Margin`, and it does not grow

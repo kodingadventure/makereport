@@ -1,8 +1,6 @@
 # Fonts & images
 <!-- {% raw %} -->
 
-This page answers one question: how do you use your own fonts and logos in a report?
-
 Fonts and images can each come from a folder on your server. Images can also be uploaded in the designer.
 
 ## Set up a storage for both
@@ -20,7 +18,7 @@ engine.SetFontStorage(assets)
 
 Do this at startup, before you serve requests.
 
-Two size limits apply. An upload may be 4 MiB in all; raise it with [`SetMaxBodySize`](./mounting.md#request-body-limit). A font or image over 10 MiB, or whatever would take a report over 50 MiB, is left out of the PDF without a message, although the preview shows it. Some fonts for Chinese, Japanese or Korean are larger than that. Raise these limits with `engine.SetPDFFetchLimits`; see [Security](./security.md#remote-images-and-fonts).
+Two size limits apply. An upload may be 4 MiB in all; raise it with [`SetMaxBodySize`](./mounting.md#request-body-limit). A font or image over 10 MiB, or whatever would take a report over 50 MiB, is left out of the PDF without a message, although the preview shows it. Some fonts for Chinese, Japanese or Korean are larger than that. Raise the PDF limits with `engine.SetPDFFetchLimits`; see [Security](./security.md#remote-images-and-fonts).
 
 ## Fonts
 
@@ -85,9 +83,9 @@ A rescan starts from scratch, so fonts you removed from the folder are gone too.
 
 ## Images from a folder
 
-Logos, icons and other fixed images can come from a folder. Each file gets an asset ID from its name, which templates use with `{{asset "..."}}`.
+Each image file in the folder gets an asset ID from its name, which templates use with `{{asset "..."}}`.
 
-The scan takes `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp` and `.svg` files and ignores the rest. Put them in one flat folder and scan it, the same way:
+The scan takes `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp` and `.svg` files and ignores the rest. Put them in one flat folder and scan it:
 
 ```go
 assets.SetImageDirectory("./images")
@@ -131,7 +129,7 @@ On the `HTML Template` and `Header & Footer` tabs, typing `{{` also offers your 
 
 ## Upload an image in the designer
 
-The `Assets` tab uploads a one-off image. Pick a PNG, JPEG, GIF or WebP file and choose an asset ID (lowercase letters, numbers and hyphens). SVG files cannot be uploaded; put them in the [image folder](#images-from-a-folder). `Insert` adds the `<img>` tag for it where your cursor last was, in the template, header or footer, or at the end of the template if you have not clicked in an editor yet.
+The `Assets` tab uploads a one-off image. Pick a PNG, JPEG, GIF or WebP file and choose an asset ID (lowercase letters, numbers and hyphens). SVG files cannot be uploaded; put them in the [image folder](#images-from-a-folder). `Insert` adds its `<img>` tag; [Assets](./designer-tour.md#assets) says where it goes.
 
 ![The Assets tab showing one image with its ID, its size, an Insert button and a delete button, and an Upload image button.](./assets/assets-panel.png)
 

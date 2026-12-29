@@ -1,9 +1,7 @@
 # Designer tour
 <!-- {% raw %} -->
 
-This page answers one question: what is each screen of the designer for?
-
-The screenshots come from the example app that ships in the makereport repository. Your data sources and templates will differ.
+The screenshots come from the example app in the makereport repository, so your data sources and templates will differ.
 
 ## Report list
 
@@ -14,8 +12,6 @@ The first screen lists saved reports with their name, description, data source a
 An empty list shows `Create your first report` instead.
 
 ## New report
-
-The new report form asks for four things.
 
 - **Report Name** is required.
 - **Description** is optional.
@@ -40,7 +36,7 @@ A named page size has an `Orientation`. `Custom` shows `Width` and `Height` inst
 
 ### HTML Template
 
-The `HTML Template` tab is where you write the report as HTML with Handlebars tags. Typing `{{` offers the fields of your data source, block snippets such as `each` and `if`, helpers, and your uploaded images. The list narrows as you type, and after `{{asset ` it offers only images. The `Format` button tidies the HTML and `Help` explains the editor.
+On the `HTML Template` tab you write the report as HTML with Handlebars tags. Typing `{{` offers the fields of your data source, block snippets such as `each` and `if`, helpers, and your uploaded images. The list narrows as you type, and after `{{asset ` it offers only images. The `Format` button tidies the HTML and `Help` explains the editor.
 
 `Format` also checks that the Handlebars blocks fit the HTML tags around them, for example when a tag opens inside `{{#each}}` and closes outside it, or a block is never closed. It still formats, and shows a warning under the button with the line number. The warning goes away when you edit the template, or when you close it. It is a hint, not a validator: when in doubt it says nothing.
 
@@ -60,7 +56,7 @@ The `Header & Footer` tab holds one template for the top of every page and one f
 
 The `Assets` and `Fonts` tabs need a storage that you set up in Go; see [Fonts & images](./fonts-and-images.md).
 
-The `Assets` tab lists the images you can use in templates. `Upload image` adds one, and you choose its asset ID. A hint above the images says how to use them: `Insert`, or type `{{asset` in the editor. `Insert` adds an `<img>` tag for it where your cursor last was, in the template, header or footer, or at the end of the template if you have not clicked in an editor yet. The trash icon deletes an image after you confirm.
+The `Assets` tab lists the images you can use in templates. `Upload image` adds one, and you choose its asset ID. To use one, click `Insert` or type `{{asset` in the editor. `Insert` adds an `<img>` tag for it where your cursor last was, in the template, header or footer, or at the end of the template if you have not clicked in an editor yet. The trash icon deletes an image after you confirm.
 
 ![The Assets tab showing one image with its ID, its size, an Insert button and a delete button, and an Upload image button.](./assets/assets-panel.png)
 

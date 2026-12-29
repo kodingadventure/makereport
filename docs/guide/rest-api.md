@@ -1,8 +1,6 @@
 # REST API
 <!-- {% raw %} -->
 
-This page answers one question: which HTTP routes does `Handler()` serve, and how do they report errors?
-
 `Handler()` serves these routes under `/api` and the designer on every other path.
 With a [base path](./mounting.md#mounting-under-a-non-root-path) such as
 `/designer`, they are under `/designer/api`:
@@ -36,9 +34,9 @@ You can render without storing a template first: send `config` and `data` (or a
 `Engine.RenderHTML` or `Engine.RenderPDF`.
 
 The by-slug endpoints render a stored template. Anyone who can call them can
-supply their own `data` or `staticParams` in the body. When the output is an
-official document (invoice, receipt) that must only contain what the stored
-template's data source returns, call `SetAllowSlugClientData(false)`: such
+supply their own `data` or `staticParams` in the body. If an official
+document (invoice, receipt) must only contain what the stored template's data
+source returns, call `SetAllowSlugClientData(false)`: such
 requests then get `403`, and an empty body renders from the template's stored
 `staticParams`. This protects the by-slug routes only: `/api/render/pdf` and the
 template routes accept any content, so do not let the same callers reach those.
@@ -209,7 +207,7 @@ in English unless it is your own `PublicError`; `code` is a stable identifier th
   text such as `Bad Request` (4xx). The original error is logged with
   `log/slog`; route it with `engine.SetLogger(slog.New(...))`.
 
-A few errors do not fit these rules. A rescan without a configured folder answers
+Exceptions: a rescan without a configured folder answers
 `500` with `internal error`; the log has the reason. A `Fetch` result of the wrong
 shape sends its message without a `code`.
 

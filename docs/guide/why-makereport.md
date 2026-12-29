@@ -1,7 +1,5 @@
 # Why makereport
 
-This page answers one question: is makereport the right choice for your app?
-
 ## When it fits
 
 - Your server is written in Go, and you want the designer and the PDF output inside it rather than in a second service.
@@ -17,7 +15,7 @@ This page answers one question: is makereport the right choice for your app?
 - **You need PDF/A or accessible (tagged) PDF files.** makereport's built-in generator does not make them. [Gotenberg](https://gotenberg.dev/) does, and so does [Fagus](https://github.com/nforst/fagus) when you run it yourself.
 - **You need user accounts, a render queue or limits on renders out of the box.** makereport leaves these to your app. See [Security](./security.md).
 
-Also consider how young the parts are. makereport is pre-1.0, and [Fagus](https://github.com/nforst/fagus) had its first release in 2026 and is mostly the work of one developer. If [Fagus](https://github.com/nforst/fagus) stops suiting you, you can put another engine behind the `PDFGenerator` interface. See [Extension points](./go-api.md#extension-points).
+The parts are also young. makereport is pre-1.0, and [Fagus](https://github.com/nforst/fagus) had its first release in 2026 and is mostly the work of one developer. If [Fagus](https://github.com/nforst/fagus) stops suiting you, you can put another engine behind the `PDFGenerator` interface. See [Extension points](./go-api.md#extension-points).
 
 ## Compared with other tools
 
