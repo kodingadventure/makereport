@@ -11,7 +11,7 @@ application. People design reports in the browser as
 your Go code supplies the data, and [Fagus](https://github.com/nforst/fagus), a
 program that turns HTML and CSS into PDF without a browser, makes the file.
 
-![The makereport designer editing an invoice: report settings on the left, the HTML template with Handlebars tags in the middle and the available fields on the right.](./docs/guide/assets/editor-html.png)
+![The makereport designer: autocomplete helps write a table of invoice items with fields and a helper, then the Preview tab shows the invoice with its data.](./docs/guide/assets/designer-demo.gif)
 
 ## What you get
 

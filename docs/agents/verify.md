@@ -27,7 +27,7 @@ Run only the stacks a change touches. Always through `moon run`.
 
 `moon run example-e2e:test` — Playwright against the example app. Run it when the change touches the widget/embed, the `example/` UI, or the PDF/preview path. It is not part of `moon ci`.
 
-`moon run example-e2e:screenshots` — regenerates the guide screenshots in `docs/guide/assets/`. Run it when the designer UI changes; not a gate, not in CI.
+`moon run example-e2e:screenshots` — regenerates the guide screenshots and the README GIF in `docs/guide/assets/`. Run it when the designer UI changes; not a gate, not in CI.
 
 ## Tool versions
 

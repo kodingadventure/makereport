@@ -76,9 +76,10 @@ unless `MAKEREPORT_PDF_ENGINE` names another path (see `example/.env.example`).
 ## User guide
 
 The user guide is in [`docs/guide/`](docs/guide/README.md), written as plain
-Markdown that renders the same on GitHub and Jekyll. Screenshots are regenerated
-with `moon run example-e2e:screenshots` when the designer UI changes; commit the
-updated PNGs in `docs/guide/assets/`. This task is not run in CI.
+Markdown that renders the same on GitHub and Jekyll. Screenshots and the README's
+animation are regenerated with `moon run example-e2e:screenshots` when the
+designer UI changes; commit the updated files in `docs/guide/assets/`. This task
+is not run in CI.
 
 GitHub Pages publishes the guide with Jekyll, so two rules apply:
 
