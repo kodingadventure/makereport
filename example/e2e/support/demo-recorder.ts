@@ -1,10 +1,11 @@
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import type { Frame } from "./gif";
 
 const CURSOR_ID = "demo-cursor";
 const CAPTION_ID = "demo-caption";
 const SETTLE_MS = 200; // lets the autocomplete popup open and the editor repaint
 const MOVE_STEPS = 8;
+const MAX_ARROW_PRESSES = 20;
 
 // Drives the page like a person and keeps one screenshot per visible step.
 // Frame delays are set here, so the GIF's pace does not depend on the machine.
@@ -71,6 +72,18 @@ export class DemoRecorder {
   async press(key: string, delay: number) {
     await this.page.keyboard.press(key);
     await this.shot(delay);
+  }
+
+  // Chooses an autocomplete option: arrow down to it, then Enter.
+  async pick(label: string, delay: number) {
+    const selected = this.page.locator(".cm-tooltip-autocomplete [aria-selected] .cm-completionLabel");
+    await this.shot(900); // time to read the list
+    for (let i = 0; i < MAX_ARROW_PRESSES && (await selected.textContent()) !== label; i++) {
+      await this.press("ArrowDown", 350);
+    }
+    await expect(selected).toHaveText(label);
+    await this.shot(500);
+    await this.press("Enter", delay);
   }
 
   async moveTo(target: Locator) {

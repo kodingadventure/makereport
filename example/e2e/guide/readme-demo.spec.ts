@@ -74,9 +74,7 @@ test("README demo: write a table with autocomplete, then preview it", async ({ p
   await demo.insert("<tr>\n      <td>", 400);
   await demo.type("{{");
   await offers("description");
-  await demo.shot(1500);
-  await demo.type("des");
-  await demo.press("Enter", 700);
+  await demo.pick("description", 700);
 
   await demo.caption("Helpers format the values");
   await demo.insert('</td>\n      <td class="num">', 400);
@@ -85,9 +83,7 @@ test("README demo: write a table with autocomplete, then preview it", async ({ p
   await demo.shot(900);
   await demo.press("Enter", 500);
   await offers("unitPrice");
-  await demo.shot(900);
-  await demo.type("unit");
-  await demo.press("Enter", 700);
+  await demo.pick("unitPrice", 700);
   await page.keyboard.press("End"); // keeps the helper's default arguments
   await demo.insert("</td>\n    </tr>", 900);
 
