@@ -1,27 +1,17 @@
 # Quick start
 <!-- {% raw %} -->
 
-This page answers one question: how do you get the designer running in a new Go project and download your first PDF?
-
 ## Before you start
 
-You need Go and [Fagus](https://github.com/nforst/fagus), a program that turns HTML into PDF. The versions are in [Requirements](https://github.com/kodingadventure/makereport/blob/main/README.md#requirements) and the install commands in [PDF engine setup](./pdf-engine.md); they are not repeated here. Without Fagus the designer still runs and the preview works, but Download PDF fails.
+You need Go and [Fagus](https://github.com/nforst/fagus), the program that makes the PDF. See [Requirements](https://github.com/kodingadventure/makereport/blob/main/README.md#requirements) for versions and [PDF engine setup](./pdf-engine.md) to install Fagus. Without it the preview works, but Download PDF fails.
 
 ## Create a project
 
 ```sh
 mkdir reports && cd reports
 go mod init example.com/reports
-go get github.com/kodingadventure/makereport@main
+go get github.com/kodingadventure/makereport
 ```
-
-The makereport repository is private for now and has no version tag yet. Tell Go not to look for it in the public proxy, and make sure git has credentials for GitHub:
-
-```sh
-go env -w GOPRIVATE='github.com/kodingadventure/*'
-```
-
-`@main` makes Go record a pseudo-version of the latest commit in your `go.mod`.
 
 ## Write main.go
 
