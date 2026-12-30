@@ -14,7 +14,7 @@ Element.prototype.scrollIntoView ??= () => {};
 
 async function chooseDataSource(testDataSource: MakeReportAPI["testDataSource"]) {
   const api = {
-    listDataSources: vi.fn().mockResolvedValue(["orders"]),
+    listDataSources: vi.fn().mockResolvedValue({ names: ["orders"], params: {} }),
     testDataSource,
   } as unknown as MakeReportAPI;
   render(

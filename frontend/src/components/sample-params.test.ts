@@ -6,6 +6,8 @@ import {
   paramsFromRows,
   rowErrors,
   rowsFromParams,
+  withDeclared,
+  withMissingRows,
   withType,
   type ParamRow,
   type ParamType,
@@ -95,6 +97,74 @@ describe("addRow and withType", () => {
     expect(withType(row(1, "a", "7"), "boolean")).toEqual(row(1, "a", "true", "boolean"));
     expect(withType(row(1, "a", "false"), "boolean")).toEqual(row(1, "a", "false", "boolean"));
     expect(withType(row(1, "a", "true", "boolean"), "number")).toEqual(row(1, "a", "", "number"));
+  });
+});
+
+const fixed = (id: number, name: string, value: string, type: ParamType = "text"): ParamRow => ({
+  ...row(id, name, value, type),
+  fixed: true,
+});
+
+describe("fixed rows", () => {
+  it("are not sent and not wrong while empty, whatever their type", () => {
+    const rows = [fixed(1, "who", ""), fixed(2, "id", "", "number"), fixed(3, "ok", "", "boolean")];
+    expect(rowErrors(rows)).toEqual({});
+    expect(paramsFromRows(rows)).toEqual({});
+  });
+
+  it("check a number that is filled in", () => {
+    expect(rowErrors([fixed(1, "id", "seven", "number")])).toEqual({ 1: { value: "number" } });
+  });
+
+  it("make another row with the same name a duplicate, even while empty", () => {
+    expect(rowErrors([row(2, "id", ""), fixed(1, "id", "", "number")])).toEqual({
+      2: { name: "duplicate" },
+    });
+  });
+});
+
+describe("withDeclared", () => {
+  const ID = { name: "id", type: "number" } as const;
+
+  it("lists the declared parameters first, in their order", () => {
+    const rows = [row(1, "extra", "x"), row(2, "id", "7", "number")];
+    expect(withDeclared(rows, [{ name: "who", type: "text" }, ID])).toEqual([
+      fixed(3, "who", ""),
+      fixed(2, "id", "7", "number"),
+      { ...row(1, "extra", "x"), fixed: false },
+    ]);
+  });
+
+  it.each([
+    ["of another type", row(1, "id", "7")],
+    ["without a value", row(1, "id", "", "number")],
+  ])("leaves a row %s as it is, with no fixed row", (_, plain) => {
+    expect(withDeclared([plain], [ID])).toEqual([{ ...plain, fixed: false }]);
+  });
+
+  it("keeps an empty text value as a plain row, so it is still sent", () => {
+    const rows = withDeclared([row(1, "q", "")], [{ name: "q", type: "text" }]);
+    expect(rows).toEqual([{ ...row(1, "q", ""), fixed: false }]);
+    expect(paramsFromRows(rows)).toEqual({ q: "" });
+  });
+
+  it("gives back a filled row when its declaration goes", () => {
+    const rows = [fixed(1, "id", "7", "number"), fixed(2, "who", "")];
+    expect(withDeclared(rows, [])).toEqual([{ ...row(1, "id", "7", "number"), fixed: false }]);
+  });
+
+  it("skips blank and repeated names and edits an unknown type as text", () => {
+    const declared = [
+      { name: " ", type: "text" },
+      { name: "day", type: "date" },
+      { name: "day", type: "number" },
+    ] as unknown as Parameters<typeof withDeclared>[1];
+    expect(withDeclared([], declared)).toEqual([fixed(1, "day", "")]);
+  });
+
+  it("brings a fixed row back once no row holds its name", () => {
+    expect(withMissingRows([], [ID])).toEqual([fixed(1, "id", "", "number")]);
+    expect(withMissingRows([row(1, "id", "a")], [ID])).toEqual([row(1, "id", "a")]);
   });
 });
 

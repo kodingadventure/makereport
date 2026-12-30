@@ -34,5 +34,5 @@ func CompanyDetail(store *handlers.Store) makereport.DataSource {
 			return handlers.CompanyDetail{}, fmt.Errorf("invalid id type: %T", id)
 		}
 		return store.GetCompany(ctx, int64(idFloat))
-	})
+	}, datasource.WithParams(makereport.DataSourceParam{Name: "id", Type: makereport.ParamNumber}))
 }

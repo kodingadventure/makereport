@@ -11,6 +11,7 @@ import { useTemplates } from "./use-reports";
 import { useStableT, type LabelsApi } from "../i18n/labels";
 import {
   DataSourceConfig,
+  DeclaredParams,
   ReportConfig,
   Template,
   UpdateTemplateRequest,
@@ -25,6 +26,7 @@ const NO_PARAMS: Record<string, unknown> = {};
 interface UseTemplateEditorOptions {
   templateId: string;
   defaultTab: string;
+  declaredParams?: DeclaredParams;
   onSaved?: (template: Template) => void;
 }
 
@@ -141,7 +143,7 @@ async function executeSave(
 function useDataSourceSelection(
   config: ReportConfig,
   setConfig: Dispatch<SetStateAction<ReportConfig>>,
-  resetSampleDraft: (params: ReportConfig["sampleParams"]) => void,
+  resetSampleDraft: (params: ReportConfig["sampleParams"], source: string | null) => void,
 ) {
   const [type, setType] = useState<string | null>(null);
   const [stored, setStored] = useState<StoredSource | null>(null);
@@ -167,7 +169,7 @@ function useDataSourceSelection(
       setType(next);
       const sampleParams = stored?.type === next ? stored?.sampleParams : undefined;
       setConfig((current) => withSampleParams(current, sampleParams));
-      resetSampleDraft(sampleParams);
+      resetSampleDraft(sampleParams, next);
     },
     [type, stored, setConfig, resetSampleDraft],
   );
@@ -182,7 +184,12 @@ function useDataSourceSelection(
   return { type, selectType, dataSource, effectiveSource, load, setStored };
 }
 
-export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTemplateEditorOptions) {
+export function useTemplateEditor({
+  templateId,
+  defaultTab,
+  declaredParams,
+  onSaved,
+}: UseTemplateEditorOptions) {
   const t = useStableT();
   const { getTemplate, updateTemplate } = useTemplates();
   const [name, setName] = useState("");
@@ -191,8 +198,9 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
   const [slugError, setSlugError] = useState<string | null>(null);
   const [hasSaved, setHasSaved] = useState(false);
   const [config, setConfig] = useState<ReportConfig>(emptyConfig());
-  const sampleParams = useSampleParams((params) =>
-    setConfig((current) => withSampleParams(current, params)),
+  const sampleParams = useSampleParams(
+    (params) => setConfig((current) => withSampleParams(current, params)),
+    declaredParams,
   );
   const resetSampleDraft = sampleParams.reset;
   const {
@@ -231,7 +239,7 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
       loadDataSource(template.dataSource, loadedConfig.sampleParams);
       setHasSaved(false);
       setConfig(loadedConfig);
-      resetSampleDraft(loadedConfig.sampleParams);
+      resetSampleDraft(loadedConfig.sampleParams, loadedType);
       markSaved({
         name: template.name,
         description: template.description,

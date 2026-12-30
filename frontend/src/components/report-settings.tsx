@@ -1,4 +1,4 @@
-import { Select, Stack, TextInput, Textarea } from "@mantine/core";
+import { Select, Stack, Text, TextInput, Textarea } from "@mantine/core";
 import type { SampleParamsDraft } from "../hooks/use-sample-params";
 import { useLabels } from "../i18n/labels";
 import SampleParamsInput from "./sample-params-input";
@@ -60,15 +60,22 @@ export default function ReportSettings({
           error={slugError}
         />
 
-        <Select
-          label={t("settings.dataSource")}
-          placeholder={t("settings.dataSourcePlaceholder")}
-          data={sources}
-          value={selectedDataSource}
-          onChange={onDataSourceChange}
-          error={dataSourceError}
-          clearable
-        />
+        <Stack gap={4}>
+          <Select
+            label={t("settings.dataSource")}
+            placeholder={t("settings.dataSourcePlaceholder")}
+            data={sources}
+            value={selectedDataSource}
+            onChange={onDataSourceChange}
+            error={dataSourceError}
+            clearable
+          />
+          {dataSourceError && (
+            <Text size="xs" c="dimmed">
+              {t("settings.fieldsErrorHint")}
+            </Text>
+          )}
+        </Stack>
 
         {selectedDataSource && <SampleParamsInput draft={sampleParams} />}
       </Stack>

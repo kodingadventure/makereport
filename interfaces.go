@@ -60,6 +60,30 @@ type DataSource interface {
 	TestConnection(ctx context.Context) error
 }
 
+// ParamType is the kind of value a data source parameter takes.
+type ParamType string
+
+// The parameter types the designer can edit.
+const (
+	ParamText    ParamType = "text"
+	ParamNumber  ParamType = "number"
+	ParamBoolean ParamType = "boolean"
+)
+
+// DataSourceParam names a parameter a DataSource reads.
+type DataSourceParam struct {
+	Name string `json:"name"`
+	// Type is ParamText when empty.
+	Type ParamType `json:"type"`
+}
+
+// ParamDescriber is implemented by a DataSource that names its parameters, so
+// the designer can show them. Optional. The names are only information: nothing
+// checks, rejects or fills a parameter against them.
+type ParamDescriber interface {
+	Params() []DataSourceParam
+}
+
 // PDFGenerator converts a rendered HTML document into PDF bytes.
 type PDFGenerator interface {
 	Generate(ctx context.Context, htmlContent []byte) ([]byte, error)

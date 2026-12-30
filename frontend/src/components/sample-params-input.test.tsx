@@ -2,6 +2,7 @@ import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { useSampleParams } from "../hooks/use-sample-params";
+import type { DeclaredParams } from "../types";
 import SampleParamsInput from "./sample-params-input";
 
 globalThis.ResizeObserver ??= class {
@@ -13,25 +14,27 @@ Element.prototype.scrollIntoView ??= () => {};
 
 function Harness({
   initial,
+  declared,
   onCommit,
 }: {
   initial: Record<string, unknown>;
+  declared?: DeclaredParams;
   onCommit: (params: Record<string, unknown>) => void;
 }) {
-  const draft = useSampleParams(onCommit);
+  const draft = useSampleParams(onCommit, declared);
   return (
     <>
-      <button onClick={() => draft.reset(initial)}>load</button>
+      <button onClick={() => draft.reset(initial, "orders")}>load</button>
       <SampleParamsInput draft={draft} />
     </>
   );
 }
 
-function renderInput(initial: Record<string, unknown> = {}) {
+function renderInput(initial: Record<string, unknown> = {}, declared?: DeclaredParams) {
   const onCommit = vi.fn();
   render(
     <MantineProvider>
-      <Harness initial={initial} onCommit={onCommit} />
+      <Harness initial={initial} declared={declared} onCommit={onCommit} />
     </MantineProvider>,
   );
   fireEvent.click(screen.getByRole("button", { name: "load" }));
@@ -97,5 +100,62 @@ describe("SampleParamsInput", () => {
     expect(screen.getByRole("radio", { name: "Rows" })).toBeDisabled();
     expect(screen.getByRole("radio", { name: "JSON" })).toBeChecked();
     expect(screen.getByText("These values can only be edited as JSON.")).toBeInTheDocument();
+  });
+});
+
+describe("SampleParamsInput with declared parameters", () => {
+  const DECLARED: DeclaredParams = {
+    orders: [
+      { name: "id", type: "number" },
+      { name: "paid", type: "boolean" },
+    ],
+  };
+
+  it("shows a fixed row with only its value to fill in", () => {
+    const onCommit = renderInput({}, DECLARED);
+    expect(screen.getByText("id")).toBeInTheDocument();
+    expect(screen.getByText("Number")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Name" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Type" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Remove parameter/ })).not.toBeInTheDocument();
+
+    fireEvent.change(field("id"), { target: { value: "7" } });
+    fireEvent.blur(field("id"));
+    expect(onCommit).toHaveBeenLastCalledWith({ id: 7 });
+    fireEvent.change(field("id"), { target: { value: "" } });
+    fireEvent.blur(field("id"));
+    expect(onCommit).toHaveBeenLastCalledWith({});
+  });
+
+  it("starts Yes/No without a choice and can clear it again", () => {
+    const onCommit = renderInput({}, DECLARED);
+    const paid = () => screen.getByRole("combobox", { name: "paid" });
+    expect(paid()).toHaveValue("");
+    choose("paid", "No");
+    expect(onCommit).toHaveBeenLastCalledWith({ paid: false });
+    // Mantine's clear button has no accessible name.
+    const boxes = paid().closest(".mantine-Paper-root")!;
+    fireEvent.click(boxes.querySelector("button")!);
+    expect(paid()).toHaveValue("");
+    expect(onCommit).toHaveBeenLastCalledWith({});
+  });
+
+  it("says a name is used when another row takes a fixed one", () => {
+    renderInput({}, DECLARED);
+    fireEvent.click(screen.getByRole("button", { name: "Add parameter" }));
+    fireEvent.change(field("Name"), { target: { value: "id" } });
+    fireEvent.blur(field("Name"));
+    expect(screen.getByText("This name is already used.")).toBeInTheDocument();
+  });
+
+  it("brings the fixed rows back after JSON", () => {
+    renderInput({ id: 7, who: "x" }, DECLARED);
+    fireEvent.click(screen.getByRole("radio", { name: "JSON" }));
+    expect(JSON.parse((field("JSON") as HTMLTextAreaElement).value)).toEqual({ id: 7, who: "x" });
+    expect(field("JSON")).toHaveAttribute("placeholder", '{"id": 7}');
+    fireEvent.click(screen.getByRole("radio", { name: "Rows" }));
+    expect(field("id")).toHaveValue("7");
+    expect(screen.getByRole("combobox", { name: "paid" })).toHaveValue("");
+    expect(field("Name")).toHaveValue("who");
   });
 });

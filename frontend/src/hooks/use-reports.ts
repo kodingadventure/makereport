@@ -8,6 +8,7 @@ import { saveBlob } from "../utils/save-blob";
 import {
   CreateTemplateRequest,
   DataSourceConfig,
+  DeclaredParams,
   ReportConfig,
   SchemaNode,
   Template,
@@ -156,6 +157,7 @@ export const useDataSources = () => {
   const api = useApi();
   const t = useStableT();
   const [sources, setSources] = useState<string[]>([]);
+  const [declaredParams, setDeclaredParams] = useState<DeclaredParams>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -164,7 +166,8 @@ export const useDataSources = () => {
       setLoading(true);
       setError(null);
       const result = await api.listDataSources();
-      setSources(result ?? []);
+      setSources(result.names ?? []);
+      setDeclaredParams(result.params);
       return result;
     } catch (err) {
       setError(apiErrorMessage(err, t, "errors.loadDataSources"));
@@ -182,7 +185,7 @@ export const useDataSources = () => {
     [api],
   );
 
-  return { sources, loading, error, listDataSources, discoverSchema };
+  return { sources, declaredParams, loading, error, listDataSources, discoverSchema };
 };
 
 export const useRender = () => {

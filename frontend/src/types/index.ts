@@ -55,6 +55,22 @@ export interface DataSourceConfig {
   staticParams: Record<string, unknown>;
 }
 
+export type ParamType = "text" | "number" | "boolean";
+
+// A parameter a data source says it reads.
+export interface DataSourceParam {
+  name: string;
+  type: ParamType;
+}
+
+// Declared parameters by data source name; a source that declares none is absent.
+export type DeclaredParams = Record<string, DataSourceParam[]>;
+
+export interface DataSourceList {
+  names: string[];
+  params: DeclaredParams;
+}
+
 export interface Template {
   id: string;
   name: string;

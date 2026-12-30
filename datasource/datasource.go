@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -29,6 +30,7 @@ func New[T any](
 	return &adapter[T]{
 		fetch:          fetchFn,
 		testConnection: cfg.testConnection,
+		params:         cfg.params,
 	}
 }
 
@@ -40,13 +42,27 @@ func WithTestConnection(fn func(ctx context.Context) error) Option {
 	return func(c *config) { c.testConnection = fn }
 }
 
+// WithParams names the parameters fetchFn reads, so the designer can show them.
+// They are only information: nothing checks or fills a parameter against them.
+func WithParams(params ...makereport.DataSourceParam) Option {
+	declared := slices.Clone(params)
+	return func(c *config) { c.params = declared }
+}
+
 type config struct {
 	testConnection func(ctx context.Context) error
+	params         []makereport.DataSourceParam
 }
 
 type adapter[T any] struct {
 	fetch          func(ctx context.Context, params map[string]interface{}) (T, error)
 	testConnection func(ctx context.Context) error
+	params         []makereport.DataSourceParam
+}
+
+// Params implements makereport.ParamDescriber. It is empty without WithParams.
+func (a *adapter[T]) Params() []makereport.DataSourceParam {
+	return slices.Clone(a.params)
 }
 
 func (a *adapter[T]) Fetch(ctx context.Context, params map[string]interface{}) (interface{}, error) {

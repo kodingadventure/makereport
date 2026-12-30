@@ -38,7 +38,7 @@ function renderEditor(overrides: Partial<MakeReportAPI> = {}) {
   const fakeApi = {
     updateTemplate,
     getTemplate: vi.fn().mockResolvedValue(TEMPLATE),
-    listDataSources: vi.fn().mockResolvedValue([]),
+    listDataSources: vi.fn().mockResolvedValue({ names: [], params: {} }),
     listAssets: vi.fn().mockResolvedValue({ data: [], skip: 0, limit: 100 }),
     listFonts: vi.fn().mockResolvedValue([]),
     ...overrides,
@@ -102,7 +102,7 @@ describe("New Report while the editor is open", () => {
   it("asks before discarding unsaved changes", async () => {
     const fakeApi = {
       getTemplate: vi.fn().mockResolvedValue(TEMPLATE),
-      listDataSources: vi.fn().mockResolvedValue([]),
+      listDataSources: vi.fn().mockResolvedValue({ names: [], params: {} }),
       listAssets: vi.fn().mockResolvedValue({ data: [], skip: 0, limit: 100 }),
       listFonts: vi.fn().mockResolvedValue([]),
     } as unknown as MakeReportAPI;
@@ -259,7 +259,7 @@ describe("RawEditor sample parameters", () => {
   const renderWithSource = () =>
     renderEditor({
       getTemplate: vi.fn().mockResolvedValue(WITH_SOURCE),
-      listDataSources: vi.fn().mockResolvedValue(["orders"]),
+      listDataSources: vi.fn().mockResolvedValue({ names: ["orders"], params: {} }),
       testDataSource: vi.fn().mockResolvedValue({ success: true, schemaTree: [] }),
     });
   // By label, not by role: role queries over the whole editor are slow enough to

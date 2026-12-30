@@ -5,7 +5,7 @@ import { ApiContext } from "../api/api-context";
 import type { MakeReportAPI } from "../api/client";
 import { mergeTemplateConfig, useTemplateEditor, withSampleParams } from "./use-template-editor";
 import { emptyConfig } from "../types";
-import type { DataSourceConfig, LayoutConfig, Template } from "../types";
+import type { DataSourceConfig, DeclaredParams, LayoutConfig, Template } from "../types";
 
 function templateWithLayout(layout: LayoutConfig): Template {
   return {
@@ -48,6 +48,7 @@ describe("mergeTemplateConfig", () => {
 async function renderTemplateEditor(
   dataSource: DataSourceConfig,
   sampleParams?: Record<string, unknown>,
+  declaredParams?: DeclaredParams,
 ) {
   const base = templateWithLayout({});
   const template = { ...base, dataSource, config: { ...base.config, sampleParams } };
@@ -62,9 +63,11 @@ async function renderTemplateEditor(
   } as unknown as MakeReportAPI;
   const wrapper = ({ children }: { children: ReactNode }) =>
     createElement(ApiContext.Provider, { value: api }, children);
-  const { result } = renderHook(() => useTemplateEditor({ templateId: "t1", defaultTab: "code" }), {
-    wrapper,
-  });
+  const { result, rerender } = renderHook(
+    (declared?: DeclaredParams) =>
+      useTemplateEditor({ templateId: "t1", defaultTab: "code", declaredParams: declared }),
+    { wrapper, initialProps: declaredParams },
+  );
   await waitFor(() => expect(result.current.loading).toBe(false));
 
   const save = () => act(() => result.current.handleSave());
@@ -75,6 +78,7 @@ async function renderTemplateEditor(
     act(() => result.current.setConfig((config) => withSampleParams(config, params)));
   return {
     result,
+    rerender,
     renderPreview,
     renderPDF,
     save,
@@ -209,6 +213,49 @@ describe("useTemplateEditor sample params", () => {
 
     setSampleParams({ id: 9 });
     expect(renderPreview).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("useTemplateEditor declared params", () => {
+  const DECLARED: DeclaredParams = { a: [{ name: "id", type: "number" }] };
+  const SOURCE: DataSourceConfig = { type: "a", staticParams: {} };
+  type Editor = Awaited<ReturnType<typeof renderTemplateEditor>>;
+  const rows = ({ result }: Editor) =>
+    result.current.sampleParams.rows.map(({ name, value, fixed }) => [name, value, !!fixed]);
+  const type = ({ result }: Editor, id: number, value: string) => {
+    act(() => result.current.sampleParams.setValue(id, value));
+    act(() => result.current.sampleParams.commit());
+  };
+
+  it("does not count declarations that arrive late as a change", async () => {
+    const editor = await renderTemplateEditor(SOURCE);
+    editor.rerender(DECLARED);
+    expect(rows(editor)).toEqual([["id", "", true]]);
+    expect(editor.result.current.dirty).toBe(false);
+    act(() => editor.result.current.sampleParams.commit());
+    expect(editor.result.current.config.sampleParams).toBeUndefined();
+    expect(editor.result.current.dirty).toBe(false);
+  });
+
+  it("drops a cleared value from the config, and the field when none is left", async () => {
+    const editor = await renderTemplateEditor(SOURCE, { id: 7, who: "x" }, DECLARED);
+    type(editor, 1, "");
+    expect(editor.result.current.config.sampleParams).toEqual({ who: "x" });
+    act(() => editor.result.current.sampleParams.removeRow(2));
+    expect(editor.result.current.config.sampleParams).toBeUndefined();
+    await editor.save();
+    expect(editor.savedConfig().sampleParams).toBeUndefined();
+  });
+
+  it("follows the source to one without declarations and back", async () => {
+    const editor = await renderTemplateEditor(SOURCE, { id: 7 }, DECLARED);
+    editor.select("b");
+    expect(rows(editor)).toEqual([]);
+    editor.select("a");
+    expect(rows(editor)).toEqual([["id", "7", true]]);
+    expect(editor.result.current.dirty).toBe(false);
+    editor.select(null);
+    expect(rows(editor)).toEqual([]);
   });
 });
 

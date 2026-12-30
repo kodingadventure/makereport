@@ -3,6 +3,8 @@ import {
   Asset,
   CreateTemplateRequest,
   DataSourceConfig,
+  DataSourceList,
+  DeclaredParams,
   Font,
   PreviewResponse,
   RenderRequest,
@@ -107,9 +109,12 @@ export class MakeReportAPI {
   }
 
   // Data sources
-  async listDataSources(): Promise<string[]> {
-    const response = await this.client.get<{ data: string[] }>("/data-sources");
-    return response.data.data;
+  async listDataSources(): Promise<DataSourceList> {
+    const response = await this.client.get<{ data: string[]; params?: DeclaredParams }>(
+      "/data-sources",
+    );
+    // A server older than declared parameters sends no `params`.
+    return { names: response.data.data, params: response.data.params ?? {} };
   }
 
   async testDataSource(

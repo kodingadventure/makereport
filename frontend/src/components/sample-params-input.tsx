@@ -2,6 +2,7 @@ import {
   ActionIcon,
   Button,
   Group,
+  Paper,
   SegmentedControl,
   Select,
   Stack,
@@ -16,6 +17,12 @@ import type { ParamRow, ParamType, RowError } from "./sample-params";
 
 const JSON_EXAMPLE = '{"id": 7}';
 
+const TYPE_LABELS = {
+  text: "settings.sampleParamsText",
+  number: "settings.sampleParamsNumber",
+  boolean: "settings.sampleParamsBoolean",
+} as const;
+
 interface RowProps {
   row: ParamRow;
   error: RowError | undefined;
@@ -24,25 +31,31 @@ interface RowProps {
 
 function ValueInput({ row, error, draft }: RowProps) {
   const { t } = useLabels();
+  // A fixed row's value is named after its parameter, to tell the rows apart.
+  const label = row.fixed ? row.name : t("settings.sampleParamsValue");
   if (row.type === "boolean") {
     return (
       <Select
-        aria-label={t("settings.sampleParamsValue")}
+        aria-label={label}
+        placeholder={t("settings.sampleParamsValue")}
         data={[
           { value: "true", label: t("settings.sampleParamsYes") },
           { value: "false", label: t("settings.sampleParamsNo") },
         ]}
-        value={row.value}
-        onChange={(value) => value && draft.chooseValue(row.id, value)}
+        value={row.value || null}
+        onChange={(value) => draft.chooseValue(row.id, value ?? "")}
+        // Only a declared parameter can be left without a value.
+        clearable={row.fixed}
         allowDeselect={false}
         size="xs"
         flex={1}
+        miw={0}
       />
     );
   }
   return (
     <TextInput
-      aria-label={t("settings.sampleParamsValue")}
+      aria-label={label}
       placeholder={t("settings.sampleParamsValue")}
       value={row.value}
       onChange={(e) => draft.setValue(row.id, e.currentTarget.value)}
@@ -50,7 +63,28 @@ function ValueInput({ row, error, draft }: RowProps) {
       error={error?.value && t("settings.sampleParamsNumberInvalid")}
       size="xs"
       flex={1}
+      miw={0}
     />
+  );
+}
+
+// A parameter the data source declares: only its value can be changed.
+function FixedRow({ row, error, draft }: RowProps) {
+  const { t } = useLabels();
+  return (
+    <Stack gap={4}>
+      <Group gap={4} wrap="nowrap" justify="space-between" align="flex-start">
+        <Text size="xs" fw={500} miw={0} style={{ overflowWrap: "anywhere" }}>
+          {row.name}
+        </Text>
+        <Text size="xs" c="dimmed" style={{ flexShrink: 0 }}>
+          {t(TYPE_LABELS[row.type])}
+        </Text>
+      </Group>
+      <Group gap={4} wrap="nowrap" align="flex-start">
+        <ValueInput row={row} error={error} draft={draft} />
+      </Group>
+    </Stack>
   );
 }
 
@@ -86,11 +120,7 @@ function ParameterRow({ row, error, draft }: RowProps) {
       <Group gap={4} wrap="nowrap" align="flex-start">
         <Select
           aria-label={t("settings.sampleParamsType")}
-          data={[
-            { value: "text", label: t("settings.sampleParamsText") },
-            { value: "number", label: t("settings.sampleParamsNumber") },
-            { value: "boolean", label: t("settings.sampleParamsBoolean") },
-          ]}
+          data={Object.entries(TYPE_LABELS).map(([value, key]) => ({ value, label: t(key) }))}
           value={row.type}
           onChange={(type) => type && draft.setType(row.id, type as ParamType)}
           allowDeselect={false}
@@ -107,9 +137,14 @@ function ParameterRows({ draft }: { draft: SampleParamsDraft }) {
   const { t } = useLabels();
   return (
     <Stack gap="xs" align="stretch">
-      {draft.rows.map((row) => (
-        <ParameterRow key={row.id} row={row} error={draft.errors[row.id]} draft={draft} />
-      ))}
+      {draft.rows.map((row) => {
+        const Row = row.fixed ? FixedRow : ParameterRow;
+        return (
+          <Paper key={row.id} withBorder p="xs">
+            <Row row={row} error={draft.errors[row.id]} draft={draft} />
+          </Paper>
+        );
+      })}
       <Button
         variant="subtle"
         size="xs"

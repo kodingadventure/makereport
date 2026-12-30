@@ -1,5 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import type { ParamRow } from "../components/sample-params";
+import type { DeclaredParams } from "../types";
 import { useSampleParams } from "./use-sample-params";
 
 function setup(initial?: Record<string, unknown>) {
@@ -88,5 +90,78 @@ describe("useSampleParams", () => {
     act(() => result.current.reset(undefined));
     expect(result.current.rows).toEqual([]);
     expect(result.current.valid).toBe(true);
+  });
+});
+
+describe("useSampleParams with declared parameters", () => {
+  const DECLARED = { orders: [{ name: "id", type: "number" as const }] };
+
+  // The declarations are a prop, as they can arrive after the draft is built.
+  function setupLate(initial?: Record<string, unknown>) {
+    const onCommit = vi.fn();
+    const hook = renderHook(
+      ({ declared }: { declared?: DeclaredParams }) => useSampleParams(onCommit, declared),
+      { initialProps: {} as { declared?: DeclaredParams } },
+    );
+    act(() => hook.result.current.reset(initial, "orders"));
+    const arrive = () => hook.rerender({ declared: DECLARED });
+    return { ...hook, onCommit, arrive };
+  }
+  const shown = (rows: ParamRow[]) =>
+    rows.map(({ name, type, value, fixed }) => [name, type, value, Boolean(fixed)]);
+
+  it("shows the fixed rows when the declarations arrive late, committing nothing", () => {
+    const { result, onCommit, arrive } = setupLate({ id: 7, who: "x" });
+    arrive();
+    expect(shown(result.current.rows)).toEqual([
+      ["id", "number", "7", true],
+      ["who", "text", "x", false],
+    ]);
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("keeps a half-typed draft when the declarations arrive", () => {
+    const { result, onCommit, arrive } = setupLate();
+    act(() => result.current.addRow());
+    act(() => result.current.setName(1, "id"));
+    act(() => result.current.addRow());
+    act(() => result.current.setValue(2, "orphan"));
+    arrive();
+    expect(shown(result.current.rows)).toEqual([
+      ["id", "text", "", false],
+      ["", "text", "orphan", false],
+    ]);
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("keeps a wrong number that is being typed when the declarations arrive", () => {
+    const { result, arrive } = setupLate();
+    act(() => result.current.addRow());
+    act(() => result.current.setName(1, "id"));
+    act(() => result.current.setType(1, "number"));
+    act(() => result.current.setValue(1, "sev"));
+    arrive();
+    expect(shown(result.current.rows)).toEqual([["id", "number", "sev", true]]);
+    expect(result.current.valid).toBe(false);
+  });
+
+  it.each([
+    ["text", "7"],
+    ["boolean", true],
+    ["text", ""],
+  ])("shows a stored %s value %j for a number as a plain row", (type, value) => {
+    const { result, onCommit, arrive } = setupLate({ id: value });
+    arrive();
+    expect(shown(result.current.rows)).toEqual([["id", type, String(value), false]]);
+    act(() => result.current.commit());
+    expect(onCommit).toHaveBeenLastCalledWith({ id: value });
+  });
+
+  it("brings the fixed row back when the plain row with its name goes", () => {
+    const { result, onCommit, arrive } = setupLate({ id: "abc" });
+    arrive();
+    act(() => result.current.removeRow(1));
+    expect(shown(result.current.rows)).toEqual([["id", "number", "", true]]);
+    expect(onCommit).toHaveBeenLastCalledWith({});
   });
 });

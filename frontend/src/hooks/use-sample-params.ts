@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   addRow as appendRow,
   jsonFromParams,
@@ -6,12 +6,18 @@ import {
   paramsFromRows,
   rowErrors,
   rowsFromParams,
+  withDeclared,
+  withMissingRows,
   withType,
   type ParamRow,
   type ParamType,
   type RowErrors,
   type SampleParams,
 } from "../components/sample-params";
+import type { DataSourceParam, DeclaredParams } from "../types";
+
+const NO_DECLARATIONS: DeclaredParams = {};
+const NONE: readonly DataSourceParam[] = [];
 
 export type SampleParamsView = "rows" | "json";
 
@@ -23,9 +29,12 @@ interface Draft {
   // once it is fixed.
   checkedRows: RowErrors;
   checkedJson: boolean;
+  // The data source the draft belongs to, and the declarations its rows show.
+  source: string | null;
+  declared: readonly DataSourceParam[];
 }
 
-function draftFrom(params: SampleParams): Draft {
+function draftFrom(params: SampleParams, source: string | null): Draft {
   const rows = rowsFromParams(params);
   return {
     view: rows ? "rows" : "json",
@@ -33,6 +42,8 @@ function draftFrom(params: SampleParams): Draft {
     json: rows ? "" : jsonFromParams(params),
     checkedRows: {},
     checkedJson: false,
+    source,
+    declared: NONE,
   };
 }
 
@@ -68,23 +79,39 @@ function inView(draft: Draft, view: SampleParamsView): Draft {
   const rows = view === "rows" ? rowsFromParams(params) : draft.rows;
   if (!rows) return draft;
   const json = view === "json" ? jsonFromParams(params) : draft.json;
-  return { view, rows, json, checkedRows: {}, checkedJson: false };
+  // The rows are built anew, so they take the declarations again.
+  return { ...draft, view, rows, json, checkedRows: {}, checkedJson: false, declared: NONE };
 }
 
 // What the sample parameters field holds while it is being edited. It lives with
 // the editor, so it outlives a folded panel. Only a valid draft reaches
 // `onCommit`; `reset` rebuilds it after a load or a data source change.
-export function useSampleParams(onCommit: (params: SampleParams) => void) {
-  const [draft, setDraft] = useState<Draft>(() => draftFrom({}));
+export function useSampleParams(
+  onCommit: (params: SampleParams) => void,
+  declaredParams: DeclaredParams = NO_DECLARATIONS,
+) {
+  const [held, setDraft] = useState<Draft>(() => draftFrom({}, null));
+  // The declarations can arrive after the draft was built, so the rows take them
+  // here; the next change to the draft keeps them.
+  const declared = declaredParams[held.source ?? ""] ?? NONE;
+  const draft = useMemo<Draft>(
+    () =>
+      held.declared === declared
+        ? held
+        : { ...held, declared, rows: withDeclared(held.rows, declared) },
+    [held, declared],
+  );
   const params = draftParams(draft);
 
-  const reset = useCallback((next: SampleParams | undefined) => {
-    setDraft(draftFrom(next ?? {}));
+  const reset = useCallback((next: SampleParams | undefined, source: string | null = null) => {
+    setDraft(draftFrom(next ?? {}, source));
   }, []);
 
   // Takes the draft as finished: shows what is wrong, or passes its params on.
   const commit = (next: Draft = draft) => {
-    setDraft(checked(next));
+    // A removed or renamed row may have freed a declared name.
+    const rows = next.view === "rows" ? withMissingRows(next.rows, next.declared) : next.rows;
+    setDraft(checked({ ...next, rows }));
     const committed = draftParams(next);
     if (committed) onCommit(committed);
   };

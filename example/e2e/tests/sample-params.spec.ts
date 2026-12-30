@@ -37,11 +37,8 @@ test("designer: sample parameters feed the preview but not a by-slug render", as
       await openPreview();
       await expect(heading(first.number)).toBeVisible();
 
-      await page.getByRole("button", { name: "Add parameter" }).click();
-      await page.getByRole("textbox", { name: "Name", exact: true }).fill("id");
-      await page.getByRole("combobox", { name: "Type" }).click();
-      await page.getByRole("option", { name: "Number" }).click();
-      const value = page.getByRole("textbox", { name: "Value" });
+      // The data source declares `id`, so its row is already there.
+      const value = page.getByRole("textbox", { name: "id", exact: true });
       await value.fill(String(other.id));
       await value.blur();
       // The open Preview tab reloads on its own.
@@ -67,7 +64,7 @@ test("designer: sample parameters feed the preview but not a by-slug render", as
         .getByRole("row", { name: new RegExp(NAME) })
         .getByTitle("Edit")
         .click();
-      await expect(page.getByRole("textbox", { name: "Value" })).toHaveValue(String(other.id));
+      await expect(page.getByRole("textbox", { name: "id", exact: true })).toHaveValue(String(other.id));
       await openPreview();
       await expect(heading(other.number)).toBeVisible();
     });

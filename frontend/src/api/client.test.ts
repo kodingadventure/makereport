@@ -36,13 +36,20 @@ describe("MakeReportAPI", () => {
     mocks.delete.mockReset();
   });
 
-  it("lists data sources by unwrapping the data envelope", async () => {
+  it("lists data sources of a server that sends no parameters", async () => {
     mocks.get.mockResolvedValue({ data: { data: ["users", "orders"] } });
 
     const sources = await api.listDataSources();
 
     expect(mocks.get).toHaveBeenCalledWith("/data-sources");
-    expect(sources).toEqual(["users", "orders"]);
+    expect(sources).toEqual({ names: ["users", "orders"], params: {} });
+  });
+
+  it("lists the declared parameters with the data sources", async () => {
+    const params = { orders: [{ name: "id", type: "number" }] };
+    mocks.get.mockResolvedValue({ data: { data: ["orders"], params } });
+
+    expect(await api.listDataSources()).toEqual({ names: ["orders"], params });
   });
 
   it("tests a data source and returns schema tree", async () => {

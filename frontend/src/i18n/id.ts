@@ -107,6 +107,8 @@ export const labelsId: MakeReportLabels = {
   "settings.slugPlaceholder": "mis., invoice-default",
   "settings.dataSource": "Sumber Data",
   "settings.dataSourcePlaceholder": "Pilih sumber data",
+  "settings.fieldsErrorHint":
+    "Kalau sumber data ini butuh parameter, isi di Parameter contoh di bawah.",
   "settings.sampleParams": "Parameter contoh",
   "settings.sampleParamsDescription":
     "Hanya dipakai di designer. Aplikasimu mengirim parameternya sendiri saat mencetak.",

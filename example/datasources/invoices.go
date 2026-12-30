@@ -54,5 +54,5 @@ func InvoiceDetail(store *handlers.Store) makereport.DataSource {
 			return invoiceDetail{}, err
 		}
 		return invoiceDetail{Invoice: inv, Company: company}, nil
-	})
+	}, datasource.WithParams(makereport.DataSourceParam{Name: "id", Type: makereport.ParamNumber}))
 }

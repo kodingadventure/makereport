@@ -117,6 +117,8 @@ export const makeReportLabelsEn = {
   "settings.slugPlaceholder": "e.g., invoice-default",
   "settings.dataSource": "Data Source",
   "settings.dataSourcePlaceholder": "Select a data source",
+  "settings.fieldsErrorHint":
+    "If this data source needs parameters, enter them under Sample parameters below.",
   "settings.sampleParams": "Sample parameters",
   "settings.sampleParamsDescription":
     "Only used in the designer. Your app sends its own parameters when it prints.",
