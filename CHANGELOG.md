@@ -4,6 +4,8 @@ What changed for users of makereport, newest version first. From the second rele
 
 ## Unreleased
 
+## v0.2.0
+
 First public release of makereport, an embeddable report designer and rendering library for Go.
 
 The notes below are for code that used this library under its old name, goweasy (the 0.1.x versions, or a build of `main`). Entries that start with "From 0.1.x" were already in builds of `main`.
@@ -96,6 +98,9 @@ The notes below are for code that used this library under its old name, goweasy 
 - A template or expression that nests blocks or subexpressions more than 200 levels deep is rejected with an error. A very deep one used to stop the whole host process.
 - `round` rounds to the nearest whole number. It used to round some values up twice, such as 2.2 to 3.
 - `datasource.New` keeps integers above 2^53, such as 64-bit ids, exact. In the value `Fetch` returns, such an integer is a `json.Number`.
+- `{{#totalPages}}` in a header and `{{#page}}` in a footer no longer overwrite each other's number.
+- The list routes accept any `skip` and `limit`. A negative `skip` used to make the handler panic, and a `limit` below 1 returned every row; they now mean 0 and the default of 50.
+- `datasource.New` treats a `nil` slice as no rows. It used to fail.
 - A rejected template update no longer changes the template in `MemoryStorage`.
 - `getAuthHeaders` applies to the first requests when the designer opens on a template. Run `makereport-sync embed-types` to get the fix.
 - In the designer, text fields have a border again and a switch that is off is visible.
@@ -105,6 +110,9 @@ The notes below are for code that used this library under its old name, goweasy 
 - For builds of `main`: the PDF has the page size and orientation of the report. With Fagus, every page came out as A4 portrait.
 - A custom page with only a width or only a height prints as A4.
 - Designer saves keep the data source's `staticParams`.
+- `New Report` asks before it discards unsaved changes, and the designer page that makereport serves itself asks before the browser tab closes or reloads.
+- The HTML editor no longer adds closing tags on its own, which left a second one when you typed yours.
+- Picking the page size or orientation that is already selected keeps it.
 - Switching tabs keeps each editor's undo history, and `Format` keeps the cursor.
 - The `Assets` tab loads every image and keeps the list when you switch tabs.
 - Image thumbnails on the `Assets` tab are no longer cut off at the top, and have room inside their card.
