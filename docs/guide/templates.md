@@ -79,13 +79,56 @@ The fields of the object are at the top level, and the list is looped over by it
 {{/if}}
 ```
 
-With the data above, the date prints as `05 March 2026` (month names are in English) and the total as `USD 1,750.50`. There is no currency helper: write the currency as text next to `formatNumber`. `{{#if notes}}` leaves the paragraph out when `notes` is an empty text, `0` or missing.
+With the data above, the date prints as `05 March 2026` (month names are in English) and the total as `USD 1,750.50`. There is no currency helper: write the currency as text next to `formatNumber`. `{{#if notes}}` leaves the paragraph out when there are no notes; the next section has more on conditions.
 
 For page numbers, put this in the footer template:
 
 ```handlebars
 <div>Page {{#page}} of {{#totalPages}}</div>
 ```
+
+## Show or hide content
+
+A template can print different content depending on the data. Put a condition around any part of it: a paragraph, a table row, a whole section, or a CSS class. Conditions also work in the header and footer templates.
+
+`{{#if}}` prints its content when the value is filled in, and `{{else}}` covers the other case. An empty text, `0`, `false`, an empty list and a missing field all count as not filled in. `{{#unless}}` is the opposite of `{{#if}}`.
+
+```handlebars
+{{#if notes}}
+  <p>Notes: {{notes}}</p>
+{{else}}
+  <p>No notes.</p>
+{{/if}}
+```
+
+To compare values, use `eq` (equal), `gt` (greater than), `gte` (greater than or equal), `lt` (less than) or `lte` (less than or equal) in parentheses. Chain several cases with `{{else if}}`:
+
+```handlebars
+{{#if (eq status "Completed")}}
+  <p>Thank you for your payment.</p>
+{{else if (eq status "Pending")}}
+  <p>Please pay within 14 days.</p>
+{{else}}
+  <p>Status: {{status}}</p>
+{{/if}}
+```
+
+`eq` compares text exactly, so `"completed"` does not match `Completed`. The other four compare numbers only.
+
+Inside a loop, the condition is checked for each row. This gives large orders their own CSS class, and prints one row when the list is empty:
+
+```handlebars
+{{#each rows}}
+  <tr class="{{#if (gt amount 2000)}}large{{/if}}">
+    <td>{{customer}}</td>
+    <td>{{formatNumber amount decimals=2}}</td>
+  </tr>
+{{else}}
+  <tr><td colspan="2">No orders.</td></tr>
+{{/each}}
+```
+
+There is no `and` or `or` helper. For "and", put one `{{#if}}` inside another. For anything longer, compute a true or false field in your data source, or [register your own helper](./templates-reference.md#built-in-helpers).
 
 ## Helpers
 

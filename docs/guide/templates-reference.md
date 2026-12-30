@@ -127,7 +127,7 @@ helpers take the array positionally and the target field via a hash arg
 | Number     | `add`, `subtract`, `multiply`, `divide`, `round`, `formatNumber value decimals=2` (options below) |
 | Date       | `formatDate value "DD/MM/YYYY"`, `parseDate`         |
 | Aggregate  | `sum items field="amount"`, `avg`, `min`, `max`, `count` |
-| Comparison | `eq`, `gt`, `gte`, `lt`, `lte`, usable inline or in `{{#if (eq a b)}}` |
+| Comparison | `eq`, `gt`, `gte`, `lt`, `lte`, usable inline or in `{{#if (eq a b)}}`; see [Show or hide content](./templates.md#show-or-hide-content) |
 
 `formatNumber` takes three options: `decimals` (default `0`),
 `thousandSeparator` (default `true`; `thousandSeparator=false` prints `1234567.50`
