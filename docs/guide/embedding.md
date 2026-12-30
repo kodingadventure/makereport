@@ -182,7 +182,8 @@ inherit your theme. To match it, pass the theme yourself:
 
 Your theme is merged into the widget's own, except for `theme.components.Portal`: the widget
 always sets that itself, so that modals and dropdowns stay inside its own container (see
-[Styling and Mantine portals](#styling-and-mantine-portals)).
+[Styling and Mantine portals](#styling-and-mantine-portals)). Several designers on one page can
+each have their own theme.
 
 The widget does not follow your app's light or dark mode by itself either, and it keeps its
 own setting under its own local-storage key. Pass `colorScheme` to keep the two in step:
@@ -196,7 +197,7 @@ function DesignerPage() {
 }
 ```
 
-Without it, the widget stays in light mode. Its CSS variables and its
+`"auto"` follows the system setting. Without `colorScheme`, the widget stays in light mode. Its CSS variables and its
 `data-mantine-color-scheme` attribute are set on its own elements and not on `<html>`, so it
 does not change the colors of your page.
 

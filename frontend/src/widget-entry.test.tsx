@@ -100,7 +100,8 @@ describe("MakeReportDesignerElement theme passthrough", () => {
     expect(themeCapture.forceColorScheme).toBeUndefined();
     expect(themeCapture.rootElement).not.toBe(document.documentElement);
     expect(themeCapture.rootElement?.getAttribute("data-makereport-designer")).toBe("");
-    expect(themeCapture.cssVariablesSelector).toBe("[data-makereport-designer]");
+    expect(themeCapture.cssVariablesSelector).toMatch(/^\[data-makereport-instance="\d+"\]$/);
+    expect(themeCapture.rootElement?.matches(themeCapture.cssVariablesSelector!)).toBe(true);
   });
 
   it("forces the requested light/dark scheme, scoped to the widget's own root element", () => {
@@ -113,13 +114,97 @@ describe("MakeReportDesignerElement theme passthrough", () => {
     expect(themeCapture.rootElement).not.toBe(document.documentElement);
   });
 
-  it("does not force a scheme for 'auto', letting the system preference apply", () => {
+  it("keeps each designer's theme variables to its own elements, portal included", () => {
+    const first = {
+      selector: themeCapture.cssVariablesSelector!,
+      root: themeCapture.rootElement!,
+      portal: themeCapture.theme?.components?.Portal?.defaultProps?.target as HTMLElement,
+    };
+    const other = document.createElement("makereport-designer") as ThemedElement;
+    act(() => {
+      document.body.appendChild(other);
+    });
+    const otherSelector = themeCapture.cssVariablesSelector!;
+    const otherPortal = themeCapture.theme?.components?.Portal?.defaultProps?.target as HTMLElement;
+
+    expect(first.root.matches(first.selector)).toBe(true);
+    expect(first.portal.matches(first.selector)).toBe(true);
+    expect(first.root.matches(otherSelector)).toBe(false);
+    expect(first.portal.matches(otherSelector)).toBe(false);
+    expect(otherPortal.matches(otherSelector)).toBe(true);
+
+    act(() => {
+      other.remove();
+    });
+  });
+});
+
+describe("MakeReportDesignerElement colorScheme auto", () => {
+  const originalMatchMedia = window.matchMedia;
+  let systemIsDark: boolean;
+  let listeners: Set<(event: MediaQueryListEvent) => void>;
+  let el: ThemedElement;
+
+  const shownScheme = () => themeCapture.rootElement?.getAttribute("data-mantine-color-scheme");
+  const portalScheme = () =>
+    (
+      themeCapture.theme?.components?.Portal?.defaultProps?.target as HTMLElement | undefined
+    )?.getAttribute("data-mantine-color-scheme");
+  const setSystemDark = (dark: boolean) =>
+    act(() => {
+      systemIsDark = dark;
+      for (const listener of listeners) listener({ matches: dark } as MediaQueryListEvent);
+    });
+  const mount = (colorScheme: MantineColorScheme) => {
+    el = document.createElement("makereport-designer") as ThemedElement;
+    el.colorScheme = colorScheme;
+    act(() => {
+      document.body.appendChild(el);
+    });
+  };
+
+  beforeEach(() => {
+    systemIsDark = true;
+    listeners = new Set();
+    window.matchMedia = ((query: string) => ({
+      ...originalMatchMedia(query),
+      get matches() {
+        return query.includes("prefers-color-scheme: dark") && systemIsDark;
+      },
+      addEventListener: (_: string, fn: (event: MediaQueryListEvent) => void) => {
+        if (query.includes("prefers-color-scheme: dark")) listeners.add(fn);
+      },
+      removeEventListener: (_: string, fn: (event: MediaQueryListEvent) => void) => {
+        listeners.delete(fn);
+      },
+    })) as typeof window.matchMedia;
+  });
+
+  afterEach(() => {
+    act(() => {
+      el.remove();
+    });
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it("follows the system as the first value, and when the system changes", () => {
+    mount("auto");
+    expect(shownScheme()).toBe("dark");
+    expect(portalScheme()).toBe("dark");
+    setSystemDark(false);
+    expect(shownScheme()).toBe("light");
+    expect(portalScheme()).toBe("light");
+  });
+
+  it.each(["light", "dark"] as const)("follows the system after a change from %s", (before) => {
+    systemIsDark = before === "light";
+    mount(before);
+    expect(shownScheme()).toBe(before);
     act(() => {
       el.colorScheme = "auto";
     });
-
-    expect(themeCapture.forceColorScheme).toBeUndefined();
-    expect(themeCapture.defaultColorScheme).toBe("auto");
+    expect(shownScheme()).toBe(before === "light" ? "dark" : "light");
+    expect(portalScheme()).toBe(shownScheme());
   });
 });
 
