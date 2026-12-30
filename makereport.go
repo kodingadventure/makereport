@@ -231,7 +231,7 @@ func (e *Engine) ValidateExpression(_ context.Context, expression string) error 
 	if strings.TrimSpace(expression) == "" {
 		return PublicError(errors.New("expression is empty"))
 	}
-	if _, err := raymond.Parse(expression); err != nil {
+	if _, err := handlebars.Parse(expression); err != nil {
 		return PublicError(err)
 	}
 	return nil
@@ -480,7 +480,7 @@ func (e *Engine) renderRawTemplateWithHelpers(
 		return "", nil
 	}
 	tplStr = pageTokens.Replace(tplStr)
-	tpl, err := raymond.Parse(tplStr)
+	tpl, err := handlebars.Parse(tplStr)
 	if err != nil {
 		return "", err
 	}

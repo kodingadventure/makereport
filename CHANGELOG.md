@@ -74,6 +74,7 @@ The notes below are for code that used this library under its old name, goweasy 
 
 ### Fixed
 
+- A template or expression that nests blocks or subexpressions more than 200 levels deep is rejected with an error. A very deep one used to stop the whole host process.
 - For builds of `main`: the PDF has the page size and orientation of the report. With Fagus, every page came out as A4 portrait.
 - A custom page with only a width or only a height prints as A4.
 - Designer saves keep the data source's `staticParams`.
