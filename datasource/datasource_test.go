@@ -2,6 +2,7 @@ package datasource_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 
@@ -169,4 +170,30 @@ func TestNew_Fetch_NilPointerAndMapStayErrors(t *testing.T) {
 		assert.Nil(t, result)
 		assert.Error(t, err)
 	}
+}
+
+func TestNew_Fetch_KeepsLargeIntegersExact(t *testing.T) {
+	type row struct {
+		ID    int64          `json:"id"`
+		Max   uint64         `json:"max"`
+		Small int            `json:"small"`
+		Price float64        `json:"price"`
+		Sub   map[string]any `json:"sub"`
+	}
+	ds := datasource.New(func(_ context.Context, _ map[string]interface{}) ([]row, error) {
+		return []row{{
+			ID: 9007199254740993, Max: 18446744073709551615, Small: 7, Price: 1.5,
+			Sub: map[string]any{"ids": []int64{-9007199254740993}},
+		}}, nil
+	})
+
+	result, err := ds.Fetch(context.Background(), nil)
+	assert.NoError(t, err)
+	assert.Equal(t, []map[string]interface{}{{
+		"id":    json.Number("9007199254740993"),
+		"max":   json.Number("18446744073709551615"),
+		"small": 7.0,
+		"price": 1.5,
+		"sub":   map[string]interface{}{"ids": []interface{}{json.Number("-9007199254740993")}},
+	}}, result)
 }

@@ -14,4 +14,4 @@ Users of the old path change their import path to the new one. The first release
 
 ## Consequences
 
-Every import of `github.com/budiadiono/goweasy` must be rewritten once. The frozen repository stays available so old tags keep resolving, but it receives no new releases.
+Every import of `github.com/budiadiono/goweasy` must be rewritten once. The frozen repository stays available to its existing users, who have access to it, so their old tags keep resolving. It receives no new releases.

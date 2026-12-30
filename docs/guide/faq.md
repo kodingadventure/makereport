@@ -1,7 +1,5 @@
 # FAQ
 
-This page answers one question: what do you do when something does not work?
-
 ## Download PDF fails, or Fagus is not found
 
 makereport makes PDFs with the Fagus program: `fagus` on `PATH` unless the `MAKEREPORT_PDF_ENGINE` environment variable or `SetPDFEngine` names another. The designer shows why it cannot run: not found, not allowed to run, not Fagus, too old, or failed while rendering. A program in a folder mounted with `noexec` is not allowed to run, so move it to a folder that allows programs. Install Fagus 1.5 or newer and point makereport at it. See [PDF engine setup](./pdf-engine.md) and [Requirements](https://github.com/kodingadventure/makereport/blob/main/README.md#requirements). The preview does not need Fagus, so it keeps working.
@@ -30,7 +28,7 @@ Either. The root package uses only `net/http`. Fiber v3 is supported through `fi
 
 ## Can I put the designer inside my React app?
 
-Yes. makereport serves the designer as a custom element, and the guide shows a small React wrapper. See [Embedding the designer as a React component](./embedding.md).
+Yes. makereport serves the designer as a custom element, which you can wrap in a small React component. See [Embedding the designer as a React component](./embedding.md).
 
 ## How does the browser send my auth token?
 

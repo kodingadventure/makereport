@@ -33,7 +33,8 @@ tasks:
       cache: false
       runInCI: false # not part of `moon ci`; see plan notes
 
-  # Writes PNGs to docs/guide/assets/; run by hand when the designer UI changes.
+  # Writes the guide PNGs and the README GIF to docs/guide/assets/; run by hand
+  # when the designer UI changes.
   screenshots:
     command: "npm run screenshots"
     deps:

@@ -9,13 +9,13 @@ const HELPERS: { label: string; detail: string }[] = [
   ["trim", "trim str"],
   ["concat", "concat a b"],
   ["substr", "substr str start length"],
-  ["split", "split str sep index"],
+  ["split", "split str sep"],
   ["add", "add a b"],
   ["subtract", "subtract a b"],
   ["multiply", "multiply a b"],
   ["divide", "divide a b"],
-  ["round", "round value decimals"],
-  ["formatNumber", `formatNumber value decimals=2 locale="id"`],
+  ["round", "round value"],
+  ["formatNumber", "formatNumber value decimals=2"],
   ["formatDate", `formatDate value "DD/MM/YYYY"`],
   ["parseDate", "parseDate value"],
   ["sum", `sum items field="amount"`],
@@ -30,9 +30,9 @@ const HELPERS: { label: string; detail: string }[] = [
   ["lte", "lte a b"],
 ].map(([label, detail]) => ({ label, detail }));
 
-// parseHelperArgs splits a detail signature (e.g. `formatNumber value
-// decimals=2 locale="id"`) into arg tokens, dropping the helper name.
-// Quoted tokens stay intact so `locale="id"` is one placeholder, not two.
+// parseHelperArgs splits a detail signature (e.g. `sum items field="amount"`)
+// into arg tokens, dropping the helper name. Quoted tokens stay intact so
+// `formatDate value "DD/MM/YYYY"` has two placeholders.
 function parseHelperArgs(detail: string): string[] {
   const rest = detail.slice(detail.indexOf(" ") + 1);
   return rest === detail ? [] : (rest.match(/"[^"]*"|\S+/g) ?? []);

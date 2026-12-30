@@ -1,11 +1,9 @@
 # REST API
 <!-- {% raw %} -->
 
-This page answers one question: which HTTP routes does `Handler()` serve, and how do they report errors?
-
-Mounted under `/api` by `Handler()` (`api.go`), alongside the
-embedded designer UI as a SPA fallback on all other paths (or under a prefix —
-see [Mounting under a non-root path](./mounting.md#mounting-under-a-non-root-path)):
+`Handler()` serves these routes under `/api` and the designer on every other path.
+With a [base path](./mounting.md#mounting-under-a-non-root-path) such as
+`/designer`, they are under `/designer/api`:
 
 | Method | Path                                    | Purpose                                            |
 | ------ | ---------------------------------------- | --------------------------------------------------- |
@@ -31,17 +29,18 @@ see [Mounting under a non-root path](./mounting.md#mounting-under-a-non-root-pat
 | POST   | `/api/render/pdf-by-slug/:slug`          | Same, → PDF bytes                                    |
 | POST   | `/api/render/validate-expression`        | Parse-check a standalone Handlebars expression        |
 
-Rendering never requires a stored template — `config` and `data` (or a
-`dataSource` reference) are provided inline in the request body, so you can
-render ad hoc without going through the CRUD endpoints at all. Programmatic
-callers (no HTTP) use `Engine.RenderHTML` / `Engine.RenderPDF` directly.
+You can render without storing a template first: send `config` and `data` (or a
+`dataSource` reference) in the request body. Go code can skip HTTP and call
+`Engine.RenderHTML` or `Engine.RenderPDF`.
 
 The by-slug endpoints render a stored template. Anyone who can call them can
-supply their own `data` or `staticParams` in the body. When the output is an
-official document (invoice, receipt) that must only contain what the stored
-template's data source returns, call `SetAllowSlugClientData(false)`: such
+supply their own `data` or `staticParams` in the body. If an official
+document (invoice, receipt) must only contain what the stored template's data
+source returns, call `SetAllowSlugClientData(false)`: such
 requests then get `403`, and an empty body renders from the template's stored
-`staticParams`. Put authentication in front of these routes either way.
+`staticParams`. This protects the by-slug routes only: `/api/render/pdf` and the
+template routes accept any content, so do not let the same callers reach those.
+Put authentication in front of all of them either way.
 
 ## Requests and responses
 
@@ -54,7 +53,36 @@ rescan routes answer `204` with no body.
 The paginated lists take `skip` (default `0`; a negative value becomes `0`) and
 `limit` (default `50`; a value below `1` becomes `50` and a value above `100`
 becomes `100`). They answer `{"data": [...], "skip": 0, "limit": 50}` with the
-values used.
+values used. `data` is `[]` when there is nothing to list, or `null` if your own
+storage returns a nil slice.
+
+### Test a data source
+
+`POST /api/data-sources/:type/test-fetch` needs a JSON body. `params` goes to
+`Fetch`:
+
+```json
+{ "params": { "limit": 5 } }
+```
+
+The answer has the rows and the fields that makereport found in them:
+
+```json
+{
+  "success": true,
+  "sampleData": [{ "amount": 1500, "id": "ORD-001" }],
+  "schemaTree": [
+    {
+      "path": "rows",
+      "type": "array",
+      "children": [
+        { "path": "rows.[0].amount", "type": "number" },
+        { "path": "rows.[0].id", "type": "string" }
+      ]
+    }
+  ]
+}
+```
 
 ### Create a template
 
@@ -140,26 +168,36 @@ curl -F id=company-logo -F file=@logo.png \
 { "id": "company-logo", "name": "logo.png", "mimeType": "image/png", "size": 70, "width": 1, "height": 1 }
 ```
 
+makereport detects the type from the content. PNG, JPEG, GIF, WebP and BMP files
+work. An SVG file is refused with `file-type-unsupported`: put it in the
+[image folder](./fonts-and-images.md#images-from-a-folder) instead. Font files and
+binary files of an unknown type are accepted too, but they are of no use here.
+
 ### Validate an expression
 
 Send `{"expression": "{{formatNumber amount decimals=2}}"}`. The answer is
 `200` whether the expression parses or not: `{"valid": true}`, or
-`{"valid": false, "error": "..."}`. Only a body that is not valid JSON, or one
-over the [size limit](./mounting.md#request-body-limit), gets an error status.
+`{"valid": false, "error": "..."}`. Only a body that is not valid JSON, one whose
+`expression` is not a string, or one over the
+[size limit](./mounting.md#request-body-limit) gets an error status.
 
 ## Errors
 
 Failures are answered with the matching HTTP status and a JSON body
-`{"error": "<message>", "code": "<code>", "params": {...}}`. `error` is always an
-English message; `code` is a stable identifier the designer translates (see
-[Translating the designer](./embedding.md#translating-the-designer));
+`{"error": "<message>", "code": "<code>", "params": {...}}`. The exception is a known
+path with the wrong method, which gets a plain-text `405`. `error` is a message,
+in English unless it is your own `PublicError`; `code` is a stable identifier the designer translates (see
+[Labels](./embed-reference.md#labels));
 `params` holds the values that go into the text and is left out when empty. The message depends on where the error came from:
 
 - Errors makereport raises itself are sent as-is: invalid input (`Invalid request
   body`, which the by-slug routes spell `invalid request body`; `slug is
   required`; an unknown data source or slug), and template
   errors from Handlebars parsing or rendering, so the designer can show a typo
-  to the template author.
+  to the template author. An error that one of your own helpers panics with is a
+  template error too, and its text is sent.
+- An `AssetStorage` error that wraps `ErrInvalidAssetID` or `ErrAssetIDExists` is
+  sent with all the text around it.
 - A PDF engine that cannot render answers `503` with the message
   `PDF engine unavailable: <reason>` and a `pdf-engine-*` code. The engine path
   and its output are logged, never sent.
@@ -168,6 +206,10 @@ English message; `code` is a stable identifier the designer translates (see
   details, so the caller only gets `internal error` (5xx) or the HTTP status
   text such as `Bad Request` (4xx). The original error is logged with
   `log/slog`; route it with `engine.SetLogger(slog.New(...))`.
+
+Exceptions: a rescan without a configured folder answers
+`500` with `internal error`; the log has the reason. A `Fetch` result of the wrong
+shape sends its message without a `code`.
 
 Codes makereport raises itself (the list only grows; a code is never renamed):
 

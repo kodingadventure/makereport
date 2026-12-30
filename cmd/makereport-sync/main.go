@@ -43,8 +43,9 @@ Usage:
 
 Flags:
 
-  --out    Destination directory for makereport-designer.tsx and
-           makereport-designer-elements.d.ts (required).
+  --out    Destination directory for makereport-designer.tsx,
+           makereport-designer-elements.d.ts and
+           makereport-designer-labels.ts (required).
   --check  Don't write anything; exit non-zero if the destination files are
            missing or differ from the embedded source. Intended for CI
            drift checks after bumping the makereport version.

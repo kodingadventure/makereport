@@ -1,8 +1,6 @@
 # Go API
 <!-- {% raw %} -->
 
-This page answers one question: how do you use makereport from Go code and replace its parts?
-
 ## Programmatic usage
 
 ```go
@@ -49,7 +47,7 @@ func main() {
 }
 ```
 
-Or render directly, with no HTTP layer at all:
+Or render without HTTP:
 
 ```go
 config := &makereport.ReportConfig{
@@ -59,14 +57,27 @@ html, err := engine.RenderHTML(ctx, config, map[string]any{"name": "World"})
 pdfBytes, err := engine.RenderPDF(ctx, config, map[string]any{"name": "World"})
 ```
 
-See `example_test.go` for runnable versions and `example/` for a fuller app
-with several data sources (see
+The data can also be a struct or a slice; `json` tags name the fields, and a slice
+reaches the template as `rows`. To print what a data source returns, fetch it
+first. With `orders` from [Data sources from a function](#data-sources-from-a-function):
+
+```go
+data, err := orders.Fetch(ctx, map[string]any{"customer": "Jane Smith"})
+if err != nil {
+	return err
+}
+pdfBytes, err := engine.RenderPDF(ctx, config, data)
+```
+
+[`example_test.go`](https://github.com/kodingadventure/makereport/blob/main/example_test.go)
+has more: serving with `net/http` and Fiber, a `Storage` that keeps templates in
+files, and checking the PDF engine. `example/` is a fuller app with several data
+sources (see
 [Running the example app](https://github.com/kodingadventure/makereport/blob/main/CONTRIBUTING.md#running-the-example-app)).
 
 ## Data sources from a function
 
-The `datasource` package turns a Go function into a `DataSource`, so you do not
-write the two methods yourself:
+The `datasource` package turns a Go function into a `DataSource`:
 
 ```go
 orders := datasource.New(
@@ -85,6 +96,9 @@ object, or a slice, which reaches it as `rows`. The result goes through
 `encoding/json`, so `json` tags name the fields. A `nil` slice means no rows.
 A `nil` pointer or map is an error. Without `WithTestConnection` the connection
 test always succeeds.
+
+The designer shows only a general message when the function fails. To show your own,
+such as `invoice not found`, return `makereport.PublicError(err)`.
 
 ## PDF engine
 
@@ -117,7 +131,8 @@ for _, e := range makereport.FindPDFEngines(ctx) { // ready engines first
   and returns a `PDFEngineInfo` (`Path`, `Kind`, `Version`, `Problem`). Its
   error is a `*PDFEngineError`, non-nil exactly when `Problem` is.
 - `FindPDFEngines(ctx)` probes `PATH` and common install locations and lists
-  every engine it finds, ready ones first, then by highest version. It runs the
+  the engines it finds, ready ones first, then by highest version. A file that
+  the system does not allow to run is left out. It runs the
   candidates, so it can take a few seconds. On Windows it looks on `PATH` only:
   elsewhere, point `SetPDFEngine` at your `fagus.exe`.
 - `PDFEngineError.Code` is one of `PDFEngineNotFound`, `PDFEngineNotExecutable`,
@@ -126,7 +141,9 @@ for _, e := range makereport.FindPDFEngines(ctx) { // ready engines first
   server details: show them to operators, not to end users.
 - `PDFEngineKindFagus` is the value of `Kind`. The list may grow.
 - `IsTemplateError(err)` tells a broken template (its message is written for
-  the template author) from a PDF engine or other failure.
+  the template author) from a PDF engine or other failure. An error that one of
+  your own helpers panics with counts as a broken template too, so keep secrets
+  out of it.
 - For how the HTTP API reports an engine error or a broken template, see
   [Errors](./rest-api.md#errors).
 
@@ -136,8 +153,8 @@ for _, e := range makereport.FindPDFEngines(ctx) { // ready engines first
 | ------------- | --------------------------------- | ---------------------------------------------------- |
 | `Storage`     | `MemoryStorage` (in-process map)  | Persist templates; see [Storage](#storage) |
 | `DataSource`  | none (you register your own)      | `Fetch(params)` returns rows or a single object + `TestConnection()`; schema is auto-inferred, no manual field declarations |
-| `AssetStorage` | none (built-in: `NewLocalAssetStorage(dir)`) | Store uploaded images and resolve them for `{{asset}}` — `Create`/`Get`/`List`/`Delete`/`ResolveURL`; must leave font faces out of `List` |
-| `FontStorage` | none (`LocalAssetStorage` implements it too) | Font records for `@font-face` — `CreateFont`/`GetFont`/`ListFonts`/`DeleteFont` |
+| `AssetStorage` | none (built-in: `NewLocalAssetStorage(dir)`) | Store uploaded images and resolve them for `{{asset}}`: `Create`/`Get`/`List`/`Delete`/`ResolveURL`; must leave font faces out of `List` |
+| `FontStorage` | none (`LocalAssetStorage` implements it too) | Font records for `@font-face`: `CreateFont`/`GetFont`/`ListFonts`/`DeleteFont` |
 | `PDFGenerator`| built-in (runs Fagus)             | `Generate(ctx, html) ([]byte, error)`; default runs a [PDF engine](#pdf-engine) (`MAKEREPORT_PDF_ENGINE`, else `fagus`; set one with `SetPDFEngine`); implements `PolicyAwarePDFGenerator` |
 
 Swap any of them with `engine.SetStorage(...)`, `engine.RegisterDataSource(name, ...)`,
@@ -161,17 +178,38 @@ type Storage interface {
 }
 ```
 
+### Start with a template
+
+To ship a report with your app, put it in the storage at startup. It then appears in
+the designer's report list:
+
+```go
+t := makereport.NewTemplate("Invoice", "invoice") // report name, data source name
+t.Slug = "invoice"
+t.Config.RawHTML = `<h1>Invoice {{number}}</h1>`
+
+templates := makereport.NewMemoryStorage()
+if err := templates.Create(ctx, t); err != nil {
+	log.Fatal(err)
+}
+engine.SetStorage(templates)
+```
+
+With a storage that survives a restart, create the template only when `GetBySlug`
+returns `ErrNotFound`. To print the report with the changes people made in the
+designer, render the stored template: pass `&t.Config` of the one `GetBySlug`
+returns to `RenderPDF`.
+
 ## Storage error contract
 
-- The template `Storage` has a strict error contract (see
-  [ADR 0019](https://github.com/kodingadventure/makereport/blob/main/docs/adr/0019-storage-error-contract.md)). `Get`, `GetBySlug`,
-  `Update` and `Delete` wrap `makereport.ErrNotFound` for an unknown id or slug,
+- In a template `Storage`, `Get`, `GetBySlug`, `Update` and `Delete` wrap `makereport.ErrNotFound` for an unknown id or slug,
   and the API answers `404`. `Create` and `Update` wrap `makereport.ErrSlugInUse`
   when a non-empty slug belongs to another template, and the API answers
   `409`. Any other error is a failure and answers `500`; it is logged, not
   shown. The API sets `CreatedAt` and `UpdatedAt`; a `Storage` stores them as
   given. A `Storage` that returns a plain error for an unknown id produces
-  `500`.
+  `500`. See
+  [ADR 0019](https://github.com/kodingadventure/makereport/blob/main/docs/adr/0019-storage-error-contract.md).
 - `DELETE /api/assets/{id}` answers `404` for an unknown id when the
   `AssetStorage` returns an error wrapping `makereport.ErrNotFound`
   (`LocalAssetStorage` does); other errors stay `500`.
@@ -185,6 +223,15 @@ and an ID that is taken by returning `makereport.ErrAssetIDExists`. The API
 answers `400` and `409`, and sends the error's text to the caller, including any
 text you wrap around it.
 
+makereport uses these optional methods when your storage has them:
+
+| Method | What it enables |
+| --- | --- |
+| `ReadContent(ctx context.Context, id string) (io.ReadCloser, *Asset, error)` | `GET /api/assets/{id}/content`, which the thumbnails on the `Assets` tab load. Without it that route answers `501`. |
+| `RescanImages(ctx context.Context) error` | `POST /api/images/rescan`; `501` without it. |
+| `RescanFonts(ctx context.Context) error` | `Refresh` on the `Fonts` tab; `501` without it. |
+| `SetPublicBaseURL(url string)` | Receives the value of `SetBaseURL`. |
+
 ## Base URL
 
 `SetBaseURL` is optional. Without it, the preview embeds images as `data:` URIs.
@@ -196,7 +243,7 @@ engine.SetBasePath("/designer")
 engine.SetBaseURL("https://host/designer")
 ```
 
-The URL must include the base path, with no trailing slash. Without the base
-path, those image URLs answer `404`.
+The URL must include the base path, or those image URLs answer `404`. Leave out
+the trailing slash.
 
 <!-- {% endraw %} -->

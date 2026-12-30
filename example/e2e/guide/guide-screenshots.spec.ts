@@ -51,12 +51,6 @@ test("guide screenshots: designer walkthrough", async ({ page }) => {
     await shoot(page, "editor-html");
   });
 
-  await test.step("editor-header-footer", async () => {
-    await tab("Header & Footer").click();
-    await expect(tab("Header & Footer")).toHaveAttribute("aria-selected", "true");
-    await shoot(page, "editor-header-footer");
-  });
-
   await test.step("assets-panel", async () => {
     await tab("Assets").click();
     await expect(tab("Assets")).toHaveAttribute("aria-selected", "true");
@@ -92,4 +86,16 @@ test("guide screenshots: designer walkthrough", async ({ page }) => {
     await expect(page.getByText("Some fields resolved to nothing")).toBeVisible();
     await shoot(page, "preview-warnings"); // never saved: the edit stays in the browser
   });
+});
+
+test("guide screenshots: header and footer", async ({ page }) => {
+  await page.goto("/designer/");
+  await page
+    .getByRole("row", { name: /Continuation Notice Demo/ }) // it has both a header and a footer
+    .getByTitle("Edit")
+    .click();
+  await page.getByRole("tab", { name: "Header & Footer", exact: true }).click();
+  const panel = page.getByRole("tabpanel", { name: "Header & Footer" });
+  await expect(panel.getByRole("textbox").first()).toContainText("demo-header");
+  await shoot(page, "editor-header-footer");
 });

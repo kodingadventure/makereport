@@ -2,7 +2,7 @@
 
 Embedding hosts need to restyle parts of the designer beyond its outer container: the side panels, the editor tabs, the code editors and the preview. Mantine's `theme.components` reaches Mantine components, but not the layout nodes the widget builds around them, and not CodeMirror.
 
-We decided that hosts style the widget's inner parts through named seams in the `styles` and `classNames` props. The seams are listed as the `MakeReportDesignerPart` union in `makereport-designer-elements.d.ts` (`root`, `header`, `editorArea`, `sidePanelLeft`, `sidePanelRight`, `tabs`, `codeEditor`, `previewPanel`), and `styles` and `classNames` are typed as `Partial<Record<MakeReportDesignerPart, …>>`. The list is additive: seams may be added, never renamed or removed. A collapsed side panel always keeps its 40px width, so the user can reopen it.
+We decided that hosts style the widget's inner parts through named seams in the `styles` and `classNames` props. The seams are listed as the `MakeReportDesignerPart` union in `makereport-designer-elements.d.ts` (`root`, `header`, `editorArea`, `sidePanelLeft`, `sidePanelRight`, `tabs`, `codeEditor`, `previewPanel`), and `styles` and `classNames` are typed as `Partial<Record<MakeReportDesignerPart, …>>`. The list is additive: seams may be added, never renamed or removed. A collapsed side panel keeps a rail, so the user can reopen it: 40px wide unless the host sets `--makereport-panel-rail-width`.
 
 ## Considered Options
 

@@ -390,10 +390,10 @@ func (s *LocalAssetStorage) ReadContent(_ context.Context, id string) (io.ReadCl
 	return f, asset, nil
 }
 
-// ResolveURL implements the three branches from ADR 0001 / business rule 2:
+// ResolveURL turns an asset ID into a reference a render can load:
 // forPDF=true returns a file:// path the built-in PDF generator reads and
-// inlines; forPDF=false returns an HTTP reference when PublicBaseURL is set,
-// else a base64 data: URI built from the stored bytes.
+// inlines; forPDF=false returns an HTTP reference for an uploaded asset when
+// PublicBaseURL is set, else a base64 data: URI built from the stored bytes.
 //
 // When asset.Path is set (filesystem-discovered assets like fonts), the
 // original file path is used directly — no copy was made.
@@ -503,9 +503,8 @@ func (s *LocalAssetStorage) SetFontDirectory(dir string) {
 // fully replaces every Font/Asset record the previous scan created with
 // what's on disk right now — the directory is the sole source of truth, so a
 // record whose file was deleted or renamed doesn't linger pointing at
-// nothing. Faces are stored as Assets via s.Create (a fresh UUID per face,
-// same path the old HTTP upload flow used), and families are registered via
-// s.CreateFont, using the groupByFamily/assignSlots mapping.
+// nothing. Each face becomes an Asset with a fresh UUID that points at the
+// original file (no copy is made), and each family becomes a Font.
 func (s *LocalAssetStorage) RescanFonts(ctx context.Context) error {
 	s.mu.RLock()
 	dir := s.fontDir

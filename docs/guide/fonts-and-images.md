@@ -1,9 +1,7 @@
 # Fonts & images
 <!-- {% raw %} -->
 
-This page answers one question: how do you use your own fonts and logos in a report?
-
-Both come from places your server controls, so a template cannot reach for anything the server has not agreed to serve. Fonts and images can each come from a folder. Images can also be uploaded in the designer.
+Fonts and images can each come from a folder on your server. Images can also be uploaded in the designer.
 
 ## Set up a storage for both
 
@@ -20,9 +18,11 @@ engine.SetFontStorage(assets)
 
 Do this at startup, before you serve requests.
 
+Two size limits apply. An upload may be 4 MiB in all; raise it with [`SetMaxBodySize`](./mounting.md#request-body-limit). A font or image over 10 MiB, or whatever would take a report over 50 MiB, is left out of the PDF without a message, although the preview shows it. Some fonts for Chinese, Japanese or Korean are larger than that. Raise the PDF limits with `engine.SetPDFFetchLimits`; see [Security](./security.md#remote-images-and-fonts).
+
 ## Fonts
 
-makereport auto-discovers font files from a directory you configure at startup. There is no upload step: drop the files into a folder organized by family and makereport registers them automatically. Point makereport at the folder and scan once at startup:
+Fonts come from a folder; there is no upload. Point makereport at the folder and scan it at startup:
 
 ```go
 assets.SetFontDirectory("./fonts")
@@ -31,7 +31,7 @@ if err := assets.RescanFonts(context.Background()); err != nil {
 }
 ```
 
-The directory structure should be flat — one folder per family, font files inside:
+Use one folder per family, with the font files directly inside it:
 
 ```
 fonts/
@@ -47,7 +47,9 @@ fonts/
 
 Fonts are read only from a folder on disk. If you ship fonts inside your binary (for example with `embed.FS`), write them to a folder at startup and pass that folder to `assets.SetFontDirectory`.
 
-makereport reads `.ttf`, `.otf`, `.woff` and `.woff2` files. `RescanFonts` reads each file's SFNT metadata to detect family, weight, and style, then groups them into the 4-slot model (Regular, Bold, Italic, BoldItalic). A file whose metadata cannot be read, such as WOFF2, is identified by its file name. Variable fonts are supported — a variable font file fills the Regular or Italic slot and carries a `font-weight` range for interpolation.
+makereport reads `.ttf`, `.otf`, `.woff` and `.woff2` files. `RescanFonts` reads each file's SFNT metadata to detect family, weight, and style, then groups them into the 4-slot model (Regular, Bold, Italic, BoldItalic). A variable font works as TTF, OTF or WOFF: the file fills the Regular or Italic slot and covers its whole range of weights.
+
+The metadata of a WOFF2 file is not read. makereport takes the family and style from the file name, so call it `Lato-Regular.woff2`, `Lato-Bold.woff2` and so on. A variable WOFF2 file is used as one fixed weight.
 
 Other weights, such as Light or Medium, go into the nearest slot: up to 550 counts for Regular or Italic, above that for Bold or BoldItalic. A slot holds one file, and the file closest to 400 or 700 wins it. A file that gets no slot is skipped without a warning, and so is a family with no file for the Regular slot.
 
@@ -77,13 +79,13 @@ if err := assets.RescanFonts(ctx); err != nil {
 }
 ```
 
-Each rescan does a full clear and rebuild — fonts removed from the directory are de-registered, new ones are picked up.
+A rescan starts from scratch, so fonts you removed from the folder are gone too.
 
 ## Images from a folder
 
-makereport can also discover image files from a directory, deriving human-readable asset IDs from filenames. Use this for logos, icons, and other static images referenced in templates via `{{asset "..."}}`.
+Each image file in the folder gets an asset ID from its name, which templates use with `{{asset "..."}}`.
 
-Put all image files in one flat folder and scan it, the same way:
+The scan takes `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp` and `.svg` files and ignores the rest. Put them in one flat folder and scan it:
 
 ```go
 assets.SetImageDirectory("./images")
@@ -110,9 +112,9 @@ Filenames are normalized into valid asset IDs:
 
 A file whose name does not give a valid ID, such as `logo.v2.png` with its extra dot, is skipped without a warning.
 
-Two files normalizing to the same ID (e.g. `Logo.png` vs `logo.PNG`) cause a scan error — rename or remove the duplicate.
+Two files normalizing to the same ID (e.g. `Logo.png` vs `logo.PNG`) cause a scan error. Rename or remove one of them.
 
-After you add or remove files, call `POST /api/images/rescan` (no body) to re-scan. Each rescan does a full clear and rebuild.
+After you add or remove files, call `POST /api/images/rescan` (no body) to re-scan.
 
 ## Use an image in a template
 
@@ -127,11 +129,11 @@ On the `HTML Template` and `Header & Footer` tabs, typing `{{` also offers your 
 
 ## Upload an image in the designer
 
-The `Assets` tab uploads a one-off image. Pick a file and choose an asset ID (lowercase letters, numbers and hyphens). `Insert` adds the `<img>` tag for it where your cursor last was, in the template, header or footer, or at the end of the template if you have not clicked in an editor yet.
+The `Assets` tab uploads a one-off image. Pick a PNG, JPEG, GIF or WebP file and choose an asset ID (lowercase letters, numbers and hyphens). SVG files cannot be uploaded; put them in the [image folder](#images-from-a-folder). `Insert` adds its `<img>` tag; [Assets](./designer-tour.md#assets) says where it goes.
 
 ![The Assets tab showing one image with its ID, its size, an Insert button and a delete button, and an Upload image button.](./assets/assets-panel.png)
 
-Uploaded files are stored in the `baseDir` you pass to `NewLocalAssetStorage` (`./assets` above) — the asset ID becomes the filename. Each upload also gets a small metadata file next to it (`company-logo.meta.json`: original name, MIME type, size, dimensions, creation time):
+Uploaded files are stored in the `baseDir` you pass to `NewLocalAssetStorage` (`./assets` above), with the asset ID as the file name. Each upload also gets a small metadata file next to it (`company-logo.meta.json`: original name, MIME type, size, creation time, and the dimensions of a PNG, JPEG or GIF):
 
 ```
 ./assets/
@@ -139,12 +141,9 @@ Uploaded files are stored in the `baseDir` you pass to `NewLocalAssetStorage` (`
   company-logo.meta.json  ← its metadata
 ```
 
-The `Assets` tab is rebuilt from `baseDir` when the app restarts, so uploaded images survive a restart. Don't delete the `*.meta.json` files by hand: without one, the asset still shows up but is named after its ID and its original filename is lost. Files already in `baseDir` without a metadata file are picked up the same way. If a scanned image derives the same ID as an uploaded asset, the uploaded asset wins.
+The `Assets` tab is rebuilt from `baseDir` when the app restarts, so uploaded images survive a restart. Don't delete the `*.meta.json` files by hand: without one, the asset still shows up but is named after its ID and its original filename is lost. A file already in `baseDir` without a metadata file is picked up the same way if its whole name is a valid asset ID, which means without an extension. If a scanned image derives the same ID as an uploaded asset, the uploaded asset wins.
 
-This is separate from the filesystem scan. Both flows coexist:
-
-- **Filesystem scan** — bulk images from a configured directory, IDs derived from filenames, no copy made (source directory is the single source of truth).
-- **HTTP upload** — one-off images from the designer UI, stored in `baseDir` with a human-chosen ID.
+You can use both ways together. Images from a folder stay where they are and are not copied into `baseDir`.
 
 ## Images and fonts from other websites
 

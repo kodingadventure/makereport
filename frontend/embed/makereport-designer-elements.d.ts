@@ -155,7 +155,7 @@ export interface MakeReportDesignerProps {
    * here fall back to it, then to English. For a full translation, type your
    * dictionary as `MakeReportLabels` (start from `makeReportLabelsEn`) so a missing
    * key fails to compile. A button's own `children` (e.g. `backButton`, `saveButton`) wins
-   * over both. Keep the object stable (a constant or `useMemo`).
+   * over both.
    */
   labels?: Partial<MakeReportLabels>;
   /**
@@ -258,7 +258,7 @@ export interface MakeReportDesignerProps {
  *   applies only while open.
  * - `sidePanelRight`: the right side panel (Available Fields). Same collapsed
  *   rule as `sidePanelLeft`.
- * - `tabs`: the editor's tab strip.
+ * - `tabs`: the tabs in the middle of the editor, panels included.
  * - `codeEditor`: the code editor.
  * - `previewPanel`: the preview panel.
  *

@@ -245,7 +245,7 @@ describe("handlebarsFieldSource (integration)", () => {
     expect(uppercase.apply).toEqual(expect.any(Function));
     expect(applyCompletion(doc, uppercase, result.from, doc.length)).toBe("{{uppercase str}}");
     expect(applyCompletion(doc, formatNumber, result.from, doc.length)).toBe(
-      `{{formatNumber value decimals=2 locale="id"}}`,
+      "{{formatNumber value decimals=2}}",
     );
   });
 

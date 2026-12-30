@@ -9,7 +9,7 @@ A user-uploaded or filesystem-discovered binary file (an image, typically) that 
 _Avoid_: File, attachment, upload, blob.
 
 **AssetStorage**:
-The pluggable interface a host application implements to persist, list, and resolve Assets — mirrors `Storage` and `DataSource`. The host app owns the actual bytes; makereport never assumes a specific backend (disk, S3, GCS, ...). A Font Face's underlying file is stored through this same interface (`Create`/`Get`/`ResolveURL`) but is excluded from `List` — it's addressed by ID from a Font record, never browsed or referenced directly, and must not appear in the Assets panel or `{{` autocomplete alongside real Assets. See [ADR 0004](./docs/adr/0004-asset-list-excludes-font-faces.md).
+The pluggable interface a host application implements to persist, list, and resolve Assets — mirrors `Storage` and `DataSource`. The host app owns the actual bytes; makereport never assumes a specific backend (disk, S3, GCS, ...). A Font Face's underlying file is an Asset too (`Get`/`ResolveURL`), but it is excluded from `List` — it's addressed by ID from a Font record, never browsed or referenced directly, and must not appear in the Assets panel or `{{` autocomplete alongside real Assets. See [ADR 0004](./docs/adr/0004-asset-list-excludes-font-faces.md).
 _Avoid_: File storage, blob store, asset repository.
 
 **forPDF**:
@@ -26,7 +26,7 @@ _Avoid_: Custom font, typeface, font family (as a distinct term from Font).
 One weight/style variant of a Font (e.g. "bold, normal"), pointing at a single Asset (the font file for that variant). A Font may have as few as one Face (regular only) — missing faces fall back to synthetic bold/italic.
 
 **Font Directory**:
-The filesystem path a host app configures (`LocalAssetStorage.SetFontDirectory`) that makereport scans to discover font files and register them as Fonts. This is the sole way Fonts enter the system — there is no HTTP upload path. See [ADR 0003](./docs/adr/0003-filesystem-font-registration-replaces-upload.md).
+The filesystem path a host app configures (`LocalAssetStorage.SetFontDirectory`) that makereport scans to discover font files and register them as Fonts. This is the built-in way to add Fonts; a host can also call `FontStorage.CreateFont` in Go. There is no HTTP upload path. See [ADR 0003](./docs/adr/0003-filesystem-font-registration-replaces-upload.md).
 _Avoid_: Font upload, font registration endpoint.
 
 **Fetch Policy**:
@@ -66,9 +66,9 @@ A named part of the embedded designer (`root`, `header`, `editorArea`, `sidePane
 _Avoid_: Slot, data-part, selector hook.
 
 **Built-in styles**:
-The CSS makereport adds to every rendered document for tables, `.row`, `.column`, `.section`, `.field`, `hr`, `p` and `span`. On by default; a template can turn it off. The page rules, running header/footer elements, page numbers and page-break helpers are not part of it and always stay. See [ADR 0020](./docs/adr/0020-built-in-styles-opt-out.md).
+The CSS makereport adds to every rendered document for tables, `.row`, `.column`, `.section`, `.field`, `.empty-state`, `hr`, `p` and `span`. On by default; a template can turn it off. The page rules, running header/footer elements, page numbers and page-break helpers are not part of it and always stay. See [ADR 0020](./docs/adr/0020-built-in-styles-opt-out.md).
 _Avoid_: Default theme, base CSS (that is the always-on reset), reset.
 
 **Template Slug**:
-An optional, human-chosen, stable string identifier on a `Template` (distinct from its storage-generated `ID`) that a consumer app hardcodes in source to always resolve the same template regardless of environment or reseeding. Empty string is a valid, non-unique value (multiple templates may have no slug); a non-empty slug must be unique across all templates in a given `Storage`. The API checks uniqueness before writing; a `Storage` with a unique slug index closes the race by answering `ErrSlugInUse`. See [ADR 0019](./docs/adr/0019-storage-error-contract.md).
+An optional, human-chosen, stable string identifier on a `Template` (distinct from its generated `ID`) that a consumer app hardcodes in source to always resolve the same template regardless of environment or reseeding. Empty string is a valid, non-unique value (multiple templates may have no slug); a non-empty slug must be unique across all templates in a given `Storage`. The API checks uniqueness before writing; a `Storage` with a unique slug index closes the race by answering `ErrSlugInUse`. See [ADR 0019](./docs/adr/0019-storage-error-contract.md).
 _Avoid_: Template key, template code, template identifier (as a distinct term from slug).

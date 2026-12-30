@@ -3,7 +3,16 @@ import path from "node:path";
 import type { Plugin } from "vite";
 
 const NODE_MODULES = `${path.sep}node_modules${path.sep}`;
-const LICENSE_FILE = /^(licen[sc]e|copying|notice)(\..*)?$/i;
+const LICENSE_FILE = /^(licen[sc]e|copying|notice|third[-_]party[-_]notices)(\..*)?$/i;
+
+// License texts copied from the source repository of packages whose npm
+// archive does not contain one.
+const LICENSES_DIR = path.join(import.meta.dirname, "licenses");
+const COPIED_LICENSES: Record<string, string> = {
+  "@uiw/codemirror-extensions-basic-setup": "uiw-codemirror.txt",
+  "@uiw/react-codemirror": "uiw-codemirror.txt",
+  "react-remove-scroll-bar": "react-remove-scroll-bar.txt",
+};
 
 interface Pkg {
   name: string;
@@ -37,6 +46,9 @@ function licenseText(pkg: Pkg): string {
     .readdirSync(pkg.dir)
     .filter((f) => LICENSE_FILE.test(f))
     .sort();
+  if (files.length === 0 && COPIED_LICENSES[pkg.name]) {
+    return fs.readFileSync(path.join(LICENSES_DIR, COPIED_LICENSES[pkg.name]), "utf8").trim();
+  }
   if (files.length === 0) {
     const by = pkg.author ? ` Author: ${pkg.author}.` : "";
     return `(no license file shipped; package.json declares ${pkg.license}.${by})`;

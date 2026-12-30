@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { MouseEventHandler, ReactNode } from "react";
 import type {
   ButtonProps,
@@ -114,37 +114,39 @@ export function MakeReportDesigner({
     }
   >(null);
 
-  useEffect(() => {
+  // Layout effects, not effects: the element renders itself soon after it is
+  // inserted, and its first requests already need these properties.
+  useLayoutEffect(() => {
     const el = elRef.current;
     if (!el) return;
     el.authHeaderProvider = getAuthHeaders ?? null;
   }, [getAuthHeaders]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = elRef.current;
     if (!el) return;
     el.theme = theme ?? null;
   }, [theme]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = elRef.current;
     if (!el) return;
     el.colorScheme = colorScheme ?? null;
   }, [colorScheme]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = elRef.current;
     if (!el) return;
     el.locale = locale ?? null;
   }, [locale]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = elRef.current;
     if (!el) return;
     el.labels = labels ?? null;
   }, [labels]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = elRef.current;
     if (!el) return;
     // Custom element property is `headerTitle`, not `title` — that name is
@@ -152,13 +154,13 @@ export function MakeReportDesigner({
     el.headerTitle = title;
   }, [title]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = elRef.current;
     if (!el) return;
     el.icon = icon;
   }, [icon]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = elRef.current;
     if (!el) return;
     el.newReportButton = newReportButton;
@@ -167,25 +169,25 @@ export function MakeReportDesigner({
     el.saveButton = saveButton;
   }, [newReportButton, backButton, downloadPdfButton, saveButton]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = elRef.current;
     if (!el) return;
     el.defaultPanelsCollapsed = defaultPanelsCollapsed;
   }, [defaultPanelsCollapsed]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = elRef.current;
     if (!el) return;
     el.styles = styles ?? null;
   }, [styles]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = elRef.current;
     if (!el) return;
     el.classNames = classNames ?? null;
   }, [classNames]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = elRef.current;
     if (!el) return;
     const handleSave = (e: Event) => onSave?.((e as CustomEvent<MakeReportSavedTemplate>).detail);

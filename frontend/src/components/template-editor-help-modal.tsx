@@ -69,7 +69,7 @@ export default function TemplateEditorHelpModal({ opened, onClose }: TemplateEdi
                   "multiply",
                   "divide",
                   "round",
-                  'formatNumber value decimals=2 locale="id"',
+                  "formatNumber value decimals=2",
                 ]),
               })}
             </List.Item>

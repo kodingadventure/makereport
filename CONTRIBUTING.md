@@ -1,12 +1,13 @@
 # Contributing
 
-For anything larger than a small fix, open an issue first so the approach can
-be agreed before you write the code.
+For anything larger than a small fix, open an issue first to agree on the
+approach before you write the code.
 
 ## Setup
 
-You need [moon](https://moonrepo.dev/docs/install). It downloads the Go and
-Node versions pinned in `.moon/toolchains.yml`, so don't install those by hand.
+You need [moon](https://moonrepo.dev/docs/install) 2. It installs the Go, Node
+and golangci-lint versions pinned in `.moon/toolchains.yml`, so don't install
+those by hand.
 The first run takes a minute or two.
 
 ```sh
@@ -29,6 +30,9 @@ export PROTO_BUILTIN_REGISTRY_NAMESPACE=titon
 your `PATH`. On other systems, see
 [PDF engine setup](docs/guide/pdf-engine.md).
 
+moon installs `golangci-lint` with `go install`, so the lint tasks also need
+`$HOME/go/bin` on your `PATH`.
+
 ## Commands
 
 Run everything through `moon run`, not bare `go` or `npm`. A task without a
@@ -47,12 +51,17 @@ projects need theirs, such as `frontend:test`.
 | Seed the example app | `moon run example:seed`                             |
 | Browser test         | `moon run example-e2e:test`                         |
 
-`moon run example:reset` wipes `example/data/`, including whatever you created
-in the example app.
+Before you push, run the checks for the code you touched. CI also lints and
+tests `example/`, checks formatting, and runs `go vet` for Windows; the tasks are
+listed in [`docs/agents/verify.md`](docs/agents/verify.md).
+
+`moon run example:reset` deletes the example app's database and generated files
+in `example/data/`, including the reports you created, and seeds it again.
+Images you uploaded stay in `example/assets/`.
 
 The browser test needs Fagus and downloads Chromium on its first run. It
 uses its own data dir (`example/e2e/.data/`) and ports `18080` and `15174`, so
-it never touches `example/data/`. It is not part of `moon ci`; CI runs it as a
+it never touches `example/data/`. Its uploads do go to `example/assets/`. It is not part of `moon ci`; CI runs it as a
 separate step.
 
 PDF tests skip when Fagus is missing. CI sets
@@ -63,9 +72,6 @@ PDF tests skip when Fagus is missing. CI sets
 `example/` is a separate Go module (`github.com/kodingadventure/makereport/example`)
 with a realistic invoicing app built on makereport: seeded templates and data
 sources in `example/showcase/`, and a React front end in `example/frontend/`.
-Tool versions (Node, Go, golangci-lint) are pinned in `.moon/toolchains.yml`
-and installed by [moon](https://moonrepo.dev); run everything through
-`moon run`:
 
 ```sh
 moon run install           # Go and frontend dependencies
@@ -80,9 +86,10 @@ unless `MAKEREPORT_PDF_ENGINE` names another path (see `example/.env.example`).
 ## User guide
 
 The user guide is in [`docs/guide/`](docs/guide/README.md), written as plain
-Markdown that renders the same on GitHub and Jekyll. Screenshots are regenerated
-with `moon run example-e2e:screenshots` when the designer UI changes; commit the
-updated PNGs in `docs/guide/assets/`. This task is not run in CI.
+Markdown that renders the same on GitHub and Jekyll. Screenshots and the README's
+animation are regenerated with `moon run example-e2e:screenshots` when the
+designer UI changes; commit the updated files in `docs/guide/assets/`. This task
+is not run in CI.
 
 GitHub Pages publishes the guide with Jekyll, so two rules apply:
 
@@ -90,16 +97,25 @@ GitHub Pages publishes the guide with Jekyll, so two rules apply:
   title and ends with `<!-- {% endraw %} -->`.
 - Links that leave `docs/guide/` are absolute GitHub URLs.
 
-`moon run check-guide` checks both.
+Two files help coding agents use makereport: `docs/guide/llms.txt` lists every
+guide page, and [`skills/makereport/SKILL.md`](skills/makereport/SKILL.md) is the
+skill that people install in their own projects. Add a new page to `llms.txt`.
+Update the skill when installing, mounting or a limit it names changes.
+
+`moon run check-guide` checks the two rules above, that `llms.txt` lists every
+page, and that both files name only pages that exist.
 
 ## Branches and pull requests
 
 `main` changes only through pull requests.
 
-- Use one branch per change, named `<type>/<slug>`, for example
-  `fix/footer-page-break`.
+- Make each pull request one complete outcome: something one sentence describes
+  and one revert undoes. Keep follow-up fixes on the same branch, and include
+  small related fixes instead of opening a pull request for each.
+- Name the branch `<type>/<slug>`, for example `fix/footer-page-break`.
 - Write the pull request title as a Conventional Commits message: pull requests
-  are squash-merged, and the title becomes the commit on `main`.
+  are squash-merged, and the title becomes the commit on `main`. List each part
+  in the body when there are several.
 - Put `Fixes #<number>` in the pull request body to close the issue on merge.
 - The `ci` check must be green before the merge. Vulncheck runs separately and
   does not block it.
@@ -185,7 +201,8 @@ tests/               Renderer unit + integration tests (PDF tests skip when
                      Fagus isn't installed; CI makes that a failure).
 scripts/             Maintenance scripts; install-fagus.sh pins the Fagus
                      version CI uses.
-docs/                ADRs and agent docs.
+skills/makereport/   Agent skill for people who use makereport in their own app.
+docs/                ADRs, the user guide and agent docs.
 ```
 
 ## Conventions
@@ -195,8 +212,9 @@ Coding conventions for Go and TypeScript are in
 Frontend files use kebab-case. Code, comments, docs, and commit messages are in
 English.
 
-The agent skills in `.claude/skills/` are installed from public sources and
-pinned in `skills-lock.json`; their licenses are in [`NOTICE`](NOTICE) and the
+Except for `check-style`, which is written here, the agent skills in
+`.claude/skills/` are installed from public sources and pinned in
+`skills-lock.json`; their licenses are in [`NOTICE`](NOTICE) and the
 reasoning is in
 [ADR 0011](docs/adr/0011-track-agent-skills-from-public-sources.md). Do not edit
 them in place: change them upstream.

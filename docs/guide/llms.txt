@@ -1,0 +1,36 @@
+# makereport
+
+> makereport is a Go library that adds a report designer and PDF output to an application. People write reports in the browser as Handlebars HTML templates, Go code supplies the data, and the Fagus program makes the PDF without a browser.
+
+Import path: `github.com/kodingadventure/makereport`. After `go get`, these pages are also in `docs/guide/` of the module folder, in the version you installed; `go list -m -f '{{.Dir}}' github.com/kodingadventure/makereport` prints that folder.
+
+An agent skill covers the common tasks: `npx skills add kodingadventure/makereport --skill makereport`.
+
+## Set up
+
+- [Quick start](https://raw.githubusercontent.com/kodingadventure/makereport/main/docs/guide/quick-start.md): A complete `main.go`, from an empty Go module to a first PDF, with net/http or Fiber.
+- [Mounting on your server](https://raw.githubusercontent.com/kodingadventure/makereport/main/docs/guide/mounting.md): net/http, Fiber v3, chi, Gin, Echo and Wails; base path, body limit and routing rules.
+- [PDF engine setup](https://raw.githubusercontent.com/kodingadventure/makereport/main/docs/guide/pdf-engine.md): Install Fagus, or carry it in the application with fagusbin.
+- [Security](https://raw.githubusercontent.com/kodingadventure/makereport/main/docs/guide/security.md): makereport has no login of its own. Auth middleware, allowed hosts and render limits.
+
+## Write templates
+
+- [Templates & Handlebars](https://raw.githubusercontent.com/kodingadventure/makereport/main/docs/guide/templates.md): How data reaches a template; a table, an invoice and conditional content.
+- [Template reference](https://raw.githubusercontent.com/kodingadventure/makereport/main/docs/guide/templates-reference.md): Data shape, every helper, page numbers, header and footer margins, page breaks and built-in CSS.
+- [Fonts & images](https://raw.githubusercontent.com/kodingadventure/makereport/main/docs/guide/fonts-and-images.md): Register fonts and logos, and use uploaded images.
+- [Designer tour](https://raw.githubusercontent.com/kodingadventure/makereport/main/docs/guide/designer-tour.md): What each screen of the designer is for.
+
+## Integrate
+
+- [Go API](https://raw.githubusercontent.com/kodingadventure/makereport/main/docs/guide/go-api.md): Render without HTTP, write data sources, and replace the template storage, asset storage or PDF engine.
+- [REST API](https://raw.githubusercontent.com/kodingadventure/makereport/main/docs/guide/rest-api.md): HTTP routes, request bodies and error codes.
+- [Embedding in React](https://raw.githubusercontent.com/kodingadventure/makereport/main/docs/guide/embedding.md): Put the designer inside a React app; auth headers, theme and translation.
+- [Embed reference](https://raw.githubusercontent.com/kodingadventure/makereport/main/docs/guide/embed-reference.md): Every prop, event, styling part and label rule, and use without React.
+
+## Optional
+
+- [Start here](https://raw.githubusercontent.com/kodingadventure/makereport/main/docs/guide/README.md): Index of the guide.
+- [Why makereport](https://raw.githubusercontent.com/kodingadventure/makereport/main/docs/guide/why-makereport.md): When it fits, when it does not, and a comparison with Puppeteer, Gotenberg, jsreport, Carbone and pdfme.
+- [FAQ](https://raw.githubusercontent.com/kodingadventure/makereport/main/docs/guide/faq.md): Short answers to common problems.
+- [Runnable examples](https://raw.githubusercontent.com/kodingadventure/makereport/main/example_test.go): Serving with net/http and Fiber, a file storage, and checking the PDF engine.
+- [Changelog](https://raw.githubusercontent.com/kodingadventure/makereport/main/CHANGELOG.md): Breaking changes and migration steps for each version.

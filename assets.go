@@ -49,7 +49,8 @@ type Font struct {
 // LocalAssetStorage does) can't be pointed outside its base directory.
 var assetIDPattern = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 
-// ValidAssetID reports whether id matches assetIDPattern. AssetStorage
+// ValidAssetID reports whether id is lowercase letters and digits in segments
+// joined by single hyphens, such as "company-logo". AssetStorage
 // implementations must reject anything that fails this check.
 func ValidAssetID(id string) bool {
 	return assetIDPattern.MatchString(id)

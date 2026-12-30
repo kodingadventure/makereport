@@ -12,7 +12,7 @@ Run only the stacks a change touches. Always through `moon run`.
 ## Frontend (`frontend/**` `.ts .tsx .js .jsx .css`)
 
 - `moon run frontend:format-check` — prettier (fix with `moon run frontend:format`)
-- `moon run frontend:lint` — tsc + eslint
+- `moon run frontend:lint` — tsc + oxlint
 - `moon run frontend:test`
 
 ## Example app (`example/**`)
@@ -27,7 +27,7 @@ Run only the stacks a change touches. Always through `moon run`.
 
 `moon run example-e2e:test` — Playwright against the example app. Run it when the change touches the widget/embed, the `example/` UI, or the PDF/preview path. It is not part of `moon ci`.
 
-`moon run example-e2e:screenshots` — regenerates the guide screenshots in `docs/guide/assets/`. Run it when the designer UI changes; not a gate, not in CI.
+`moon run example-e2e:screenshots` — regenerates the guide screenshots and the README GIF in `docs/guide/assets/`. Run it when the designer UI changes; not a gate, not in CI.
 
 ## Tool versions
 
@@ -35,6 +35,6 @@ Node, Go and golangci-lint versions are pinned in `.moon/toolchains.yml`; moon i
 
 ## Docs only
 
-- `moon run check-guide` — when `docs/guide/` changes (links that leave the guide, Jekyll `raw` wrapping)
+- `moon run check-guide` — when `docs/guide/` or `skills/makereport/` changes (links that leave the guide, Jekyll `raw` wrapping, pages missing from `llms.txt`, page names that do not exist)
 
 No other gate. Check links and code samples by reading.

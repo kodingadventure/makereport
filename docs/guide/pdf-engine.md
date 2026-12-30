@@ -1,7 +1,5 @@
 # PDF engine setup
 
-This page answers one question: how do you install what makereport needs to make a PDF, and how do you tell makereport where it is?
-
 makereport does not draw PDFs itself. It hands the finished HTML to [Fagus](https://github.com/nforst/fagus), a single program that turns HTML and CSS into PDF. That program is called the PDF engine. makereport needs Fagus 1.5 or newer, and you either install it yourself or [carry it in your application](#carry-fagus-in-your-application). The preview does not need it.
 
 ## Install
@@ -88,13 +86,14 @@ if os.Getenv("MAKEREPORT_PDF_ENGINE") == "" { // let an operator choose another 
 `SetPDFEngine` wins over `MAKEREPORT_PDF_ENGINE`, so the code checks the variable first.
 
 - It carries Fagus for Linux (amd64 and arm64), macOS (Intel and Apple silicon) and Windows (amd64). On other platforms your application still builds, and `Path` returns an error.
+- Its Linux programs are the musl builds. They are linked statically, so they run on glibc systems too, but makereport's own tests use the glibc build.
 - Your application grows by about 13 MB.
 - `Path` unpacks the program into your user cache folder. That folder must be writable and must allow programs to run. In a container, or anywhere it does not, use `fagusbin.PathIn(dir)` with a folder that does, such as a `/tmp` mounted with `exec`. Only the user that runs your application should be able to write to it.
 - It has not been tested with antivirus software on Windows.
 
 ### License files
 
-Fagus is under the MIT license or the Apache License 2.0. An application that carries the program, with `fagusbin` or in its installer, must include [`LICENSE-MIT`](https://github.com/nforst/fagus/blob/v1.5.1/LICENSE-MIT), [`LICENSE-APACHE`](https://github.com/nforst/fagus/blob/v1.5.1/LICENSE-APACHE) and the `THIRD-PARTY-NOTICES` file of the release. `fagusbin` has a copy of all three in [`third_party/fagus`](https://github.com/kodingadventure/fagusbin/tree/main/third_party/fagus).
+Fagus is under the MIT license or the Apache License 2.0. When your application carries the program, with `fagusbin` or in its installer, the simplest way to comply is to include [`LICENSE-MIT`](https://github.com/nforst/fagus/blob/v1.5.1/LICENSE-MIT), [`LICENSE-APACHE`](https://github.com/nforst/fagus/blob/v1.5.1/LICENSE-APACHE) and the `THIRD-PARTY-NOTICES` file of the release. `fagusbin` has a copy of all three in [`third_party/fagus`](https://github.com/kodingadventure/fagusbin/tree/main/third_party/fagus).
 
 ## Tell makereport where it is
 
@@ -119,6 +118,6 @@ if err != nil {
 log.Printf("%s %s", info.Kind, info.Version)
 ```
 
-`FindPDFEngines` looks on `PATH` and in common install locations and lists every engine it finds, ready ones first. On Windows it looks on `PATH` only: elsewhere, give `SetPDFEngine` the path yourself.
+`FindPDFEngines` looks on `PATH` and in common install locations and lists the engines it finds, ready ones first. It leaves out a file that the system does not allow to run, and it does not read `MAKEREPORT_PDF_ENGINE`; use `CheckPDFEngine` for those. On Windows it looks on `PATH` only: elsewhere, give `SetPDFEngine` the path yourself.
 
 If a render fails because of the PDF engine, the API answers `503` with a code such as `pdf-engine-not-found`, and the designer shows a message for it. See [Errors](./rest-api.md#errors) for the codes, [PDF engine](./go-api.md#pdf-engine) for the Go API and [FAQ](./faq.md#download-pdf-fails-or-fagus-is-not-found).

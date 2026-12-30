@@ -13,6 +13,7 @@
 package handlebars
 
 import (
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -105,7 +106,7 @@ func numberHelpers() map[string]interface{} {
 			if !ok {
 				return ""
 			}
-			return strconv.FormatFloat(f+0.5*sign(f), 'f', 0, 64)
+			return formatFloat(math.Round(f) + 0) // + 0 turns -0 into 0
 		},
 		"formatNumber": func(v interface{}, options *raymond.Options) string {
 			f, ok := renderer.GetFloat64(v)
@@ -256,13 +257,6 @@ func sumOf(vals []float64) float64 {
 // print without decimals, other values keep their natural representation.
 func formatFloat(f float64) string {
 	return strconv.FormatFloat(f, 'f', -1, 64)
-}
-
-func sign(f float64) float64 {
-	if f < 0 {
-		return -1
-	}
-	return 1
 }
 
 func toInt(v interface{}) int {

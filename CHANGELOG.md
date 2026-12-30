@@ -1,12 +1,12 @@
 # Changelog
 
-What changed for users of makereport, newest version first. The full list of merged pull requests is on the [releases page](https://github.com/kodingadventure/makereport/releases).
+What changed for users of makereport, newest version first. From the second release on, the [releases page](https://github.com/kodingadventure/makereport/releases) also lists the merged pull requests.
 
 ## Unreleased
 
 First public release of makereport, an embeddable report designer and rendering library for Go.
 
-The notes below are for code that used this library under its old name, goweasy (the 0.1.x versions, or a build of `main`). They cover the new name and the change of PDF engine.
+The notes below are for code that used this library under its old name, goweasy (the 0.1.x versions, or a build of `main`). Entries that start with "From 0.1.x" were already in builds of `main`.
 
 ### Breaking changes
 
@@ -15,6 +15,16 @@ The notes below are for code that used this library under its old name, goweasy 
 - Content outside the page's printable area is cut off in the PDF. For example, an element with `width: 100%` and a left margin loses its right edge.
 - For builds of `main`: the engine constants, `PDFEngineInfo` version fields, error codes and designer label keys for Python and WeasyPrint are removed or renamed. See the table below.
 - `UpdateTemplateRequest.Description` is now `*string`.
+- From 0.1.x: the minimum Go version is 1.26.
+- From 0.1.x: `Goweasy.RegisterRoutes` is removed. The library is an `http.Handler` now, and Fiber support is in the `fiberadapter` package.
+- From 0.1.x: `NewLocalAssetStorage` also returns an error.
+- From 0.1.x: templates load images, stylesheets and fonts from other hosts only when you allow the host. `file://` URLs written in a template are blocked too.
+- From 0.1.x: a `Storage` must wrap `ErrNotFound` for an unknown id or slug. Any other error is answered with 500; an error of `Get` or `GetBySlug` used to give 404.
+- From 0.1.x: the API hides the text of errors that come from your code (data sources, storages, the PDF generator) and writes them to the log.
+- From 0.1.x: request bodies are limited to 4 MiB by the library itself, also under Fiber.
+- From 0.1.x: paths under `/api` no longer match with a trailing slash or in upper case. An unknown path there answers a JSON 404, not the designer page.
+- From 0.1.x: a template that fails to parse or render is answered with 400, where it used to be 500.
+- From 0.1.x: `Asset.Path` is no longer in the JSON of an asset, and `LayoutConfig.Unwrap` is removed.
 
 ### Migration
 
@@ -49,11 +59,20 @@ The notes below are for code that used this library under its old name, goweasy 
 | `pdf-engine-python-too-old`, `pdf-engine-weasyprint-too-old`, `pdf-engine-fagus-too-old` | `pdf-engine-too-old` (`version`, `minimum`) |
 | `pdf-engine-weasyprint-missing` | removed |
 
-- If your app holds a copy of the embed contract, run `makereport-sync embed-types`, then delete the three old `goweasy-designer*` files (the command does not remove them) and update your imports. Also update your own `labels` for the new label keys `error.pdf-engine-too-old` and `error.pdf-engine-not-executable`.
+- If your app holds a copy of the embed contract, run `makereport-sync embed-types`, then delete the old `goweasy-designer*` files (the command does not remove them) and update your imports. Also update your own `labels` for the new label keys `error.pdf-engine-too-old` and `error.pdf-engine-not-executable`.
 - The designer forgets each user's saved light/dark choice once, because its storage key changed.
+- From 0.1.x, also change this in your Go code:
+  - With Fiber, replace `gw.RegisterRoutes(app)` with `fiberadapter.RegisterRoutes(app, engine)`. With another router, mount `engine.Handler()`. See [Mounting](https://github.com/kodingadventure/makereport/blob/main/docs/guide/mounting.md).
+  - Handle the error of `makereport.NewLocalAssetStorage(dir)`.
+  - List the hosts your templates load files from with `engine.SetAllowedHosts(...)`. See [Security](https://github.com/kodingadventure/makereport/blob/main/docs/guide/security.md).
+  - In your own `Storage`, wrap `makereport.ErrNotFound` in `Get`, `GetBySlug`, `Update` and `Delete`. Wrap `makereport.ErrSlugInUse` in `Create` and `Update` when another template has the slug. In your own `AssetStorage`, wrap `ErrNotFound` in `Delete`.
+  - Wrap an error with `makereport.PublicError` when the person using the designer should read its text.
+  - For bodies above 4 MiB, call `engine.SetMaxBodySize`. With Fiber, raise `fiber.Config.BodyLimit` as well.
+  - If your `AssetStorage` saves an `Asset` as JSON, save its `Path` separately.
 
 ### Added
 
+- A skill for coding agents helps with installing makereport, connecting data, writing templates and embedding the designer: `npx skills add kodingadventure/makereport --skill makereport`. `docs/guide/llms.txt` lists the guide for other AI tools.
 - The optional [fagusbin](https://github.com/kodingadventure/fagusbin) module carries the Fagus program in your application, so its users do not install it. See [Carry Fagus in your application](https://github.com/kodingadventure/makereport/blob/main/docs/guide/pdf-engine.md#carry-fagus-in-your-application).
 - The error code `pdf-engine-not-executable` (`PDFEngineNotExecutable`) reports an engine the system does not allow to run, with the designer label key `error.pdf-engine-not-executable`.
 - On Windows, makereport starts Fagus without opening a console window.
@@ -75,6 +94,14 @@ The notes below are for code that used this library under its old name, goweasy 
 ### Fixed
 
 - A template or expression that nests blocks or subexpressions more than 200 levels deep is rejected with an error. A very deep one used to stop the whole host process.
+- `round` rounds to the nearest whole number. It used to round some values up twice, such as 2.2 to 3.
+- `datasource.New` keeps integers above 2^53, such as 64-bit ids, exact. In the value `Fetch` returns, such an integer is a `json.Number`.
+- A rejected template update no longer changes the template in `MemoryStorage`.
+- `getAuthHeaders` applies to the first requests when the designer opens on a template. Run `makereport-sync embed-types` to get the fix.
+- In the designer, text fields have a border again and a switch that is off is visible.
+- The editor suggestions for `round` and `split` insert tags that render.
+- The editor suggestion for `formatNumber` no longer adds `locale="id"`, so numbers come out in the English format unless you set a locale.
+- `THIRD_PARTY_NOTICES.txt` includes the licenses of the code inside prettier, and of three packages that ship no license file.
 - For builds of `main`: the PDF has the page size and orientation of the report. With Fagus, every page came out as A4 portrait.
 - A custom page with only a width or only a height prints as A4.
 - Designer saves keep the data source's `staticParams`.

@@ -4,11 +4,15 @@
 #   - braces that Jekyll reads as Liquid. A page with "{{" or "{%" needs
 #     "<!-- {% raw %} -->" before the first of them and "<!-- {% endraw %} -->"
 #     as its last non-blank line.
-# Usage: bash scripts/check-guide.sh [guide-dir]
+# Also checks what coding agents read: llms.txt lists every page, and llms.txt
+# and the consumer skill name only pages that exist.
+# Usage: bash scripts/check-guide.sh [guide-dir] [skill-file]
 # Keep it bash 3.2 compatible (macOS).
 set -euo pipefail
 
 dir=${1:-docs/guide}
+skill=${2:-skills/makereport/SKILL.md}
+llms=$dir/llms.txt
 raw='<!-- {% raw %} -->'
 endraw='<!-- {% endraw %} -->'
 status=0
@@ -42,5 +46,26 @@ for page in "$dir"/*.md; do
     fail "$page:${at%%:*}: \"$endraw\" must be the last line, and only there"
   fi
 done
+
+for file in "$llms" "$skill"; do
+  [[ -f $file ]] || fail "$file: missing"
+done
+
+if [[ -f $llms ]]; then
+  for page in "$dir"/*.md; do
+    grep -qF "/docs/guide/${page##*/})" "$llms" || fail "$llms: does not list ${page##*/}"
+  done
+  while IFS=: read -r line name; do
+    [[ -f $dir/${name##*/} ]] || fail "$llms:$line: no such page: ${name##*/}"
+  done < <(grep -noE '/docs/guide/[A-Za-z0-9_-]+\.md' "$llms" || true)
+fi
+
+# The skill names guide pages as `page.md`; upper-case names are other files.
+if [[ -f $skill ]]; then
+  while IFS=: read -r line name; do
+    name=${name//\`/}
+    [[ -f $dir/$name ]] || fail "$skill:$line: no such page: $name"
+  done < <(grep -noE '`[a-z0-9-]+\.md`' "$skill" || true)
+fi
 
 exit "$status"
