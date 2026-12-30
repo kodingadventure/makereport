@@ -2,6 +2,8 @@ package makereport
 
 import (
 	"context"
+	"slices"
+	"strings"
 	"testing"
 )
 
@@ -177,5 +179,62 @@ func TestFindUnresolvedFields_NilConfig(t *testing.T) {
 	}
 	if got != nil {
 		t.Errorf("expected nil result for nil config, got %v", got)
+	}
+}
+
+// Every template is rendered too, so the check cannot drift from raymond.
+func TestFindUnresolvedFields_FollowsTheRender(t *testing.T) {
+	data := map[string]interface{}{
+		"currency": "IDR",
+		"rows": []interface{}{
+			map[string]interface{}{"customer": "A", "tags": []interface{}{"x", "y"}},
+			map[string]interface{}{"customer": "B"},
+		},
+		"company": map[string]interface{}{"name": "Acme", "address": map[string]interface{}{"city": "Solo"}},
+		"empty":   map[string]interface{}{},
+	}
+	for _, tc := range []struct {
+		tpl, prints string
+		want        []string
+	}{
+		{`{{rows.[0].customer}}`, "A", nil},
+		{`{{rows.[0].tags.[1]}}`, "y", nil},
+		{`{{rows.[0].custmer}}`, "", []string{"rows.[0].custmer"}},
+		{`{{rows.[2].customer}}`, "", []string{"rows.[2].customer"}},
+		{`{{#each rows.[0].tags}}{{this}}{{/each}}`, "xy", nil},
+		{`{{#with company}}{{this.name}}{{/with}}`, "Acme", nil},
+		{`{{#with company}}{{address.city}}{{/with}}`, "Solo", nil},
+		{`{{#with company}}{{this.nmae}}{{/with}}`, "", []string{"nmae"}},
+		{`{{#with company.address}}{{this.city}}{{/with}}`, "Solo", nil},
+		{`{{#with rows.[1]}}{{this.customer}}{{/with}}`, "B", nil},
+		{`{{#with company}}{{#with this.address}}{{this.city}}{{this.zip}}{{/with}}{{/with}}`, "Solo", []string{"zip"}},
+		// raymond falls back to the outer contexts.
+		{`{{#with company}}{{this.currency}}{{/with}}`, "IDR", nil},
+		{`{{#each rows}}{{this.currency}}{{/each}}`, "IDRIDR", nil},
+		{`{{#with company as |c|}}{{c.name}}{{c.nmae}}{{/with}}`, "Acme", []string{"c.nmae"}},
+		{`{{#each rows as |r|}}{{r.customer}}{{/each}}`, "AB", nil},
+		// A body that is not printed is not checked; its else branch is.
+		{`{{#with missing}}{{this.name}}{{else}}{{this.nope}}{{/with}}`, "", []string{"nope"}},
+		{`{{#with empty}}{{this.name}}{{else}}{{company.name}}{{/with}}`, "Acme", nil},
+		{`{{#with rows}}{{this.customer}}{{/with}}`, "AB", nil},
+	} {
+		t.Run(tc.tpl, func(t *testing.T) {
+			engine := New()
+			config := &ReportConfig{RawHTML: "<main>" + tc.tpl + "</main>"}
+			got, err := engine.FindUnresolvedFields(context.Background(), config, data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("unresolved: got %v, want %v", got, tc.want)
+			}
+			html, err := engine.RenderHTML(context.Background(), config, data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := "<main>" + tc.prints + "</main>"; !strings.Contains(html, want) {
+				t.Errorf("render: want %s in %s", want, html[strings.Index(html, "<main>"):])
+			}
+		})
 	}
 }

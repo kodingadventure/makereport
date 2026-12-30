@@ -143,7 +143,8 @@ for _, e := range makereport.FindPDFEngines(ctx) { // ready engines first
 - `IsTemplateError(err)` tells a broken template (its message is written for
   the template author) from a PDF engine or other failure. An error that one of
   your own helpers panics with counts as a broken template too, so keep secrets
-  out of it.
+  out of it. A helper that panics with anything else (a runtime error, a string)
+  gives a general message, and the details are logged.
 - For how the HTTP API reports an engine error or a broken template, see
   [Errors](./rest-api.md#errors).
 

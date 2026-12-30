@@ -139,6 +139,8 @@ export const makeReportLabelsEn = {
   "settings.availableFields": "Available Fields:",
   "assets.title": "Assets",
   "assets.uploadImage": "Upload image",
+  "assets.uploadTypes":
+    "PNG, JPEG, GIF or WebP. An SVG cannot be uploaded; it has to be added to the image folder on the server.",
   "assets.empty": "No assets yet — upload an image to get started.",
   "assets.idLabel": "Asset ID",
   "assets.idDescription": 'Used to reference this asset in templates, e.g. {{asset "logo"}}',

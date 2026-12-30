@@ -195,7 +195,8 @@ in English unless it is your own `PublicError`; `code` is a stable identifier th
   required`; an unknown data source or slug), and template
   errors from Handlebars parsing or rendering, so the designer can show a typo
   to the template author. An error that one of your own helpers panics with is a
-  template error too, and its text is sent.
+  template error too, and its text is sent. For any other panic, such as a
+  runtime error, a general message is sent and the details are logged.
 - An `AssetStorage` error that wraps `ErrInvalidAssetID` or `ErrAssetIDExists` is
   sent with all the text around it.
 - A PDF engine that cannot render answers `503` with the message

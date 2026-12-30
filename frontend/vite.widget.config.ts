@@ -5,9 +5,8 @@ import prefixSelector from "postcss-prefix-selector";
 import postcssPresetMantine from "postcss-preset-mantine";
 import postcssSimpleVars from "postcss-simple-vars";
 import path from "node:path";
+import { SCOPE_SELECTOR, scopeSelector } from "./scope-selector";
 import { thirdPartyNotices } from "./third-party-notices";
-
-const SCOPE_SELECTOR = "[data-makereport-designer]";
 
 export default defineConfig({
   plugins: [react(), cssInjectedByJsPlugin(), thirdPartyNotices()],
@@ -32,20 +31,8 @@ export default defineConfig({
           },
         }),
         // Run last, after the presets above have expanded to final flat
-        // selectors. :root/html/body/:host carry Mantine's CSS custom
-        // properties and base resets — rewrite them AS the scope selector
-        // itself (not a descendant combinator) so both the widget's
-        // light-DOM root div and the body-appended Portal container (both
-        // carrying the data-makereport-designer attribute — see
-        // widget-entry.tsx) receive the variables/resets. See
-        // docs/adr/0009-designer-light-dom-custom-element.md.
-        prefixSelector({
-          prefix: SCOPE_SELECTOR,
-          transform(prefix, selector, prefixed) {
-            if (/^(:root|html|body|:host)\b/.test(selector)) return prefix;
-            return prefixed;
-          },
-        }),
+        // selectors.
+        prefixSelector({ prefix: SCOPE_SELECTOR, transform: scopeSelector }),
       ],
     },
   },

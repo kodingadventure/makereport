@@ -1,7 +1,6 @@
 import React, { type CSSProperties, type MouseEventHandler, type ReactNode } from "react";
 import ReactDOM from "react-dom/client";
 import {
-  MantineProvider,
   localStorageColorSchemeManager,
   type ButtonProps,
   type MantineColorScheme,
@@ -14,6 +13,7 @@ import "./app.css";
 import type { Template } from "./types";
 import { MakeReportAPI, apiBaseURLFor, type AuthHeaderProvider } from "./api/client";
 import { ApiContext } from "./api/api-context";
+import { DesignerMantineProvider } from "./host/designer-mantine-provider";
 import { PortalColorSchemeSync } from "./host/portal-color-scheme-sync";
 import { HostEventsContext, createHostEvents } from "./host/host-events";
 import type { Part } from "./host/parts";
@@ -22,6 +22,10 @@ import type { MakeReportLabels } from "../embed/makereport-designer-labels";
 
 const TAG_NAME = "makereport-designer";
 const SCOPE_ATTR = "data-makereport-designer";
+// Tells the designers on one page apart. SCOPE_ATTR scopes the static CSS that
+// they share; this one scopes the Mantine variables that come from each theme.
+const INSTANCE_ATTR = "data-makereport-instance";
+let instanceCount = 0;
 // Isolated from the host app's own `mantine-color-scheme-value` key — this
 // widget's scheme is meant to be driven entirely by the `colorScheme`
 // property (see below), not restored from a stale prior preference.
@@ -32,6 +36,7 @@ type HostButton = false | (ButtonProps & { onClick?: MouseEventHandler<HTMLButto
 
 class MakeReportDesignerElement extends HTMLElement {
   static observedAttributes = ["template-id", "base-path"];
+  readonly #instanceId = String(++instanceCount);
   #root: ReactDOM.Root | null = null;
   #mountEl: HTMLDivElement | null = null;
   #schemeEl: HTMLDivElement | null = null;
@@ -217,8 +222,7 @@ class MakeReportDesignerElement extends HTMLElement {
     // the consumer hasn't already picked a display themselves.
     if (!this.style.display) this.style.display = "block";
 
-    const mountEl = document.createElement("div");
-    mountEl.setAttribute(SCOPE_ATTR, "");
+    const mountEl = this.#createScopeElement();
     mountEl.style.height = "100%";
     this.appendChild(mountEl);
     this.#mountEl = mountEl;
@@ -229,9 +233,8 @@ class MakeReportDesignerElement extends HTMLElement {
     // must be a *descendant* of a scope element: with both attributes on one
     // element the rules never match, and inputs lose their border. It is a
     // scope element too, because Mantine writes the scheme's variables to
-    // `[data-makereport-designer][data-mantine-color-scheme=…]`.
-    const schemeEl = document.createElement("div");
-    schemeEl.setAttribute(SCOPE_ATTR, "");
+    // `[data-makereport-instance=…][data-mantine-color-scheme=…]`.
+    const schemeEl = this.#createScopeElement();
     schemeEl.style.height = "100%";
     mountEl.appendChild(schemeEl);
     this.#schemeEl = schemeEl;
@@ -239,8 +242,7 @@ class MakeReportDesignerElement extends HTMLElement {
     // Shared portal target for every Mantine Portal in this instance
     // (Modal/Popover/Select dropdown/Tooltip/Menu) — see
     // docs/adr/0009-designer-light-dom-custom-element.md.
-    this.#portalEl = document.createElement("div");
-    this.#portalEl.setAttribute(SCOPE_ATTR, "");
+    this.#portalEl = this.#createScopeElement();
     // The vite.widget.config.ts postcss step rewrites `html, body, #root`
     // rules (e.g. app.css's dev-mode `min-height: 100%` reset) onto
     // `[data-makereport-designer]` so they still reach this portal too (see
@@ -257,8 +259,7 @@ class MakeReportDesignerElement extends HTMLElement {
     this.#portalEl.style.overflow = "visible";
     // The Portal target is an inner element (scope + scheme) nested in the
     // outer one (scope only), for the same reason as `schemeEl` above.
-    this.#portalTargetEl = document.createElement("div");
-    this.#portalTargetEl.setAttribute(SCOPE_ATTR, "");
+    this.#portalTargetEl = this.#createScopeElement();
     this.#portalEl.appendChild(this.#portalTargetEl);
     document.body.appendChild(this.#portalEl);
 
@@ -287,6 +288,13 @@ class MakeReportDesignerElement extends HTMLElement {
       if (templateId !== this.#currentTemplateId) this.#openTemplate(templateId);
     }
     this.#render();
+  }
+
+  #createScopeElement(): HTMLDivElement {
+    const el = document.createElement("div");
+    el.setAttribute(SCOPE_ATTR, "");
+    el.setAttribute(INSTANCE_ATTR, this.#instanceId);
+    return el;
   }
 
   #openTemplate(templateId: string | null) {
@@ -328,8 +336,6 @@ class MakeReportDesignerElement extends HTMLElement {
         Portal: { defaultProps: { target: this.#portalTargetEl } },
       },
     };
-    const forcedColorScheme =
-      this.#colorScheme === "light" || this.#colorScheme === "dark" ? this.#colorScheme : undefined;
     // Not part of the App `key` below: switching language must not remount.
     const locale = this.#locale || "en";
     if (this.#mountEl) this.#mountEl.lang = locale;
@@ -339,7 +345,7 @@ class MakeReportDesignerElement extends HTMLElement {
     // at, or which backend).
     this.#root.render(
       <React.StrictMode>
-        <MantineProvider
+        <DesignerMantineProvider
           theme={theme}
           // Scoped to this widget instance instead of the Mantine defaults
           // (`document.documentElement` / `:root`), which would otherwise
@@ -347,10 +353,9 @@ class MakeReportDesignerElement extends HTMLElement {
           // same `<html>` attribute and leak this widget's CSS variables
           // onto the host page globally via a `:root { ... }` style block.
           getRootElement={() => this.#schemeEl ?? document.body}
-          cssVariablesSelector={`[${SCOPE_ATTR}]`}
+          cssVariablesSelector={`[${INSTANCE_ATTR}="${this.#instanceId}"]`}
           colorSchemeManager={colorSchemeManager}
-          defaultColorScheme={this.#colorScheme === "auto" ? "auto" : "light"}
-          forceColorScheme={forcedColorScheme}
+          colorScheme={this.#colorScheme}
         >
           <PortalColorSchemeSync portalEl={this.#portalTargetEl} />
           <ApiContext.Provider value={api}>
@@ -373,7 +378,7 @@ class MakeReportDesignerElement extends HTMLElement {
               </LabelsProvider>
             </HostEventsContext.Provider>
           </ApiContext.Provider>
-        </MantineProvider>
+        </DesignerMantineProvider>
       </React.StrictMode>,
     );
   }

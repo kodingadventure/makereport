@@ -278,17 +278,19 @@ func (e *Engine) renderRaw(
 	}
 	passHelpers := mergeHelpers(e.helpers, handlebars.AssetHelpers(resolve))
 
-	headerHTML, headerCSS, err := e.renderRawHeaderFooter(config.RawHeaderHTML, tplCtx, "header", passHelpers, forPDF)
+	headerHTML, headerCSS, err := e.renderRawHeaderFooter(
+		ctx, config.RawHeaderHTML, tplCtx, "header", passHelpers, forPDF)
 	if err != nil {
 		return "", newTemplateError(fmt.Errorf("makereport: render raw header: %w", err))
 	}
 
-	footerHTML, footerCSS, err := e.renderRawHeaderFooter(config.RawFooterHTML, tplCtx, "footer", passHelpers, forPDF)
+	footerHTML, footerCSS, err := e.renderRawHeaderFooter(
+		ctx, config.RawFooterHTML, tplCtx, "footer", passHelpers, forPDF)
 	if err != nil {
 		return "", newTemplateError(fmt.Errorf("makereport: render raw footer: %w", err))
 	}
 
-	body, err := e.renderRawTemplateWithHelpers(config.RawHTML, tplCtx, passHelpers)
+	body, err := e.renderRawTemplateWithHelpers(ctx, config.RawHTML, tplCtx, passHelpers)
 	if err != nil {
 		return "", newTemplateError(fmt.Errorf("makereport: render raw template: %w", err))
 	}
@@ -416,7 +418,8 @@ func (e *Engine) resolveFontFaces(ctx context.Context, forPDF bool, urls *urlCol
 // Templates without the helper leave the capture empty and render a single
 // div.
 func (e *Engine) renderRawHeaderFooter(
-	tplStr string, ctx interface{}, class string, baseHelpers map[string]interface{}, forPDF bool,
+	ctx context.Context, tplStr string, tplCtx interface{}, class string,
+	baseHelpers map[string]interface{}, forPDF bool,
 ) (html, css string, err error) {
 	if strings.TrimSpace(tplStr) == "" {
 		return "", "", nil
@@ -424,7 +427,7 @@ func (e *Engine) renderRawHeaderFooter(
 
 	var notice strings.Builder
 	helpers := captureContinuationNoticeHelpers(baseHelpers, &notice)
-	mainContent, err := e.renderRawTemplateWithHelpers(tplStr, ctx, helpers)
+	mainContent, err := e.renderRawTemplateWithHelpers(ctx, tplStr, tplCtx, helpers)
 	if err != nil {
 		return "", "", err
 	}
@@ -480,7 +483,7 @@ func captureContinuationNoticeHelpers(base map[string]interface{}, notice *strin
 // helpers (e.g. continuationNotice) for a single render pass. Returns an
 // empty string when the input is empty, allowing optional header/footer.
 func (e *Engine) renderRawTemplateWithHelpers(
-	tplStr string, ctx interface{}, helpers map[string]interface{},
+	ctx context.Context, tplStr string, tplCtx interface{}, helpers map[string]interface{},
 ) (string, error) {
 	if strings.TrimSpace(tplStr) == "" {
 		return "", nil
@@ -491,7 +494,14 @@ func (e *Engine) renderRawTemplateWithHelpers(
 		return "", err
 	}
 	tpl.RegisterHelpers(helpers)
-	return tpl.Exec(ctx)
+	out, err := handlebars.Exec(tpl, tplCtx)
+	var pe *handlebars.PanicError
+	if errors.As(err, &pe) {
+		// The caller gets a general message, so a bug in a host's own helper
+		// can only be found here.
+		e.logger.WarnContext(ctx, "makereport: template render panicked", "panic", pe.Value, "stack", string(pe.Stack))
+	}
+	return out, err
 }
 
 // pageTokens swaps raw mode's page tokens for the spans that the CSS counters

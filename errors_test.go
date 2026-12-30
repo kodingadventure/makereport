@@ -206,6 +206,30 @@ func TestErrorPolicy_TemplateErrorIs400OnEveryRenderRoute(t *testing.T) {
 	}
 }
 
+func TestErrorPolicy_PanickingTemplateIs400(t *testing.T) {
+	engine, app, logs := newErrorPolicyApp(t)
+	engine.RegisterHelpers(map[string]interface{}{"explode": func() string { panic("secret detail") }})
+	for _, field := range []string{"rawHTML", "rawHeaderHTML", "rawFooterHTML"} {
+		for _, tpl := range []string{"{{continuationNotice z}}", "{{explode}}"} {
+			body := map[string]interface{}{"config": map[string]interface{}{field: tpl}}
+			for _, path := range []string{"/api/render/preview", "/api/render/pdf"} {
+				status, msg := postJSON(t, app, path, body)
+				if status != http.StatusBadRequest || !strings.Contains(msg, "could not be rendered") ||
+					strings.Contains(msg, "secret") {
+					t.Errorf("%s %s=%s: got %d (%s)", path, field, tpl, status, msg)
+				}
+			}
+		}
+	}
+	if !strings.Contains(logs.String(), "secret detail") {
+		t.Error("the panic is not in the log")
+	}
+	_, err := engine.RenderHTML(context.Background(), &ReportConfig{RawHTML: "{{continuationNotice z}}"}, nil)
+	if !IsTemplateError(err) {
+		t.Errorf("RenderHTML: want a template error, got %v", err)
+	}
+}
+
 func TestRenderErrorStatus(t *testing.T) {
 	if got := renderErrorStatus(newTemplateError(errors.New("bad"))); got != http.StatusBadRequest {
 		t.Errorf("template error: want 400, got %d", got)

@@ -16,8 +16,9 @@ import (
 const maxNesting = 200
 
 // Parse is raymond.Parse for templates from untrusted callers: it returns an
-// error for a template that nests too deep.
-func Parse(source string) (*raymond.Template, error) {
+// error for a template that nests too deep or makes the parser panic.
+func Parse(source string) (tpl *raymond.Template, err error) {
+	defer recoverPanic(&err)
 	if err := checkNesting(source); err != nil {
 		return nil, err
 	}
@@ -25,7 +26,8 @@ func Parse(source string) (*raymond.Template, error) {
 }
 
 // ParseAST is Parse for callers that walk the syntax tree.
-func ParseAST(source string) (*ast.Program, error) {
+func ParseAST(source string) (program *ast.Program, err error) {
+	defer recoverPanic(&err)
 	if err := checkNesting(source); err != nil {
 		return nil, err
 	}

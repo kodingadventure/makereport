@@ -47,6 +47,15 @@ describe("AssetsPanel usage hint", () => {
   });
 });
 
+describe("AssetsPanel file picker", () => {
+  it("offers only the types the upload accepts and says where an SVG goes", () => {
+    renderPanel([]);
+    const accept = document.querySelector('input[type="file"]')?.getAttribute("accept");
+    expect(accept).toBe("image/png,image/jpeg,image/gif,image/webp");
+    expect(screen.getByText(/image folder on the server/)).toBeInTheDocument();
+  });
+});
+
 describe("AssetsPanel image card", () => {
   it("names the image its delete button removes", () => {
     renderPanel([LOGO]);

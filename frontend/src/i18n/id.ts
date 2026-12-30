@@ -129,6 +129,8 @@ export const labelsId: MakeReportLabels = {
   "settings.availableFields": "Field Tersedia:",
   "assets.title": "Asset",
   "assets.uploadImage": "Unggah gambar",
+  "assets.uploadTypes":
+    "PNG, JPEG, GIF, atau WebP. SVG tidak bisa diunggah; tambahkan lewat folder gambar di server.",
   "assets.empty": "Belum ada asset — unggah gambar untuk memulai.",
   "assets.idLabel": "ID Asset",
   "assets.idDescription": 'Dipakai untuk merujuk asset ini di template, mis. {{asset "logo"}}',
