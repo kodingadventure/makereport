@@ -3,7 +3,7 @@ import { createElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ApiContext } from "../api/api-context";
 import type { MakeReportAPI } from "../api/client";
-import { mergeTemplateConfig, useTemplateEditor } from "./use-template-editor";
+import { mergeTemplateConfig, useTemplateEditor, withSampleParams } from "./use-template-editor";
 import { emptyConfig } from "../types";
 import type { DataSourceConfig, LayoutConfig, Template } from "../types";
 
@@ -45,14 +45,20 @@ describe("mergeTemplateConfig", () => {
   });
 });
 
-async function renderTemplateEditor(dataSource: DataSourceConfig) {
-  const template = { ...templateWithLayout({}), dataSource };
+async function renderTemplateEditor(
+  dataSource: DataSourceConfig,
+  sampleParams?: Record<string, unknown>,
+) {
+  const base = templateWithLayout({});
+  const template = { ...base, dataSource, config: { ...base.config, sampleParams } };
   const updateTemplate = vi.fn().mockResolvedValue(template);
   const renderPreview = vi.fn().mockResolvedValue({ html: "" });
+  const renderPDF = vi.fn().mockRejectedValue(new Error("no PDF in jsdom"));
   const api = {
     getTemplate: vi.fn().mockResolvedValue(template),
     updateTemplate,
     renderPreview,
+    renderPDF,
   } as unknown as MakeReportAPI;
   const wrapper = ({ children }: { children: ReactNode }) =>
     createElement(ApiContext.Provider, { value: api }, children);
@@ -64,7 +70,19 @@ async function renderTemplateEditor(dataSource: DataSourceConfig) {
   const save = () => act(() => result.current.handleSave());
   const select = (type: string | null) => act(() => result.current.setDataSourceType(type));
   const savedSource = () => updateTemplate.mock.lastCall?.[1].dataSource;
-  return { result, renderPreview, save, select, savedSource };
+  const savedConfig = () => updateTemplate.mock.lastCall?.[1].config;
+  const setSampleParams = (params: Record<string, unknown>) =>
+    act(() => result.current.setConfig((config) => withSampleParams(config, params)));
+  return {
+    result,
+    renderPreview,
+    renderPDF,
+    save,
+    select,
+    savedSource,
+    savedConfig,
+    setSampleParams,
+  };
 }
 
 const STORED: DataSourceConfig = { type: "a", staticParams: { id: 7 } };
@@ -100,6 +118,70 @@ describe("useTemplateEditor data source params", () => {
     const { result, renderPreview } = await renderTemplateEditor(STORED);
     await act(() => result.current.handlePreview());
     expect(renderPreview.mock.lastCall?.[0].dataSource).toEqual(STORED);
+  });
+});
+
+describe("useTemplateEditor sample params", () => {
+  const SAMPLE = { id: 9, who: "sample" };
+  const MERGED = { type: "a", staticParams: { id: 9, who: "sample" } };
+
+  it("previews, downloads and reads fields with the sample params over the stored ones", async () => {
+    const { result, renderPreview, renderPDF } = await renderTemplateEditor(STORED, SAMPLE);
+    expect(result.current.sourceParams).toEqual(MERGED.staticParams);
+    await act(() => result.current.handlePreview());
+    expect(renderPreview.mock.lastCall?.[0].dataSource).toEqual(MERGED);
+    await act(() => result.current.handleGeneratePDF());
+    expect(renderPDF.mock.lastCall?.[0].dataSource).toEqual(MERGED);
+  });
+
+  it("keeps them out of the saved data source", async () => {
+    const { save, savedSource, savedConfig } = await renderTemplateEditor(STORED, SAMPLE);
+    await save();
+    expect(savedSource()).toEqual(STORED);
+    expect(savedConfig().sampleParams).toEqual(SAMPLE);
+  });
+
+  it("clears them for another source and brings them back on A to B to A", async () => {
+    const { result, select } = await renderTemplateEditor(STORED, SAMPLE);
+    select("b");
+    expect(result.current.config.sampleParams).toBeUndefined();
+    expect(result.current.sourceParams).toEqual({});
+    select("a");
+    expect(result.current.config.sampleParams).toEqual(SAMPLE);
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it("brings back what was last saved", async () => {
+    const { result, select, save, setSampleParams } = await renderTemplateEditor(STORED, SAMPLE);
+    setSampleParams({ id: 11 });
+    await save();
+    select("b");
+    select("a");
+    expect(result.current.config.sampleParams).toEqual({ id: 11 });
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it.each([undefined, {}])("is not dirty with sample params %o", async (sampleParams) => {
+    const { result, setSampleParams } = await renderTemplateEditor(STORED, sampleParams);
+    expect(result.current.dirty).toBe(false);
+    setSampleParams({});
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it("reloads an open Preview tab when they change", async () => {
+    const { result, renderPreview, setSampleParams } = await renderTemplateEditor(STORED);
+    setSampleParams({ id: 8 });
+    expect(renderPreview).not.toHaveBeenCalled();
+
+    await act(async () => result.current.handleTabChange("preview"));
+    expect(renderPreview).toHaveBeenCalledTimes(1);
+
+    setSampleParams({ id: 9 });
+    expect(renderPreview).toHaveBeenCalledTimes(2);
+    expect(renderPreview.mock.lastCall?.[0].dataSource.staticParams).toEqual({ id: 9 });
+
+    setSampleParams({ id: 9 });
+    expect(renderPreview).toHaveBeenCalledTimes(2);
   });
 });
 

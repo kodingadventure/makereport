@@ -175,8 +175,8 @@ export const useDataSources = () => {
   }, [api, t]);
 
   const discoverSchema = useCallback(
-    async (type: string): Promise<SchemaNode[]> => {
-      const result = await api.testDataSource(type, { limit: 5 });
+    async (type: string, params: Record<string, unknown>): Promise<SchemaNode[]> => {
+      const result = await api.testDataSource(type, { limit: 5, ...params });
       return result.schemaTree ?? [];
     },
     [api],

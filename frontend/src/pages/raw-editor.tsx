@@ -75,6 +75,7 @@ export default function RawEditor({
     slugError,
     dataSourceType,
     setDataSourceType,
+    sourceParams,
     config,
     setConfig,
     loading,
@@ -99,7 +100,11 @@ export default function RawEditor({
   } = useEditorPage(templateId, "code", onSaved);
 
   const { handleBack, discardDialog } = useDiscardGuard(dirty, savedName, onBack, leaveGuardRef);
-  const { schemaMap, error: schemaError } = useSchemaMap(dataSourceType, discoverSchema);
+  const { schemaMap, error: schemaError } = useSchemaMap(
+    dataSourceType,
+    sourceParams,
+    discoverSchema,
+  );
 
   const assetLibrary = useEditorAssets(activeTab, ASSET_TABS);
 

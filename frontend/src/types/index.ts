@@ -39,6 +39,9 @@ export interface ReportConfig {
   rawHeaderHTML?: string;
   rawFooterHTML?: string;
   layout: LayoutConfig;
+  // Data source parameters only the designer sends: to read fields, preview and
+  // download a PDF. Absent when there are none.
+  sampleParams?: Record<string, unknown>;
 }
 
 export interface SchemaNode {

@@ -1,6 +1,7 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRender } from "./use-reports";
 import type { DataSourceConfig, ReportConfig } from "../types";
+import { contentKey } from "../utils/editor-snapshot";
 
 interface UseEditorPreviewOptions {
   defaultTab: string;
@@ -52,6 +53,19 @@ export function useEditorPreview({
     },
     [config, dataSource, preview],
   );
+
+  // An open Preview tab also re-renders when the sample parameters change.
+  const sampleKey = contentKey(config.sampleParams ?? {});
+  const seenSampleKey = useRef(sampleKey);
+  useEffect(() => {
+    if (seenSampleKey.current === sampleKey) return;
+    seenSampleKey.current = sampleKey;
+    if (activeTab === "preview") {
+      preview(config, dataSource).catch(() => {
+        // error state handled by useRender
+      });
+    }
+  }, [sampleKey, activeTab, config, dataSource, preview]);
 
   const handleGeneratePDF = useCallback(async () => {
     try {

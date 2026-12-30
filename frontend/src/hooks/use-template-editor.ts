@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { useEditorPreview } from "./use-editor-preview";
 import { useTemplates } from "./use-reports";
 import { useStableT, type LabelsApi } from "../i18n/labels";
@@ -12,17 +19,29 @@ import {
 import { apiErrorMessage, slugConflictMessage } from "../utils/api-errors";
 import { useSavedSnapshot } from "./use-saved-snapshot";
 
+const NO_PARAMS: Record<string, unknown> = {};
+
 interface UseTemplateEditorOptions {
   templateId: string;
   defaultTab: string;
   onSaved?: (template: Template) => void;
 }
 
+// Sets the sample parameters. None at all is stored as absent, so that it
+// compares equal to a template saved without the field.
+export function withSampleParams(
+  config: ReportConfig,
+  sampleParams: ReportConfig["sampleParams"],
+): ReportConfig {
+  const filled = sampleParams && Object.keys(sampleParams).length > 0;
+  return { ...config, sampleParams: filled ? sampleParams : undefined };
+}
+
 // Merges a loaded template's config over the defaults. Every saved layout
 // field is kept as-is; only `page` gets a default, since an older template
 // may have been saved without one.
 export function mergeTemplateConfig(template: Template): ReportConfig {
-  return {
+  const merged: ReportConfig = {
     ...emptyConfig(),
     ...template.config,
     layout: {
@@ -34,7 +53,10 @@ export function mergeTemplateConfig(template: Template): ReportConfig {
       },
     },
   };
+  return withSampleParams(merged, template.config.sampleParams);
 }
+
+type StoredSource = DataSourceConfig & Pick<ReportConfig, "sampleParams">;
 
 // The required field a refused Save asked for.
 type MissingField = "name" | "html";
@@ -107,16 +129,49 @@ async function executeSave(
   }
 }
 
-// The editor cannot edit static params, so the data source as last loaded or
-// saved keeps them for as long as the same type is selected.
-function useStoredDataSource(type: string | null) {
-  const [storedSource, setStoredSource] = useState<DataSourceConfig | null>(null);
+// The selected data source and the params that go with it. The editor cannot
+// edit static params, so the data source as last loaded or saved keeps them,
+// and its sample params, for when the same type is selected again.
+function useDataSourceSelection(
+  config: ReportConfig,
+  setConfig: Dispatch<SetStateAction<ReportConfig>>,
+) {
+  const [type, setType] = useState<string | null>(null);
+  const [stored, setStored] = useState<StoredSource | null>(null);
+  // What Save sends: static params only, never the sample params.
   const dataSource = useMemo<DataSourceConfig | null>(() => {
     if (!type) return null;
-    const stored = storedSource?.type === type ? storedSource.staticParams : null;
-    return { type, staticParams: stored ?? {} };
-  }, [type, storedSource]);
-  return { dataSource, setStoredSource };
+    const staticParams = stored?.type === type ? stored.staticParams : null;
+    return { type, staticParams: staticParams ?? {} };
+  }, [type, stored]);
+  // What the designer fetches with: a sample param wins over a static one.
+  const effectiveSource = useMemo<DataSourceConfig | null>(
+    () =>
+      dataSource && {
+        type: dataSource.type,
+        staticParams: { ...dataSource.staticParams, ...config.sampleParams },
+      },
+    [dataSource, config.sampleParams],
+  );
+
+  const selectType = useCallback(
+    (next: string | null) => {
+      if (next === type) return;
+      setType(next);
+      const sampleParams = stored?.type === next ? stored?.sampleParams : undefined;
+      setConfig((current) => withSampleParams(current, sampleParams));
+    },
+    [type, stored, setConfig],
+  );
+  const load = useCallback(
+    (source: DataSourceConfig, sampleParams: StoredSource["sampleParams"]) => {
+      setType(source.type || null);
+      setStored({ ...source, sampleParams });
+    },
+    [],
+  );
+
+  return { type, selectType, dataSource, effectiveSource, load, setStored };
 }
 
 export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTemplateEditorOptions) {
@@ -126,10 +181,16 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
   const [description, setDescription] = useState("");
   const [slug, setSlug] = useState("");
   const [slugError, setSlugError] = useState<string | null>(null);
-  const [dataSourceType, setDataSourceType] = useState<string | null>(null);
-  const { dataSource, setStoredSource } = useStoredDataSource(dataSourceType);
   const [hasSaved, setHasSaved] = useState(false);
   const [config, setConfig] = useState<ReportConfig>(emptyConfig());
+  const {
+    type: dataSourceType,
+    selectType: setDataSourceType,
+    dataSource,
+    effectiveSource,
+    load: loadDataSource,
+    setStored: setStoredSource,
+  } = useDataSourceSelection(config, setConfig);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const { error, setFailure, showSaveError, clearError } = useEditorError(name, config);
@@ -151,8 +212,7 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
       setName(template.name);
       setDescription(template.description);
       setSlug(template.slug);
-      setDataSourceType(loadedType);
-      setStoredSource(template.dataSource);
+      loadDataSource(template.dataSource, loadedConfig.sampleParams);
       setHasSaved(false);
       setConfig(loadedConfig);
       markSaved({
@@ -163,7 +223,7 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
         config: loadedConfig,
       });
     },
-    [markSaved, setStoredSource],
+    [markSaved, loadDataSource],
   );
 
   useEffect(() => {
@@ -195,7 +255,7 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
         // Snapshot what was sent, not the latest state: edits typed while the
         // request was in flight still count as unsaved.
         markSaved({ name, description, slug, dataSourceType, config });
-        setStoredSource(dataSource);
+        setStoredSource(dataSource && { ...dataSource, sampleParams: config.sampleParams });
         setHasSaved(true);
         onSaved?.(result.template);
       }
@@ -221,7 +281,12 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
     ],
   );
 
-  const previewApi = useEditorPreview({ defaultTab, name, config, dataSource });
+  const previewApi = useEditorPreview({
+    defaultTab,
+    name,
+    config,
+    dataSource: effectiveSource,
+  });
 
   return {
     name,
@@ -241,6 +306,7 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
     error,
     clearError,
     dataSource,
+    sourceParams: effectiveSource?.staticParams ?? NO_PARAMS,
     dirty,
     hasSaved,
     savedName,

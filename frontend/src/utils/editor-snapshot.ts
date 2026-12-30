@@ -22,6 +22,10 @@ function normalize(value: unknown): unknown {
 }
 
 /** Stable string for equality: object keys sorted, undefined values dropped. */
+export function contentKey(value: unknown): string {
+  return JSON.stringify(normalize(value));
+}
+
 export function snapshotKey(snapshot: EditorSnapshot): string {
-  return JSON.stringify(normalize(snapshot));
+  return contentKey(snapshot);
 }

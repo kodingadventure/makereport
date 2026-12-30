@@ -16,10 +16,12 @@ function deferred() {
 function setup() {
   const requests: Record<string, ReturnType<typeof deferred>> = {};
   const discover = vi.fn((type: string) => (requests[type] = deferred()).promise);
-  const view = renderHook(({ type }) => useSchemaMap(type, discover), {
-    initialProps: { type: "a" as string | null },
-  });
-  return { requests, ...view };
+  const initialProps: { type: string | null; params?: Record<string, unknown> } = { type: "a" };
+  const view = renderHook(
+    ({ type, params = {} }: typeof initialProps) => useSchemaMap(type, params, discover),
+    { initialProps },
+  );
+  return { requests, discover, ...view };
 }
 
 const tree = (path: string): SchemaNode[] => [{ path, type: "string" }];
@@ -58,6 +60,34 @@ describe("useSchemaMap", () => {
     rerender({ type: "b" });
     await act(async () => requests.b.resolve(tree("total")));
     await act(async () => requests.a.resolve(tree("name")));
+    expect(Object.keys(result.current.schemaMap)).toEqual(["total"]);
+  });
+
+  it("reads again when the params change, keeping the old fields meanwhile", async () => {
+    const { result, requests, rerender, discover } = setup();
+    await act(async () => requests.a.resolve(tree("name")));
+
+    rerender({ type: "a", params: { id: 7 } });
+    expect(discover).toHaveBeenLastCalledWith("a", { id: 7 });
+    expect(Object.keys(result.current.schemaMap)).toEqual(["name"]);
+
+    await act(async () => requests.a.resolve(tree("total")));
+    expect(Object.keys(result.current.schemaMap)).toEqual(["total"]);
+  });
+
+  it("does not read again when only the params object is new", () => {
+    const { rerender, discover } = setup();
+    rerender({ type: "a", params: { id: 7, page: 1 } });
+    rerender({ type: "a", params: { page: 1, id: 7 } });
+    expect(discover).toHaveBeenCalledTimes(2);
+  });
+
+  it("ignores a result for params that have since changed", async () => {
+    const { result, requests, rerender } = setup();
+    const first = requests.a;
+    rerender({ type: "a", params: { id: 7 } });
+    await act(async () => requests.a.resolve(tree("total")));
+    await act(async () => first.resolve(tree("name")));
     expect(Object.keys(result.current.schemaMap)).toEqual(["total"]);
   });
 });

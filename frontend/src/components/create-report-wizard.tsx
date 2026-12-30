@@ -170,7 +170,7 @@ export default function CreateReportWizard({
   const { createTemplate } = useTemplates();
   const { t } = useLabels();
 
-  const { schemaMap, error: schemaError } = useSchemaMap(selectedDataSource, discoverSchema);
+  const { schemaMap, error: schemaError } = useSchemaMap(selectedDataSource, {}, discoverSchema);
 
   const handleSlugChange = (value: string) => {
     setSlugOverride(value);
