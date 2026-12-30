@@ -72,7 +72,7 @@ The notes below are for code that used this library under its old name, goweasy 
 
 ### Added
 
-- Coding agents can install makereport from one sentence: `Add https://github.com/kodingadventure/makereport to this project.` The skill they follow also covers connecting data, writing templates and embedding the designer; keep it with `npx skills add kodingadventure/makereport --skill makereport`. `docs/guide/llms.txt` lists the guide for other AI tools.
+- Coding agents can install makereport from one sentence: `Add makereport to this project by following https://raw.githubusercontent.com/kodingadventure/makereport/main/skills/makereport/SKILL.md`. That skill also covers connecting data, writing templates and embedding the designer; keep it with `npx skills add kodingadventure/makereport --skill makereport`. `docs/guide/llms.txt` lists the guide for other AI tools.
 - The optional [fagusbin](https://github.com/kodingadventure/fagusbin) module carries the Fagus program in your application, so its users do not install it. See [Carry Fagus in your application](https://github.com/kodingadventure/makereport/blob/main/docs/guide/pdf-engine.md#carry-fagus-in-your-application).
 - The error code `pdf-engine-not-executable` (`PDFEngineNotExecutable`) reports an engine the system does not allow to run, with the designer label key `error.pdf-engine-not-executable`.
 - On Windows, makereport starts Fagus without opening a console window.
