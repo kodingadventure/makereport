@@ -101,7 +101,22 @@ The screenshot comes from the example app, so the fields it lists can differ fro
 
 ## Use Fiber instead of net/http
 
-Fiber v3 is supported through the `fiberadapter` package. Replace the mux and server in `main.go` with:
+Fiber v3 is supported through the `fiberadapter` package. In `main.go`, change the imports to:
+
+```go
+import (
+	"context"
+	"log"
+
+	"github.com/gofiber/fiber/v3"
+
+	"github.com/kodingadventure/makereport"
+	"github.com/kodingadventure/makereport/datasource"
+	"github.com/kodingadventure/makereport/fiberadapter"
+)
+```
+
+Then replace the mux and server at the end of `main` with:
 
 ```go
 app := fiber.New()
@@ -109,7 +124,7 @@ fiberadapter.RegisterRoutes(app, engine)
 log.Fatal(app.Listen(":3000"))
 ```
 
-Swap the imports too: drop `net/http` and `time`, add `github.com/gofiber/fiber/v3` and `github.com/kodingadventure/makereport/fiberadapter`, then run `go mod tidy`. The designer is still at `http://localhost:3000/designer/`. For chi, Gin and Echo, see [Mounting on your server](./mounting.md).
+Run `go mod tidy` to fetch Fiber, then `go run .`. The designer is still at `http://localhost:3000/designer/`. For chi, Gin and Echo, see [Mounting on your server](./mounting.md).
 
 ## Two things to know now
 
