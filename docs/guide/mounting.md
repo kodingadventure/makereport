@@ -65,6 +65,18 @@ e.Any("/designer", echo.WrapHandler(h)) // without it, only /designer/ works
 e.Any("/designer/*", echo.WrapHandler(h))
 ```
 
+Inside a route group, for example to put the designer behind the group's login, give
+`SetBasePath` the full path as the browser sees it, and `Mount` the path within the group:
+
+```go
+engine.SetBasePath("/admin/designer")
+
+r.Route("/admin", func(r chi.Router) {
+	r.Use(requireAdmin) // your middleware
+	r.Mount("/designer", engine.Handler())
+})
+```
+
 ## As middleware in front of another handler
 
 `Handler()` matches the full request path, so you can put it in front of

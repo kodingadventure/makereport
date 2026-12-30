@@ -57,6 +57,18 @@ html, err := engine.RenderHTML(ctx, config, map[string]any{"name": "World"})
 pdfBytes, err := engine.RenderPDF(ctx, config, map[string]any{"name": "World"})
 ```
 
+The data can also be a struct or a slice; `json` tags name the fields, and a slice
+reaches the template as `rows`. To print what a data source returns, fetch it
+first. With `orders` from [Data sources from a function](#data-sources-from-a-function):
+
+```go
+data, err := orders.Fetch(ctx, map[string]any{"customer": "Jane Smith"})
+if err != nil {
+	return err
+}
+pdfBytes, err := engine.RenderPDF(ctx, config, data)
+```
+
 [`example_test.go`](https://github.com/kodingadventure/makereport/blob/main/example_test.go)
 has more: serving with `net/http` and Fiber, a `Storage` that keeps templates in
 files, and checking the PDF engine. `example/` is a fuller app with several data
@@ -84,6 +96,9 @@ object, or a slice, which reaches it as `rows`. The result goes through
 `encoding/json`, so `json` tags name the fields. A `nil` slice means no rows.
 A `nil` pointer or map is an error. Without `WithTestConnection` the connection
 test always succeeds.
+
+The designer shows only a general message when the function fails. To show your own,
+such as `invoice not found`, return `makereport.PublicError(err)`.
 
 ## PDF engine
 
@@ -162,6 +177,28 @@ type Storage interface {
 	List(ctx context.Context, skip, limit int) ([]*Template, error)
 }
 ```
+
+### Start with a template
+
+To ship a report with your app, put it in the storage at startup. It then appears in
+the designer's report list:
+
+```go
+t := makereport.NewTemplate("Invoice", "invoice") // report name, data source name
+t.Slug = "invoice"
+t.Config.RawHTML = `<h1>Invoice {{number}}</h1>`
+
+templates := makereport.NewMemoryStorage()
+if err := templates.Create(ctx, t); err != nil {
+	log.Fatal(err)
+}
+engine.SetStorage(templates)
+```
+
+With a storage that survives a restart, create the template only when `GetBySlug`
+returns `ErrNotFound`. To print the report with the changes people made in the
+designer, render the stored template: pass `&t.Config` of the one `GetBySlug`
+returns to `RenderPDF`.
 
 ## Storage error contract
 

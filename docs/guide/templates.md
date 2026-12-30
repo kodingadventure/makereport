@@ -31,11 +31,11 @@ The shape of what your data source returns decides how you reach it.
 </table>
 ```
 
-makereport adds built-in styles, so this table has borders and bold, centred header cells without any CSS from you. To style tables yourself, turn off the `Built-in styles` switch in the designer's page settings. The same switch is `layout.disableBuiltInStyles` in the saved template. Do not use `.header` or `.footer` as ordinary class names: makereport uses them for the page header and footer, and `.row` is styled by the built-in styles. See [Built-in styles](./templates-reference.md#built-in-styles).
+makereport adds built-in styles, so this table has borders and bold, centred header cells without any CSS from you. The text sits close to the borders; for more room, add `th, td { padding: 1.5mm 2mm; }` to the report's CSS. To style tables yourself, turn off the `Built-in styles` switch in the designer's page settings. The same switch is `layout.disableBuiltInStyles` in the saved template. Do not use `.header` or `.footer` as ordinary class names: makereport uses them for the page header and footer, and `.row` is styled by the built-in styles. See [Built-in styles](./templates-reference.md#built-in-styles).
 
 Inside `{{#each rows}}` a bare name is a field of the current row. Nested fields use a dot, such as `{{customer.name}}`.
 
-If a row lacks a field, the template prints the field of the same name from the object around the list, even when you write `{{this.notes}}`. In the invoice below, an item without `notes` would print the notes of the invoice. So return the field with an empty value instead of leaving it out.
+If a row lacks a field, the template prints the field of the same name from the object around the list, even when you write `{{this.notes}}`. In the invoice below, an item without `notes` would print the notes of the invoice. So return the field with an empty value instead of leaving it out: `null` is fine, but `omitempty` in a Go `json` tag leaves it out. To read a field of the object around the list on purpose, put `../` before it: `{{../number}}`.
 
 ## An invoice
 
@@ -84,8 +84,10 @@ With the data above, the date prints as `05 March 2026` (month names are in Engl
 For page numbers, put this in the footer template:
 
 ```handlebars
-<div>Page {{#page}} of {{#totalPages}}</div>
+<div style="text-align: center; padding-bottom: 8mm">Page {{#page}} of {{#totalPages}}</div>
 ```
+
+Without the padding, the footer sits right at the edge of the paper, where many printers cannot print.
 
 ## Show or hide content
 
@@ -157,7 +159,7 @@ curl -X POST -o report.pdf \
   http://localhost:3000/designer/api/render/pdf-by-slug/monthly-orders
 ```
 
-The request body is optional JSON; an empty body or `{}` renders the report from its saved data source. By default a caller may also send its own data in the request body. The by-slug routes and the option that turns this off are described in [REST API](./rest-api.md) and [Security](./security.md#official-documents). Programs that render without HTTP can call `RenderHTML` and `RenderPDF` on the `Engine` value; see [Programmatic usage](./go-api.md#programmatic-usage).
+The request body is optional JSON; an empty body or `{}` renders the report from its saved data source. To pass parameters to the data source, send them as `staticParams`, such as `{"staticParams": {"invoiceId": "INV-002"}}`; keys outside `staticParams` and `data` are ignored. By default a caller may also send its own data in the request body. The by-slug routes and the option that turns this off are described in [REST API](./rest-api.md) and [Security](./security.md#official-documents). Programs that render without HTTP can call `RenderHTML` and `RenderPDF` on the `Engine` value; see [Programmatic usage](./go-api.md#programmatic-usage).
 
 Next: [Fonts & images](./fonts-and-images.md)
 

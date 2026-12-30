@@ -292,6 +292,19 @@ The built-in styles already do this for table rows, so you need the class when
 they are off, or on any other element. To apply it to the first item only, use
 `class="{{#if @first}}avoid-break{{/if}}"`.
 
+**Keep a total with the rows above it.** Make the total the last row of the table
+and forbid a break before it, so it never stands alone on a new page:
+
+```handlebars
+<tr style="page-break-before: avoid">
+  <td>Total</td>
+  <td>{{formatNumber (sum rows field="amount") decimals=2}}</td>
+</tr>
+```
+
+An empty element with a margin after a full page can add a blank page. Put optional
+text and its element inside the same `{{#if}}`.
+
 See the "Continuation Notice Demo" template
 (`example/showcase/seeds_basics.go`) for `page-break-before` and `avoid-break` applied to a real
 multi-page invoice-lines render.
