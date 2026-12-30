@@ -4,6 +4,12 @@ What changed for users of makereport, newest version first. From the second rele
 
 ## Unreleased
 
+### Fixed
+
+- An upload that fails halfway no longer leaves a partial file that `LocalAssetStorage` lists as an asset after a restart.
+- When a `datasource.New` function returns a shape makereport cannot use, the designer shows the reason instead of a general message.
+- When a template cannot be loaded, the designer shows the server's message instead of `Request failed with status code …`.
+
 ## v0.2.0
 
 First public release of makereport, an embeddable report designer and rendering library for Go.

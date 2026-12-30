@@ -19,3 +19,8 @@ window.matchMedia ??= (query: string) => ({
   removeEventListener: () => {},
   dispatchEvent: () => false,
 });
+
+// jsdom has no layout, so Range lacks the measuring methods. CodeMirror calls
+// them from an animation frame, where the TypeError fails the whole run.
+Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
+Range.prototype.getBoundingClientRect ??= () => new DOMRect();

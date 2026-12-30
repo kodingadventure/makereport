@@ -219,8 +219,8 @@ func (s *LocalAssetStorage) SetPublicBaseURL(url string) {
 
 // Create validates id, streams content to disk under BaseDir/<id>,
 // best-effort decodes image dimensions, writes the BaseDir/<id>.meta.json
-// sidecar and records metadata. If the sidecar cannot be written the asset file
-// is removed and the error returned.
+// sidecar and records metadata. When any step fails no asset file is left behind
+// and the error is returned.
 func (s *LocalAssetStorage) Create(_ context.Context, id, name, mimeType string, content io.Reader) (*Asset, error) {
 	if !ValidAssetID(id) {
 		return nil, ErrInvalidAssetID
@@ -234,14 +234,7 @@ func (s *LocalAssetStorage) Create(_ context.Context, id, name, mimeType string,
 	}
 
 	path := filepath.Join(s.baseDir, id)
-
-	f, err := os.Create(path)
-	if err != nil {
-		return nil, fmt.Errorf("makereport: create asset file: %w", err)
-	}
-	defer func() { _ = f.Close() }()
-
-	size, err := io.Copy(f, content)
+	size, err := writeAssetFile(path, content)
 	if err != nil {
 		return nil, fmt.Errorf("makereport: write asset file: %w", err)
 	}
@@ -269,6 +262,29 @@ func (s *LocalAssetStorage) Create(_ context.Context, id, name, mimeType string,
 	s.mu.Unlock()
 
 	return asset, nil
+}
+
+// writeAssetFile streams content to path through a temp file, so a failed or
+// interrupted upload never leaves a partial file that the next start would list
+// as an asset (an asset ID has no dot, so "<id>.tmp" is ignored).
+func writeAssetFile(path string, content io.Reader) (int64, error) {
+	tmp := path + ".tmp"
+	f, err := os.Create(tmp)
+	if err != nil {
+		return 0, err
+	}
+	size, err := io.Copy(f, content)
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
+	if err == nil {
+		err = os.Rename(tmp, path)
+	}
+	if err != nil {
+		_ = os.Remove(tmp)
+		return 0, err
+	}
+	return size, nil
 }
 
 // decodeImageDimensions best-effort reads image Width/Height. Returns nil,nil

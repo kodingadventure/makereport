@@ -8,10 +8,12 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/iotest"
 	"time"
 )
 
@@ -572,6 +574,26 @@ func TestLocalAssetStorage_Create_MetaWriteFailureRemovesAssetFile(t *testing.T)
 	}
 	if ids := listIDs(t, storage); len(ids) != 0 {
 		t.Errorf("failed Create must not register the asset: %v", ids)
+	}
+}
+
+func TestLocalAssetStorage_Create_InterruptedUploadLeavesNoFile(t *testing.T) {
+	dir := t.TempDir()
+	storage := newTestAssetStorage(t, dir)
+	broken := io.MultiReader(bytes.NewReader(pngBytes(t, 1, 1)), iotest.ErrReader(errors.New("connection lost")))
+
+	if _, err := storage.Create(context.Background(), "logo", "logo.png", "image/png", broken); err == nil {
+		t.Fatal("expected Create to fail when the content cannot be read")
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Errorf("failed Create left files behind: %v", entries)
+	}
+	if ids := listIDs(t, newTestAssetStorage(t, dir)); len(ids) != 0 {
+		t.Errorf("failed Create shows up as an asset after a restart: %v", ids)
 	}
 }
 

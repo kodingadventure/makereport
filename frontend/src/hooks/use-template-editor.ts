@@ -172,7 +172,7 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
         setLoading(true);
         applyLoadedTemplate(await getTemplate(templateId));
       } catch (err) {
-        setFailure(err instanceof Error ? err.message : t("errors.loadTemplate"));
+        setFailure(apiErrorMessage(err, t, "errors.loadTemplate"));
       } finally {
         setLoading(false);
       }

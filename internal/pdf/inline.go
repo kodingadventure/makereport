@@ -84,8 +84,9 @@ type inliner struct {
 // renderer that fetches nothing itself still shows images, stylesheets and
 // fonts. Addresses that are blocked, relative, unknown to the scanner or that
 // fail to load are left as they are. The srcset attributes of the document are
-// renamed to data-srcset, so that images come from src. It returns an error only
-// when ctx is cancelled.
+// renamed to data-srcset, so that images come from src. A file: URL from
+// p.AllowedURLs that is still in the document afterwards, such as one printed as
+// text, is cut to its file name. It returns an error only when ctx is cancelled.
 func InlineResources(ctx context.Context, doc []byte, p FetchPolicy, o InlineOptions) ([]byte, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -102,11 +103,24 @@ func InlineResources(ctx context.Context, doc []byte, p FetchPolicy, o InlineOpt
 	}
 	text := string(doc)
 	in.gather(text, nil, true, 0, map[string]bool{})
-	out := disableSrcset(in.rewrite(text, nil, true, 0))
+	out := hideFilePaths(disableSrcset(in.rewrite(text, nil, true, 0)), p.AllowedURLs)
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	return []byte(out), nil
+}
+
+// hideFilePaths cuts each file: URL in urls to its last path segment wherever
+// doc still has it, so the PDF never shows where the server keeps its files.
+// The engine could not load these URLs anyway.
+func hideFilePaths(doc string, urls []string) string {
+	var pairs []string
+	for _, raw := range urls {
+		if u, err := url.Parse(raw); err == nil && strings.EqualFold(u.Scheme, "file") {
+			pairs = append(pairs, raw, path.Base(u.EscapedPath()))
+		}
+	}
+	return strings.NewReplacer(pairs...).Replace(doc)
 }
 
 // resolve turns a scanned reference into an absolute URL the policy allows.
