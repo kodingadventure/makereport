@@ -56,7 +56,7 @@ The `Header & Footer` tab holds one template for the top of every page and one f
 
 The `Assets` and `Fonts` tabs need a storage that you set up in Go; see [Fonts & images](./fonts-and-images.md).
 
-The `Assets` tab lists the images you can use in templates. `Upload image` adds one, and you choose its asset ID. To use one, click `Insert` or type `{{asset` in the editor. `Insert` adds an `<img>` tag for it where your cursor last was, in the template, header or footer, or at the end of the template if you have not clicked in an editor yet. The trash icon deletes an image after you confirm.
+The `Assets` tab lists the images you can use in templates. `Upload image` adds a PNG, JPEG, GIF or WebP file, and you choose its asset ID; an SVG has to come from the [image folder](./fonts-and-images.md#images-from-a-folder). To use one, click `Insert` or type `{{asset` in the editor. `Insert` adds an `<img>` tag for it where your cursor last was, in the template, header or footer, or at the end of the template if you have not clicked in an editor yet. The trash icon deletes an image after you confirm.
 
 ![The Assets tab showing one image with its ID, its size, an Insert button and a delete button, and an Upload image button.](./assets/assets-panel.png)
 

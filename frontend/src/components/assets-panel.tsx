@@ -29,6 +29,10 @@ interface AssetsPanelProps {
 // lowercase alphanumeric segments separated by single hyphens.
 const ASSET_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+// The image types the upload accepts. Not "image/*": the server refuses SVG,
+// because its content sniffing never reports image/svg+xml.
+const UPLOAD_IMAGE_TYPES = "image/png,image/jpeg,image/gif,image/webp";
+
 // filenameToKebabCase turns an uploaded filename into a suggested asset ID,
 // e.g. "Company Logo.png" -> "company-logo". The user can edit it before
 // upload; the extension is dropped since it carries no identifying meaning.
@@ -209,7 +213,7 @@ export default function AssetsPanel({ library, onInsert }: AssetsPanelProps) {
             {t("assets.title")}
           </Text>
           {!pendingFile && (
-            <FileButton onChange={handleFileSelect} accept="image/*">
+            <FileButton onChange={handleFileSelect} accept={UPLOAD_IMAGE_TYPES}>
               {(props) => (
                 <Button {...props} size="compact-sm" leftSection={<IconUpload size={14} />}>
                   {t("assets.uploadImage")}
@@ -218,6 +222,10 @@ export default function AssetsPanel({ library, onInsert }: AssetsPanelProps) {
             </FileButton>
           )}
         </Group>
+
+        <Text size="xs" c="dimmed">
+          {t("assets.uploadTypes")}
+        </Text>
 
         {pendingFile && (
           <PendingUploadForm
