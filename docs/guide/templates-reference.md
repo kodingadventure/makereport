@@ -74,6 +74,10 @@ Key points:
   `data:` URIs, or `<base URL>/api/assets/{id}/content` for an uploaded image
   when [`SetBaseURL`](./go-api.md#base-url) is set. The preview response also
   adds a `Content-Security-Policy` tag to the document.
+- **In a PDF render, a helper cannot read a `file://` path from `{{asset}}`.**
+  A helper that takes `(asset "id")` as its argument gets a random stand-in,
+  which makereport swaps for the path after the template has run. This keeps
+  the server's folders out of the PDF. Write the result into the page as it is.
 - **The preview does not place the header and footer.** It is not
   split into pages, so it shows the header and then the footer above the body.
 - **The frontend never renders Handlebars.** Only Go does.
