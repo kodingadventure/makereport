@@ -24,7 +24,8 @@ export function DesignerPage() {
       theme={{ primaryColor: "violet" }}
       styles={{
         root: {
-          backgroundColor: "whitesmoke",
+          // Follows the designer's own color scheme; a fixed color would stay light in dark mode.
+          backgroundColor: "light-dark(whitesmoke, var(--mantine-color-dark-8))",
           padding: 0,
         },
       }}
