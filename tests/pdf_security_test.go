@@ -197,6 +197,23 @@ func TestPDFSecurity_AssetAsTextHidesServerPath(t *testing.T) {
 	assert.NotContains(t, text, "/")
 }
 
+// TestPDFSecurity_ReshapedAssetHidesServerPath guards a template that changes
+// the value of {{asset}} before printing it.
+func TestPDFSecurity_ReshapedAssetHidesServerPath(t *testing.T) {
+	skipWithoutPDFEngine(t)
+	engine := makereport.New()
+	dir := t.TempDir()
+	id := newStorageWithImage(t, engine, dir)
+	asset := `(asset "` + id + `")`
+
+	pdfBytes := renderPDFRaw(t, engine,
+		`<p>{{uppercase `+asset+`}}</p><p>{{substr `+asset+` 7 500}}</p>`, "")
+
+	text := strings.ToLower(strings.Join(extractPDFPageTexts(t, pdfBytes), ""))
+	assert.NotContains(t, text, "file:")
+	assert.NotContains(t, text, strings.ToLower(filepath.Base(filepath.Dir(dir))))
+}
+
 func TestPDFSecurity_OwnAssetWithRelativeBaseDir(t *testing.T) {
 	skipWithoutPDFEngine(t)
 	t.Chdir(t.TempDir())

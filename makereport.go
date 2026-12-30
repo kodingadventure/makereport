@@ -270,7 +270,13 @@ func (e *Engine) renderRaw(
 ) (string, error) {
 	tplCtx := wrapTemplateContext(data)
 
-	passHelpers := mergeHelpers(e.helpers, handlebars.AssetHelpers(e.assetResolver(ctx, forPDF, urls)))
+	standIns := newAssetStandIns()
+	resolve := e.assetResolver(ctx, forPDF, urls)
+	if forPDF {
+		resolveURL := resolve
+		resolve = func(id string) string { return standIns.hide(resolveURL(id)) }
+	}
+	passHelpers := mergeHelpers(e.helpers, handlebars.AssetHelpers(resolve))
 
 	headerHTML, headerCSS, err := e.renderRawHeaderFooter(config.RawHeaderHTML, tplCtx, "header", passHelpers, forPDF)
 	if err != nil {
@@ -301,7 +307,7 @@ func (e *Engine) renderRaw(
 
 	faces := e.resolveFontFaces(ctx, forPDF, urls)
 	css := renderer.BuildFullCSS(config.Layout.toRenderer(), faces) + headerCSS + footerCSS + config.RawCSS
-	return renderer.WrapHTMLDocument(sb.String(), css), nil
+	return renderer.WrapHTMLDocument(standIns.restore(sb.String()), css), nil
 }
 
 // urlCollector records the URLs one render emits. A nil collector discards.

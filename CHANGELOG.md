@@ -6,6 +6,7 @@ What changed for users of makereport, newest version first. From the second rele
 
 ### Fixed
 
+- A template that changes the value of `{{asset}}`, for example with `uppercase`, can no longer print where the server keeps its files into a PDF. In a PDF render, a helper of your own that takes `(asset "id")` as its argument now gets a stand-in instead of the `file://` address.
 - An upload that fails halfway no longer leaves a partial file that `LocalAssetStorage` lists as an asset after a restart.
 - When a `datasource.New` function returns a shape makereport cannot use, the designer shows the reason instead of a general message.
 - When a template cannot be loaded, the designer shows the server's message instead of `Request failed with status code …`.
