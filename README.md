@@ -95,6 +95,23 @@ first PDF.
 
 > makereport is pre-1.0: minor releases may contain breaking changes.
 
+## Use with an AI assistant
+
+Coding agents such as Claude Code, Cursor and Codex can do the setup for you. In
+your project, install the makereport skill (this needs Node.js):
+
+```sh
+npx skills add kodingadventure/makereport --skill makereport
+```
+
+Then ask for what you want, for example:
+
+> Add makereport to this app under /designer, use my orders as a data source, and
+> write an invoice template with page numbers.
+
+The skill sends the agent to the guide of the version you installed. For other
+tools, [llms.txt](./docs/guide/llms.txt) lists every guide page.
+
 ## Security
 
 **makereport does not authenticate requests.** Anyone who can reach its routes can

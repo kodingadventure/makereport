@@ -87,7 +87,13 @@ GitHub Pages publishes the guide with Jekyll, so two rules apply:
   title and ends with `<!-- {% endraw %} -->`.
 - Links that leave `docs/guide/` are absolute GitHub URLs.
 
-`moon run check-guide` checks both.
+Two files help coding agents use makereport: `docs/guide/llms.txt` lists every
+guide page, and [`skills/makereport/SKILL.md`](skills/makereport/SKILL.md) is the
+skill that people install in their own projects. Add a new page to `llms.txt`.
+Update the skill when installing, mounting or a limit it names changes.
+
+`moon run check-guide` checks the two rules above, that `llms.txt` lists every
+page, and that both files name only pages that exist.
 
 ## Branches and pull requests
 
@@ -185,7 +191,8 @@ tests/               Renderer unit + integration tests (PDF tests skip when
                      Fagus isn't installed; CI makes that a failure).
 scripts/             Maintenance scripts; install-fagus.sh pins the Fagus
                      version CI uses.
-docs/                ADRs and agent docs.
+skills/makereport/   Agent skill for people who use makereport in their own app.
+docs/                ADRs, the user guide and agent docs.
 ```
 
 ## Conventions
