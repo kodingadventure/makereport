@@ -66,17 +66,3 @@ body {
   border: 0;
   border-radius: 0;
 }
-
-.tree-node-row {
-  border-radius: 4px;
-  padding: 4px 8px;
-  cursor: pointer;
-}
-
-.tree-node-row:hover {
-  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
-}
-
-.tree-node-row[data-selected="true"] {
-  background: light-dark(var(--mantine-color-blue-0), var(--mantine-color-dark-5));
-}

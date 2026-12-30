@@ -10,6 +10,12 @@ What changed for users of makereport, newest version first. From the second rele
 - An upload that fails halfway no longer leaves a partial file that `LocalAssetStorage` lists as an asset after a restart.
 - When a `datasource.New` function returns a shape makereport cannot use, the designer shows the reason instead of a general message.
 - When a template cannot be loaded, the designer shows the server's message instead of `Request failed with status code …`.
+- A template that made the render panic, such as `{{continuationNotice z}}` without the `#`, now answers `400` with the code `template-error`, and `RenderHTML` and `RenderPDF` return an error. The details of the panic go to the log. `substr` accepts any length.
+- The preview no longer warns about fields that do resolve: behind an array index (`{{rows.[0].customer}}`), inside `{{#with}}`, through a block parameter (`as |row|`), or taken from an outer context.
+- `colorScheme="auto"` follows the system setting after a change from `"light"` or `"dark"` too.
+- Several designers on one page each keep their own `theme`, in their dialogs and dropdowns too.
+- The image picker on the `Assets` tab offers only the types that can be uploaded (PNG, JPEG, GIF and WebP), and the tab says where SVG files go. The text is the new label `assets.uploadTypes`.
+- The headings of the designer's side panel sections have their intended style (compact, uppercase, with a background) in light and dark mode.
 
 ## v0.2.0
 

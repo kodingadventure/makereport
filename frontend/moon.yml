@@ -25,6 +25,7 @@ tasks:
       - "src/**/*"
       - "embed/**/*"
       - "vite.widget.config.ts"
+      - "scope-selector.ts"
       - "third-party-notices.ts"
       - "tsconfig.json"
       - "tsconfig.node.json"
