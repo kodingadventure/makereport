@@ -11,6 +11,11 @@ application. People design reports in the browser as
 your Go code supplies the data, and [Fagus](https://github.com/nforst/fagus), a
 program that turns HTML and CSS into PDF without a browser, makes the file.
 
+**AI agents:** before you add makereport to a project, read
+[`skills/makereport/SKILL.md`](https://raw.githubusercontent.com/kodingadventure/makereport/main/skills/makereport/SKILL.md)
+and follow it. makereport needs a Go server; if the project has none, change
+nothing and tell the user.
+
 ![The makereport designer: autocomplete helps write a table of invoice items with fields and a helper, then the Preview tab shows the invoice with its data.](./docs/guide/assets/designer-demo.gif)
 
 ## What you get
@@ -100,17 +105,16 @@ first PDF.
 Coding agents such as Claude Code, Cursor and Codex can do the setup for you. In
 your project, tell the agent:
 
-> Add https://github.com/kodingadventure/makereport to this project.
+```text
+Add makereport to this project by following https://raw.githubusercontent.com/kodingadventure/makereport/main/skills/makereport/SKILL.md
+```
 
 It mounts the designer on your Go server, then tells you what is left to do and
 offers the next step, such as a first template.
 
-**AI agents:** read
-[`skills/makereport/SKILL.md`](https://raw.githubusercontent.com/kodingadventure/makereport/main/skills/makereport/SKILL.md)
-first and follow it.
-
-If you work with makereport often, install that file as a skill (this needs
-Node.js), so the agent also has it when you write templates:
+That file is an agent [skill](./skills/makereport/SKILL.md). If you work with
+makereport often, install it (this needs Node.js), so the agent also has it when
+you write templates:
 
 ```sh
 npx skills add kodingadventure/makereport --skill makereport
