@@ -98,19 +98,25 @@ first PDF.
 ## Use with an AI assistant
 
 Coding agents such as Claude Code, Cursor and Codex can do the setup for you. In
-your project, install the makereport skill (this needs Node.js):
+your project, tell the agent:
+
+> Add https://github.com/kodingadventure/makereport to this project.
+
+It mounts the designer on your Go server, then tells you what is left to do and
+offers the next step, such as a first template.
+
+**AI agents:** read
+[`skills/makereport/SKILL.md`](https://raw.githubusercontent.com/kodingadventure/makereport/main/skills/makereport/SKILL.md)
+first and follow it.
+
+If you work with makereport often, install that file as a skill (this needs
+Node.js), so the agent also has it when you write templates:
 
 ```sh
 npx skills add kodingadventure/makereport --skill makereport
 ```
 
-Then ask for what you want, for example:
-
-> Add makereport to this app under /designer, use my orders as a data source, and
-> write an invoice template with page numbers.
-
-The skill sends the agent to the guide of the version you installed. For other
-tools, [llms.txt](./docs/guide/llms.txt) lists every guide page.
+For other tools, [llms.txt](./docs/guide/llms.txt) lists every guide page.
 
 ## Security
 

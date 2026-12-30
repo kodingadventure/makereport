@@ -7,6 +7,8 @@ description: makereport, the Go library (github.com/kodingadventure/makereport) 
 
 makereport serves a report designer from the user's Go server and renders Handlebars HTML templates to HTML or PDF. This skill is the route; the **guide** has the API. Read the guide page a task names before you write code for it.
 
+makereport runs only inside a Go server. If the project has none, leave its files as they are, tell the user why makereport does not fit, and let them decide whether they want a separate Go service for reports.
+
 ## Find the guide
 
 The guide ships inside the Go module, so it matches the installed version. From the user's Go module:
@@ -34,12 +36,14 @@ The pages are in `docs/guide/` under the printed folder. Where this skill and th
 
 ## Install and mount
 
-1. Find the router the app already uses and mount makereport on it, under a base path such as `/designer`. Call `SetBasePath` before `Handler()`, and pass the handler the full request path, without `http.StripPrefix`. Run `go mod tidy` once the code imports makereport.
-2. Put the app's own login middleware in front of it. makereport has no login: whoever reaches its routes can read every registered data source. If the app has no login, tell the user so.
-3. Run `fagus --version`. PDFs need Fagus 1.5 or newer; the preview works without it. If it is missing, show the user the install steps for their system from `pdf-engine.md` and let them choose between installing it and carrying it with `fagusbin`.
-4. Tell the user that saved templates are lost on restart until `SetStorage` gets a storage of their own, and offer to write one.
+1. Look through the project for its router, its login middleware, the queries that hold data worth printing, and a React frontend. Ask the user only what the code cannot tell you, in one message. Without other instructions, use `/designer` as the base path.
+2. Mount makereport on the router the app already uses, under the base path. Call `SetBasePath` before `Handler()`, and pass the handler the full request path, without `http.StripPrefix`. Run `go mod tidy` once the code imports makereport.
+3. Put the app's own login middleware in front of it. makereport has no login: whoever reaches its routes can read every registered data source. If the app has no login, tell the user so.
+4. Run `fagus --version`. PDFs need Fagus 1.5 or newer; the preview works without it. If it is missing, show the user the install steps for their system from `pdf-engine.md` and let them choose between installing it and carrying it with `fagusbin`.
+5. Start the app and request the designer page: `200` for a logged-in user, and the app's usual refusal without a login. Stop the app again.
+6. Close with a short report: the designer's address, and what is still missing of login, Fagus and storage. Saved templates are lost on restart until `SetStorage` gets a storage of their own. Then offer the next steps that fit this project, and let the user pick: connect a data source, write a first template, keep templates in the app's database, embed the designer in the React frontend, install Fagus.
 
-Done when the app builds, the designer page answers `200` under the base path, and the user knows about any missing login, Fagus or storage.
+Done when the app builds, both requests in step 5 answered as described, and the user has the report and the choice of next steps.
 
 ## Connect data
 
