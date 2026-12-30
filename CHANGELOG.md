@@ -15,7 +15,7 @@ What changed for users of makereport, newest version first. From the second rele
 - `colorScheme="auto"` follows the system setting after a change from `"light"` or `"dark"` too.
 - Several designers on one page each keep their own `theme`, in their dialogs and dropdowns too.
 - The image picker on the `Assets` tab offers only the types that can be uploaded (PNG, JPEG, GIF and WebP), and the tab says where SVG files go. The text is the new label `assets.uploadTypes`.
-- The headings of the designer's side panel sections have their intended style (compact, uppercase, with a background) in light and dark mode.
+- The headings of the designer's side panel sections, such as `Report Settings`, use dark colors in dark mode instead of the light ones.
 
 ## v0.2.0
 
