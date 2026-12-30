@@ -106,7 +106,8 @@ func newTemplateError(err error) error {
 // IsTemplateError reports whether err is a broken-template error: a template
 // that fails to parse or render. Its message is written for the template
 // author, so a host may show it as-is. An error that a custom helper panics with
-// also counts as one.
+// also counts as one, with its own message; any other panic (a runtime error, a
+// string) gets a general message and is logged.
 func IsTemplateError(err error) bool {
 	var te *templateError
 	return errors.As(err, &te)

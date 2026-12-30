@@ -77,11 +77,11 @@ func stringHelpers() map[string]interface{} {
 			if st < 0 || st >= len(runes) {
 				return ""
 			}
-			end := st + ln
-			if ln < 0 || end > len(runes) {
-				end = len(runes)
+			// Compare with what is left: st + ln could overflow.
+			if ln < 0 || ln > len(runes)-st {
+				ln = len(runes) - st
 			}
-			return string(runes[st:end])
+			return string(runes[st : st+ln])
 		},
 		"split": func(s, sep string) []string { return strings.Split(s, sep) },
 	}
