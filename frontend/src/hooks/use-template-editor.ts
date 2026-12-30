@@ -17,6 +17,7 @@ import {
   emptyConfig,
 } from "../types";
 import { apiErrorMessage, slugConflictMessage } from "../utils/api-errors";
+import { useSampleParams } from "./use-sample-params";
 import { useSavedSnapshot } from "./use-saved-snapshot";
 
 const NO_PARAMS: Record<string, unknown> = {};
@@ -59,21 +60,26 @@ export function mergeTemplateConfig(template: Template): ReportConfig {
 type StoredSource = DataSourceConfig & Pick<ReportConfig, "sampleParams">;
 
 // The required field a refused Save asked for.
-type MissingField = "name" | "html";
+type MissingField = "name" | "html" | "sampleParams";
 
 const MISSING_FIELD_LABELS = {
   name: "wizard.nameRequired",
   html: "editor.htmlRequired",
+  sampleParams: "editor.sampleParamsInvalid",
 } as const;
 
 // The editor's error message. A load or save failure stays until it is closed
-// or the next Save; a required field message also goes, for good, once its
-// field is filled.
-function useEditorError(name: string, config: ReportConfig) {
+// or the next Save; a field message also goes, for good, once its field is
+// filled or fixed.
+function useEditorError(name: string, config: ReportConfig, sampleParamsValid: boolean) {
   const t = useStableT();
   const [failure, setFailure] = useState<string | null>(null);
   const [missing, setMissing] = useState<MissingField | null>(null);
-  const filled = { name: name.trim(), html: config.rawHTML?.trim() };
+  const filled = {
+    name: name.trim(),
+    html: config.rawHTML?.trim(),
+    sampleParams: sampleParamsValid,
+  };
   if (missing && filled[missing]) setMissing(null);
   const clearError = useCallback(() => {
     setFailure(null);
@@ -135,6 +141,7 @@ async function executeSave(
 function useDataSourceSelection(
   config: ReportConfig,
   setConfig: Dispatch<SetStateAction<ReportConfig>>,
+  resetSampleDraft: (params: ReportConfig["sampleParams"]) => void,
 ) {
   const [type, setType] = useState<string | null>(null);
   const [stored, setStored] = useState<StoredSource | null>(null);
@@ -160,8 +167,9 @@ function useDataSourceSelection(
       setType(next);
       const sampleParams = stored?.type === next ? stored?.sampleParams : undefined;
       setConfig((current) => withSampleParams(current, sampleParams));
+      resetSampleDraft(sampleParams);
     },
-    [type, stored, setConfig],
+    [type, stored, setConfig, resetSampleDraft],
   );
   const load = useCallback(
     (source: DataSourceConfig, sampleParams: StoredSource["sampleParams"]) => {
@@ -183,6 +191,10 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
   const [slugError, setSlugError] = useState<string | null>(null);
   const [hasSaved, setHasSaved] = useState(false);
   const [config, setConfig] = useState<ReportConfig>(emptyConfig());
+  const sampleParams = useSampleParams((params) =>
+    setConfig((current) => withSampleParams(current, params)),
+  );
+  const resetSampleDraft = sampleParams.reset;
   const {
     type: dataSourceType,
     selectType: setDataSourceType,
@@ -190,10 +202,14 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
     effectiveSource,
     load: loadDataSource,
     setStored: setStoredSource,
-  } = useDataSourceSelection(config, setConfig);
+  } = useDataSourceSelection(config, setConfig, resetSampleDraft);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const { error, setFailure, showSaveError, clearError } = useEditorError(name, config);
+  const { error, setFailure, showSaveError, clearError } = useEditorError(
+    name,
+    config,
+    sampleParams.valid,
+  );
 
   const { dirty, savedName, markSaved } = useSavedSnapshot({
     name,
@@ -215,6 +231,7 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
       loadDataSource(template.dataSource, loadedConfig.sampleParams);
       setHasSaved(false);
       setConfig(loadedConfig);
+      resetSampleDraft(loadedConfig.sampleParams);
       markSaved({
         name: template.name,
         description: template.description,
@@ -223,7 +240,7 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
         config: loadedConfig,
       });
     },
-    [markSaved, loadDataSource],
+    [markSaved, loadDataSource, resetSampleDraft],
   );
 
   useEffect(() => {
@@ -249,7 +266,7 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
         { name, description, slug, dataSource, config, templateId },
         updateTemplate,
         t,
-        beforeSave,
+        () => beforeSave?.() ?? (sampleParams.check() ? null : "sampleParams"),
       );
       if (result.template) {
         // Snapshot what was sent, not the latest state: edits typed while the
@@ -270,6 +287,7 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
       dataSource,
       dataSourceType,
       config,
+      sampleParams,
       templateId,
       updateTemplate,
       markSaved,
@@ -307,7 +325,9 @@ export function useTemplateEditor({ templateId, defaultTab, onSaved }: UseTempla
     clearError,
     dataSource,
     sourceParams: effectiveSource?.staticParams ?? NO_PARAMS,
-    dirty,
+    sampleParams,
+    // A wrong draft is not in `config` yet, but leaving would still lose it.
+    dirty: dirty || !sampleParams.valid,
     hasSaved,
     savedName,
     handleSave,

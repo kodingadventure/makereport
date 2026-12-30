@@ -76,6 +76,7 @@ export default function RawEditor({
     dataSourceType,
     setDataSourceType,
     sourceParams,
+    sampleParams,
     config,
     setConfig,
     loading,
@@ -149,6 +150,7 @@ export default function RawEditor({
             onDataSourceChange={setDataSourceType}
             sources={sources}
             dataSourceError={schemaError}
+            sampleParams={sampleParams}
           />
         }
         fieldsPanel={<SchemaFieldList schemaMap={schemaMap} />}

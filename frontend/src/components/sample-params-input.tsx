@@ -1,0 +1,179 @@
+import {
+  ActionIcon,
+  Button,
+  Group,
+  SegmentedControl,
+  Select,
+  Stack,
+  Text,
+  TextInput,
+  Textarea,
+} from "@mantine/core";
+import { IconPlus, IconX } from "@tabler/icons-react";
+import type { SampleParamsDraft, SampleParamsView } from "../hooks/use-sample-params";
+import { useLabels } from "../i18n/labels";
+import type { ParamRow, ParamType, RowError } from "./sample-params";
+
+const JSON_EXAMPLE = '{"id": 7}';
+
+interface RowProps {
+  row: ParamRow;
+  error: RowError | undefined;
+  draft: SampleParamsDraft;
+}
+
+function ValueInput({ row, error, draft }: RowProps) {
+  const { t } = useLabels();
+  if (row.type === "boolean") {
+    return (
+      <Select
+        aria-label={t("settings.sampleParamsValue")}
+        data={[
+          { value: "true", label: t("settings.sampleParamsYes") },
+          { value: "false", label: t("settings.sampleParamsNo") },
+        ]}
+        value={row.value}
+        onChange={(value) => value && draft.chooseValue(row.id, value)}
+        allowDeselect={false}
+        size="xs"
+        flex={1}
+      />
+    );
+  }
+  return (
+    <TextInput
+      aria-label={t("settings.sampleParamsValue")}
+      placeholder={t("settings.sampleParamsValue")}
+      value={row.value}
+      onChange={(e) => draft.setValue(row.id, e.currentTarget.value)}
+      onBlur={draft.commit}
+      error={error?.value && t("settings.sampleParamsNumberInvalid")}
+      size="xs"
+      flex={1}
+    />
+  );
+}
+
+// One parameter on two lines, to fit the narrow side panel.
+function ParameterRow({ row, error, draft }: RowProps) {
+  const { t } = useLabels();
+  const nameErrors = {
+    required: "settings.sampleParamsNameRequired",
+    duplicate: "settings.sampleParamsNameDuplicate",
+  } as const;
+  return (
+    <Stack gap={4}>
+      <Group gap={4} wrap="nowrap" align="flex-start">
+        <TextInput
+          aria-label={t("settings.sampleParamsName")}
+          placeholder={t("settings.sampleParamsName")}
+          value={row.name}
+          onChange={(e) => draft.setName(row.id, e.currentTarget.value)}
+          onBlur={draft.commit}
+          error={error?.name && t(nameErrors[error.name])}
+          size="xs"
+          flex={1}
+        />
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          aria-label={t("settings.sampleParamsRemove", { name: row.name })}
+          onClick={() => draft.removeRow(row.id)}
+        >
+          <IconX size={14} />
+        </ActionIcon>
+      </Group>
+      <Group gap={4} wrap="nowrap" align="flex-start">
+        <Select
+          aria-label={t("settings.sampleParamsType")}
+          data={[
+            { value: "text", label: t("settings.sampleParamsText") },
+            { value: "number", label: t("settings.sampleParamsNumber") },
+            { value: "boolean", label: t("settings.sampleParamsBoolean") },
+          ]}
+          value={row.type}
+          onChange={(type) => type && draft.setType(row.id, type as ParamType)}
+          allowDeselect={false}
+          size="xs"
+          w={100}
+        />
+        <ValueInput row={row} error={error} draft={draft} />
+      </Group>
+    </Stack>
+  );
+}
+
+function ParameterRows({ draft }: { draft: SampleParamsDraft }) {
+  const { t } = useLabels();
+  return (
+    <Stack gap="xs" align="stretch">
+      {draft.rows.map((row) => (
+        <ParameterRow key={row.id} row={row} error={draft.errors[row.id]} draft={draft} />
+      ))}
+      <Button
+        variant="subtle"
+        size="xs"
+        leftSection={<IconPlus size={14} />}
+        onClick={draft.addRow}
+        style={{ alignSelf: "flex-start" }}
+      >
+        {t("settings.sampleParamsAdd")}
+      </Button>
+    </Stack>
+  );
+}
+
+export default function SampleParamsInput({ draft }: { draft: SampleParamsDraft }) {
+  const { t } = useLabels();
+  return (
+    <Stack gap="xs">
+      <div>
+        <Text size="sm" fw={500}>
+          {t("settings.sampleParams")}
+        </Text>
+        <Text size="xs" c="dimmed">
+          {t("settings.sampleParamsDescription")}
+        </Text>
+      </div>
+      <SegmentedControl
+        aria-label={t("settings.sampleParams")}
+        size="xs"
+        fullWidth
+        data={[
+          {
+            value: "rows",
+            label: t("settings.sampleParamsRows"),
+            disabled: !draft.rowsAvailable,
+          },
+          { value: "json", label: t("settings.sampleParamsJson") },
+        ]}
+        value={draft.view}
+        onChange={(view) => draft.setView(view as SampleParamsView)}
+      />
+      {!draft.rowsAvailable && (
+        <Text size="xs" c="dimmed">
+          {t("settings.sampleParamsRowsUnavailable")}
+        </Text>
+      )}
+      {draft.view === "rows" ? (
+        <ParameterRows draft={draft} />
+      ) : (
+        <Textarea
+          aria-label={t("settings.sampleParamsJson")}
+          placeholder={JSON_EXAMPLE}
+          value={draft.json}
+          onChange={(e) => draft.setJson(e.currentTarget.value)}
+          onBlur={draft.commit}
+          error={
+            draft.jsonInvalid && t("settings.sampleParamsJsonInvalid", { example: JSON_EXAMPLE })
+          }
+          autosize
+          minRows={3}
+          maxRows={12}
+          spellCheck={false}
+          styles={{ input: { fontFamily: "var(--mantine-font-family-monospace)" } }}
+        />
+      )}
+    </Stack>
+  );
+}

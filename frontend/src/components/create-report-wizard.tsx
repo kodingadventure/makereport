@@ -116,15 +116,22 @@ function CreateReportForm({
               onChange={(e) => onSlugChange(e.currentTarget.value)}
               error={slugError}
             />
-            <Select
-              label={t("wizard.dataSourceLabel")}
-              placeholder={t("wizard.dataSourcePlaceholder")}
-              data={sources}
-              value={selectedDataSource}
-              onChange={setSelectedDataSource}
-              error={schemaError}
-              clearable
-            />
+            <Stack gap={4}>
+              <Select
+                label={t("wizard.dataSourceLabel")}
+                placeholder={t("wizard.dataSourcePlaceholder")}
+                data={sources}
+                value={selectedDataSource}
+                onChange={setSelectedDataSource}
+                error={schemaError}
+                clearable
+              />
+              {schemaError && (
+                <Text size="xs" c="dimmed">
+                  {t("wizard.fieldsErrorHint")}
+                </Text>
+              )}
+            </Stack>
             {Object.keys(schemaMap).length > 0 && (
               <Stack gap="xs">
                 <Text fw={600} size="sm">

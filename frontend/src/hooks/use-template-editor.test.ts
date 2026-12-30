@@ -168,6 +168,33 @@ describe("useTemplateEditor sample params", () => {
     expect(result.current.dirty).toBe(false);
   });
 
+  it("rebuilds the field draft on load and source change only", async () => {
+    const { result, select } = await renderTemplateEditor(STORED, SAMPLE);
+    const names = () => result.current.sampleParams.rows.map((row) => row.name);
+    expect(names()).toEqual(["id", "who"]);
+    act(() => result.current.sampleParams.addRow());
+    act(() => result.current.sampleParams.setName(3, "half"));
+    act(() => result.current.sampleParams.commit());
+    act(() => result.current.sampleParams.addRow());
+    expect(names()).toEqual(["id", "who", "half", ""]);
+    expect(result.current.config.sampleParams).toEqual({ ...SAMPLE, half: "" });
+    select("b");
+    expect(names()).toEqual([]);
+    select("a");
+    expect(names()).toEqual(["id", "who"]);
+  });
+
+  it("counts a wrong draft as unsaved until it is removed", async () => {
+    const { result } = await renderTemplateEditor(STORED);
+    act(() => result.current.sampleParams.addRow());
+    expect(result.current.dirty).toBe(false);
+    act(() => result.current.sampleParams.setValue(1, "7"));
+    act(() => result.current.sampleParams.commit());
+    expect(result.current.dirty).toBe(true);
+    act(() => result.current.sampleParams.removeRow(1));
+    expect(result.current.dirty).toBe(false);
+  });
+
   it("reloads an open Preview tab when they change", async () => {
     const { result, renderPreview, setSampleParams } = await renderTemplateEditor(STORED);
     setSampleParams({ id: 8 });

@@ -1,5 +1,7 @@
 import { Select, Stack, TextInput, Textarea } from "@mantine/core";
+import type { SampleParamsDraft } from "../hooks/use-sample-params";
 import { useLabels } from "../i18n/labels";
+import SampleParamsInput from "./sample-params-input";
 
 interface ReportSettingsProps {
   name: string;
@@ -13,6 +15,7 @@ interface ReportSettingsProps {
   onDataSourceChange: (_value: string | null) => void;
   sources: string[];
   dataSourceError?: string | null;
+  sampleParams: SampleParamsDraft;
 }
 
 export default function ReportSettings({
@@ -27,6 +30,7 @@ export default function ReportSettings({
   onDataSourceChange,
   sources,
   dataSourceError,
+  sampleParams,
 }: ReportSettingsProps) {
   const { t } = useLabels();
   return (
@@ -65,6 +69,8 @@ export default function ReportSettings({
           error={dataSourceError}
           clearable
         />
+
+        {selectedDataSource && <SampleParamsInput draft={sampleParams} />}
       </Stack>
     </>
   );
