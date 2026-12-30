@@ -31,6 +31,14 @@ didn't call `SetBasePath`). It is a plain `<script>` tag, not a module import, a
 it registers `<makereport-designer>` for the whole page. Add it once; every
 `<MakeReportDesigner/>` in the app uses the same registration.
 
+If a frontend dev server such as Vite serves your app during development, let it
+pass the base path on to your Go server. Both the script and the API are there:
+
+```ts
+// vite.config.ts
+server: { proxy: { "/designer": "http://localhost:3000" } }, // your Go server
+```
+
 ## 2. Copy the React wrapper into your project
 
 The wrapper is written for React 19. Copy these three files into your own source

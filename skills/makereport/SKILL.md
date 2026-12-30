@@ -61,7 +61,7 @@ Done when the function returns data both with real parameters and with none.
 Take the field names from the data source, and the helper names from `templates-reference.md`. **A misspelled field or helper prints nothing and raises no error**, so test that the rendered HTML contains the expected values.
 
 - There is no `and` or `or` helper: nest `{{#if}}` blocks, or compute a boolean field in Go.
-- There is no currency helper: write the currency as text next to `formatNumber`.
+- There is no currency helper: write the currency as text next to `formatNumber`, and pass `decimals=2`, because it rounds to a whole number by default.
 - Page numbers are `{{#page}}` and `{{#totalPages}}`, without a closing tag, in the header or footer template. Both sit right at the edge of the paper: give the header top padding and the footer bottom padding.
 - The class names `header` and `footer` are reserved for the page header and footer.
 - Tables already have borders and bold headers from the built-in styles, but hardly any cell padding.
@@ -82,7 +82,7 @@ Let the sync command write the wrapper files, and put your own code in a compone
 go run github.com/kodingadventure/makereport/cmd/makereport-sync embed-types --out <frontend source>/embed
 ```
 
-- Load `<base path>/widget.js` once with a `<script>` tag in the HTML shell, using the same base path as in Go.
+- Load `<base path>/widget.js` once with a `<script>` tag in the HTML shell, using the same base path as in Go. A frontend dev server needs a proxy for that path to the Go server.
 - Give the designer an explicit height.
 - A session cookie works as it is. For an `Authorization` header, pass `getAuthHeaders`.
 
