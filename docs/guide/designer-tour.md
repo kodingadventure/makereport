@@ -18,7 +18,7 @@ An empty list shows `Create your first report` instead.
 - **Slug** is an optional, stable identifier. Your own code can call a report by its slug, so it keeps working if you rename the report. See [Templates & Handlebars](./templates.md#print-a-saved-report-from-code). It fills in from the name until you edit it yourself. A slug that is not empty must be unique.
 - **Data Source** is one of the sources you registered with `RegisterDataSource`. It is optional; without one the template has no data.
 
-When you pick a data source, the form lists its fields with their types. makereport reads them from a sample fetch, so you do not declare fields anywhere. If the fetch fails, a message appears under `Data Source`. The reason is in the server log, unless your data source wraps the error in `makereport.PublicError`.
+When you pick a data source, the form lists its fields with their types. makereport reads them from a sample fetch, so you do not declare fields anywhere. If the fetch fails, a message appears under `Data Source`. The reason is in the server log, unless your data source wraps the error in `makereport.PublicError`. You can still create the report: if the data source needs parameters, enter them under [Sample parameters](#sample-parameters) in the editor.
 
 ![The new report form with the name Monthly orders, the slug monthly-orders and the orders data source selected, with its fields listed below.](./assets/create-report-wizard.png)
 
@@ -26,7 +26,16 @@ When you pick a data source, the form lists its fields with their types. makerep
 
 ## The editor
 
-The editor header has `Back`, `Download PDF` and `Save Report`. Next to `Save Report`, `Unsaved changes` shows while there is something to save, and `Saved` after you save. The left panel, REPORT DETAILS, has two sections: `Report Settings` (the same name, description, slug and data source) and `Page Settings` (page size, unit, orientation, margins and the `Built-in styles` switch). The right panel, AVAILABLE FIELDS, lists the fields of the data source as ready-to-use `{{field}}` tags with their types. The tabs in the middle hold the template itself.
+The editor header has `Back`, `Download PDF` and `Save Report`. Next to `Save Report`, `Unsaved changes` shows while there is something to save, and `Saved` after you save. The left panel, REPORT DETAILS, has two sections: `Report Settings` (the same name, description, slug and data source, plus [Sample parameters](#sample-parameters)) and `Page Settings` (page size, unit, orientation, margins and the `Built-in styles` switch). The right panel, AVAILABLE FIELDS, lists the fields of the data source as ready-to-use `{{field}}` tags with their types. The tabs in the middle hold the template itself.
+
+### Sample parameters
+
+`Sample parameters` shows under `Data Source` once a data source is selected. Its values go to the data source when the designer reads the fields, shows the Preview and runs `Download PDF`. They are saved with the report, but printing does not use them: your app sends its own parameters.
+
+- `Rows` takes one parameter per row: a name, a type (`Text`, `Number` or `Yes/No`) and a value. Pick the type your data source expects. `Add parameter` adds a row.
+- `JSON` takes a JSON object, such as `{"id": 7}`. `Rows` is off when a value is a list, an object, `null` or an integer too large to keep exactly.
+
+A typed value applies when you leave the field; a choice or a removed row applies at once. An open Preview then renders again. A wrong entry is not sent: the designer keeps using the last valid values, counts the report as unsaved, and `Save Report` waits until you fix it. Choosing another data source clears the parameters; going back to the saved one before you save brings them back.
 
 ### Page Settings
 

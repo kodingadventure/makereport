@@ -125,7 +125,10 @@ The answer is `201` with the stored template:
 - `description` and `slug`: an empty string clears the value.
 - `name`: an empty string keeps the stored name.
 - `dataSource` and `config`: each replaces the stored object as a whole, so send
-  `staticParams` again when you send `dataSource`.
+  `staticParams` again when you send `dataSource`. The same goes for
+  `config.sampleParams`, the designer's
+  [sample parameters](./designer-tour.md#sample-parameters): send it again with
+  `config`. No render reads it.
 
 The answer is the updated template.
 

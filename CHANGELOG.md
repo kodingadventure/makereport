@@ -4,6 +4,13 @@ What changed for users of makereport, newest version first. From the second rele
 
 ## Unreleased
 
+### Added
+
+- The designer's `Report Settings` has a `Sample parameters` box: values it sends to the data source when it reads fields, previews and downloads a PDF. They are saved as `ReportConfig.SampleParams` (`config.sampleParams`), and no render reads them. A `Storage` of your own that maps `config` field by field has to save the new field. See [Sample parameters](https://github.com/kodingadventure/makereport/blob/main/docs/guide/designer-tour.md#sample-parameters).
+- When the new report form cannot read a data source's fields, it says that you can still create the report.
+- New label keys for hosts that translate the designer: `editor.sampleParamsInvalid`, `wizard.fieldsErrorHint` and the `settings.sampleParams…` keys.
+- Reading the fields in the editor now sends the template's `staticParams` to the data source, as the preview already did.
+
 ### Fixed
 
 - A template that changes the value of `{{asset}}`, for example with `uppercase`, can no longer print where the server keeps its files into a PDF. In a PDF render, a helper of your own that takes `(asset "id")` as its argument now gets a stand-in instead of the `file://` address.

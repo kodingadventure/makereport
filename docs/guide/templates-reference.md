@@ -15,6 +15,10 @@ A raw template is four strings on `ReportConfig`:
 | `RawHeaderHTML`    | `rawHeaderHTML`    | Optional repeating header (per printed page) |
 | `RawFooterHTML`    | `rawFooterHTML`    | Optional repeating footer (per printed page) |
 
+`ReportConfig` also has `SampleParams` (`config.sampleParams`): example data
+source parameters for the designer. It is not part of the template text, and no
+render reads it.
+
 At render time:
 
 1. Each of header/body/footer is parsed and executed independently as a
@@ -64,10 +68,15 @@ Key points:
   templates actually see the data (`{{#each rows}}`); object-shaped results
   produce a flat schema rooted at the template's top level, with no `rows`
   wrapping.
-- **The designer calls `Fetch` without your parameters.** The data source test
-  sends `{limit: 5}`; the Preview sends the template's `staticParams`. A data
-  source that needs a parameter (for example `invoiceId`) should return sample
-  data when the parameter is empty, so the designer has something to show.
+- **The designer calls `Fetch` with the template's parameters and the sample
+  parameters.** Reading the fields in the editor sends `limit: 5`, then the
+  data source's `staticParams`, then `sampleParams`; a later value wins. The
+  Preview and Download PDF in the designer send the same without `limit`. The
+  by-slug routes and renders from Go do not use `sampleParams`. The new report
+  form has no box for sample parameters and sends only `limit: 5`, so a data
+  source that needs a parameter (for example `invoiceId`) should still return
+  sample data when the parameter is empty. See
+  [Sample parameters](./designer-tour.md#sample-parameters).
 - **Preview and PDF use the same render, but their asset URLs differ.** For a
   PDF, `{{asset}}` and the registered fonts are `file://` paths, which makereport
   inlines before Fagus runs. In the preview (and in `RenderHTML`) they are

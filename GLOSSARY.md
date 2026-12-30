@@ -69,6 +69,10 @@ _Avoid_: Slot, data-part, selector hook.
 The CSS makereport adds to every rendered document for tables, `.row`, `.column`, `.section`, `.field`, `.empty-state`, `hr`, `p` and `span`. On by default; a template can turn it off. The page rules, running header/footer elements, page numbers and page-break helpers are not part of it and always stay. See [ADR 0020](./docs/adr/0020-built-in-styles-opt-out.md).
 _Avoid_: Default theme, base CSS (that is the always-on reset), reset.
 
+**Sample Parameters**:
+Example data source parameters kept with a Template for use in the designer only, apart from the data source's `staticParams`. See [ADR 0024](./docs/adr/0024-sample-parameters-are-designer-only.md).
+_Avoid_: Test parameters, default parameters, static params.
+
 **Template Slug**:
 An optional, human-chosen, stable string identifier on a `Template` (distinct from its generated `ID`) that a consumer app hardcodes in source to always resolve the same template regardless of environment or reseeding. Empty string is a valid, non-unique value (multiple templates may have no slug); a non-empty slug must be unique across all templates in a given `Storage`. The API checks uniqueness before writing; a `Storage` with a unique slug index closes the race by answering `ErrSlugInUse`. See [ADR 0019](./docs/adr/0019-storage-error-contract.md).
 _Avoid_: Template key, template code, template identifier (as a distinct term from slug).
