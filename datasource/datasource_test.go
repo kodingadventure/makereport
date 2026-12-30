@@ -4,6 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -100,6 +103,21 @@ func TestNew_Fetch_UnsupportedShape(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, tt.run)
 	}
+}
+
+func TestNew_Fetch_UnsupportedShapeIsPublic(t *testing.T) {
+	ds := datasource.New(func(_ context.Context, _ map[string]interface{}) ([]int, error) {
+		return []int{1}, nil
+	})
+	engine := makereport.New()
+	engine.RegisterDataSource("numbers", ds)
+
+	req := httptest.NewRequest(http.MethodPost, "/api/data-sources/numbers/test-fetch", strings.NewReader("{}"))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	engine.Handler().ServeHTTP(rec, req)
+
+	assert.Contains(t, rec.Body.String(), "row 0: expected an object, got float64")
 }
 
 func TestNew_TestConnection_DefaultsToNoOp(t *testing.T) {

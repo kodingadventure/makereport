@@ -304,6 +304,34 @@ func TestInlineFileURL(t *testing.T) {
 	}
 }
 
+func TestInlineHidesFilePaths(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "my assets")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	logo := filepath.Join(dir, "logo")
+	if err := os.WriteFile(logo, []byte("FILE"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	logoURL := (&url.URL{Scheme: "file", Path: logo}).String()
+	goneURL := logoURL + "-2" // never written, so it cannot be inlined
+	p := FetchPolicy{AllowedURLs: []string{logoURL, goneURL}}
+
+	doc := `<img src="` + logoURL + `"><p>` + logoURL + `</p><a href="` + logoURL + `">x</a><img src="` + goneURL + `">`
+	out := inline(t, doc, p, FetchLimits{})
+	if len(dataURIs(out)) != 1 {
+		t.Errorf("the image must still be inlined: %s", out)
+	}
+	if strings.Contains(out, "file:") || strings.Contains(out, "my%20assets") {
+		t.Errorf("a server path is left in the document: %s", out)
+	}
+	for _, want := range []string{"<p>logo</p>", `<a href="logo">`, `<img src="logo-2">`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %s in %s", want, out)
+		}
+	}
+}
+
 func TestInlineUnescapesEntities(t *testing.T) {
 	srv := newFakeServer(t, map[string]reply{"/q.png?a=1&b=2": {ctype: "image/png", body: "Q"}})
 	doc := `<img src="` + srv.URL + `/q.png?a=1&amp;b=2">`

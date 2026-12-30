@@ -70,6 +70,9 @@ func (a *adapter[T]) TestConnection(ctx context.Context) error {
 // earlier hand-written toMap/toSliceOfMaps helpers did) so that
 // json tags, omitempty, embedded-field promotion, and custom MarshalJSON
 // all behave exactly as they would for any other JSON encoding of v.
+//
+// A wrong shape is a PublicError, so the designer can say what is wrong. A
+// marshal error is not: a custom MarshalJSON may put private text in it.
 func toFetchShape(v interface{}) (interface{}, error) {
 	b, err := json.Marshal(v)
 	if err != nil {
@@ -88,7 +91,7 @@ func toFetchShape(v interface{}) (interface{}, error) {
 		for i, row := range t {
 			m, ok := row.(map[string]interface{})
 			if !ok {
-				return nil, fmt.Errorf("row %d: expected an object, got %T", i, row)
+				return nil, makereport.PublicError(fmt.Errorf("row %d: expected an object, got %T", i, row))
 			}
 			rows[i] = m
 		}
@@ -98,12 +101,16 @@ func toFetchShape(v interface{}) (interface{}, error) {
 		if reflect.ValueOf(v).Kind() == reflect.Slice {
 			return []map[string]interface{}{}, nil
 		}
-		return nil, fmt.Errorf("unsupported fetch result shape: %T", probe)
+		return nil, unsupportedShape(probe)
 	case map[string]interface{}:
 		return t, nil
 	default:
-		return nil, fmt.Errorf("unsupported fetch result shape: %T", probe)
+		return nil, unsupportedShape(probe)
 	}
+}
+
+func unsupportedShape(v interface{}) error {
+	return makereport.PublicError(fmt.Errorf("unsupported fetch result shape: %T", v))
 }
 
 // decodeNumbers replaces every json.Number with a float64, except an integer

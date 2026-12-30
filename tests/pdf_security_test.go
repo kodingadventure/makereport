@@ -182,6 +182,21 @@ func TestPDFSecurity_OwnAssetRendersInPDF(t *testing.T) {
 	assert.Regexp(t, imageObject, string(pdfBytes), "PDF must contain the asset image")
 }
 
+// TestPDFSecurity_AssetAsTextHidesServerPath guards a template that prints
+// {{asset}} as text: the PDF must not show where the server keeps its files.
+func TestPDFSecurity_AssetAsTextHidesServerPath(t *testing.T) {
+	skipWithoutPDFEngine(t)
+	engine := makereport.New()
+	id := newStorageWithImage(t, engine, t.TempDir())
+
+	pdfBytes := renderPDFRaw(t, engine, `<p>{{asset "`+id+`"}}</p>`, "")
+
+	text := strings.Join(extractPDFPageTexts(t, pdfBytes), "")
+	assert.Contains(t, text, id)
+	assert.NotContains(t, text, "file:")
+	assert.NotContains(t, text, "/")
+}
+
 func TestPDFSecurity_OwnAssetWithRelativeBaseDir(t *testing.T) {
 	skipWithoutPDFEngine(t)
 	t.Chdir(t.TempDir())

@@ -102,3 +102,23 @@ describe("useTemplateEditor data source params", () => {
     expect(renderPreview.mock.lastCall?.[0].dataSource).toEqual(STORED);
   });
 });
+
+describe("useTemplateEditor load failure", () => {
+  it("shows the server's message, not the Axios one", async () => {
+    const failure = Object.assign(new Error("Request failed with status code 404"), {
+      isAxiosError: true,
+      response: { status: 404, data: { error: "template not found" } },
+    });
+    const api = {
+      getTemplate: vi.fn().mockRejectedValue(failure),
+    } as unknown as MakeReportAPI;
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(ApiContext.Provider, { value: api }, children);
+    const { result } = renderHook(
+      () => useTemplateEditor({ templateId: "gone", defaultTab: "code" }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.error).toBe("template not found"));
+  });
+});
