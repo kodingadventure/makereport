@@ -93,6 +93,7 @@ The notes below are for code that used this library under its old name, goweasy 
 
 ### Fixed
 
+- A template or expression that nests blocks or subexpressions more than 200 levels deep is rejected with an error. A very deep one used to stop the whole host process.
 - `round` rounds to the nearest whole number. It used to round some values up twice, such as 2.2 to 3.
 - `datasource.New` keeps integers above 2^53, such as 64-bit ids, exact. In the value `Fetch` returns, such an integer is a `json.Number`.
 - A rejected template update no longer changes the template in `MemoryStorage`.

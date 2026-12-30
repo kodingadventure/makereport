@@ -15,6 +15,16 @@ moon run install
 moon run install-fagus             # only for PDF output and PDF tests
 ```
 
+If moon fails with `Failed to load plugin from ghcr.io/moonrepo/…`, set these
+variables and run it again. moon's plugins
+[moved to a new address](https://titon.dev/blog/titon-github-rename) that older
+moon releases don't know:
+
+```sh
+export MOON_BUILTIN_REGISTRY_NAMESPACE=titon
+export PROTO_BUILTIN_REGISTRY_NAMESPACE=titon
+```
+
 `install-fagus` supports macOS and glibc Linux (arm64 and x86_64). It puts
 `fagus` in `~/.local/bin`, or in `FAGUS_INSTALL_DIR`; that folder must be on
 your `PATH`. On other systems, see

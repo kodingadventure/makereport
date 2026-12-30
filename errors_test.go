@@ -232,6 +232,24 @@ func TestRenderErrorStatus_PDFEngine(t *testing.T) {
 	}
 }
 
+// Deep enough nesting overflows the Go stack in the Handlebars parser, which
+// kills the whole process, so no route may hand such a template to it.
+func TestErrorPolicy_DeepTemplateIsRejectedOnEveryRoute(t *testing.T) {
+	_, app, _ := newErrorPolicyApp(t)
+	deep := "{{a " + strings.Repeat("(a ", 20_000)
+	config := map[string]interface{}{"config": map[string]interface{}{"rawHTML": deep}}
+	for _, path := range []string{"/api/render/preview", "/api/render/pdf"} {
+		if status, msg := postJSON(t, app, path, config); status != http.StatusBadRequest ||
+			!strings.Contains(msg, "nest deeper") {
+			t.Errorf("%s: want 400 with a nesting message, got %d (%s)", path, status, msg)
+		}
+	}
+	_, msg := postJSON(t, app, "/api/render/validate-expression", map[string]interface{}{"expression": deep})
+	if !strings.Contains(msg, "nest deeper") {
+		t.Errorf("validate-expression: want a nesting message, got %q", msg)
+	}
+}
+
 func TestIsTemplateError(t *testing.T) {
 	if !IsTemplateError(fmt.Errorf("wrap: %w", newTemplateError(errors.New("bad")))) {
 		t.Error("broken template should be a template error")
