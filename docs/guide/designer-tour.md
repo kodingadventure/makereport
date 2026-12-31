@@ -30,9 +30,9 @@ The editor header has `Back`, `Download PDF` and `Save Report`. Next to `Save Re
 
 ### Sample parameters
 
-`Sample parameters` shows under `Data Source` once a data source is selected. Its values go to the data source when the designer reads the fields, shows the Preview and runs `Download PDF`. They are saved with the report, but printing does not use them: your app sends its own parameters.
+`Sample parameters` shows under `Data Source` once a data source is selected. Its values go to the data source when the designer reads the fields, shows the Preview and runs `Download PDF`. They are saved with the report, but printing does not use them: your app sends its own parameters. A parameter only picks the data: it is not a field, so you cannot use it as `{{name}}` in the template.
 
-- `Rows` takes one parameter per row: a name, a type (`Text`, `Number` or `Yes/No`) and a value. Pick the type your data source expects. `Add parameter` adds a row; a name the data source does not read has no effect, and the value cannot be used as `{{name}}` in the template. A data source that [declares its parameters](./go-api.md#data-sources-from-a-function) shows each one first, with its name and type fixed, so you only enter the value. A fixed row left empty sends nothing for that parameter.
+- `Rows` takes one parameter per row: a name, a type (`Text`, `Number` or `Yes/No`) and a value. Pick the type your data source expects. `Add parameter` adds a row; the data source ignores a name it does not read. A data source that [declares its parameters](./go-api.md#data-sources-from-a-function) shows them first, under `Known parameters`, with their names and types fixed, so you only enter the values. A fixed row left empty sends nothing for that parameter.
 - `JSON` takes a JSON object, such as `{"id": 7}`. `Rows` is off when a value is a list, an object, `null` or an integer too large to keep exactly.
 
 If the data cannot be read with these values, the message shows under them. With no sample parameters set, it shows under `Data Source`, with a hint. Either way the Preview tab only points to `Data Settings`. Other errors, such as a template error or a failed `Save Report` or `Download PDF`, still show in the error banner at the top of the editor.

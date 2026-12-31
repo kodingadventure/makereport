@@ -113,7 +113,7 @@ export const labelsId: MakeReportLabels = {
     "Kalau sumber data ini butuh parameter, isi di Parameter contoh di bawah.",
   "settings.sampleParams": "Parameter contoh",
   "settings.sampleParamsDescription":
-    "Isi untuk memilih data yang tampil di designer. Saat mencetak, aplikasimu mengirim nilainya sendiri.",
+    "Hanya dipakai di designer. Aplikasimu mengirim nilainya sendiri. Parameter tidak bisa dipakai sebagai {example} di template.",
   "settings.sampleParamsRows": "Baris",
   "settings.sampleParamsJson": "JSON",
   "settings.sampleParamsRowsUnavailable": "Nilai ini hanya bisa diedit sebagai JSON.",
@@ -132,10 +132,11 @@ export const labelsId: MakeReportLabels = {
   "settings.sampleParamsNumberInvalid":
     "Isi dengan angka. Untuk angka yang sangat panjang, pakai Teks.",
   "settings.sampleParamsJsonInvalid": "Isi dengan objek JSON, misalnya {example}.",
+  "settings.sampleParamsKnown": "Parameter yang dikenal",
   "settings.sampleParamsOthersHint":
-    "Tahu parameter lain yang dibaca sumber data ini? Tambahkan di sini. Nama yang tidak dikenalnya tidak berpengaruh, dan nilainya tidak bisa dipakai sebagai {example} di template.",
+    "Kalau kamu tahu parameter lain, tambahkan di sini. Nama yang tidak dikenal diabaikan.",
   "settings.sampleParamsUndeclaredHint":
-    "Sumber data ini tidak menyebutkan parameternya. Kalau kamu tahu namanya, tambahkan di sini. Nama yang tidak dikenalnya tidak berpengaruh, dan nilainya tidak bisa dipakai sebagai {example} di template.",
+    "Kalau kamu tahu parameter yang dibaca sumber data ini, tambahkan di sini. Nama yang tidak dikenal diabaikan.",
   "settings.sampleParamsFetchError":
     "Data tidak bisa dibaca dengan nilai ini. Periksa nilainya. {detail}",
   "settings.pageSize": "Ukuran Halaman",

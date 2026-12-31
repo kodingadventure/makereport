@@ -109,12 +109,20 @@ describe("SampleParamsInput", () => {
     expect(screen.getByText("no such invoice")).toBeInTheDocument();
   });
 
-  it("says what adding a parameter does when none is declared, only in Rows", () => {
+  it("says in both forms that a parameter is not a template field", () => {
     renderInput();
-    const hint = screen.getByText(/^This data source does not name its parameters\./);
-    expect(hint).toHaveTextContent("the value cannot be used as {{name}} in the template.");
+    const note = "You can't use a parameter as {{name}} in the template.";
+    expect(screen.getByText(/^Only used in the designer\./)).toHaveTextContent(note);
     fireEvent.click(screen.getByRole("radio", { name: "JSON" }));
-    expect(screen.queryByText(/does not name its parameters/)).not.toBeInTheDocument();
+    expect(screen.getByText(/^Only used in the designer\./)).toHaveTextContent(note);
+  });
+
+  it("says when a parameter is worth adding if none is declared, only in Rows", () => {
+    renderInput();
+    expect(screen.getByText(/^If you know a parameter this data source reads/)).toBeInTheDocument();
+    expect(screen.queryByText("Known parameters")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "JSON" }));
+    expect(screen.queryByText(/^If you know/)).not.toBeInTheDocument();
   });
 
   it("disables Rows for values only JSON can hold", () => {
@@ -133,13 +141,19 @@ describe("SampleParamsInput with declared parameters", () => {
     ],
   };
 
-  it("keeps Add parameter and says when another parameter is worth adding", () => {
-    renderInput({}, DECLARED);
-    expect(screen.getByRole("button", { name: "Add parameter" })).toBeInTheDocument();
-    expect(screen.getByText(/^Know another parameter this data source reads\?/)).toHaveTextContent(
-      "the value cannot be used as {{name}} in the template.",
-    );
-    expect(screen.queryByText(/does not name its parameters/)).not.toBeInTheDocument();
+  it("keeps the declared parameters apart from the ones added by hand", () => {
+    renderInput({ foo: "test" }, DECLARED, "no such invoice");
+    const order = [
+      screen.getByText("Known parameters"),
+      screen.getByText("id"),
+      screen.getByText("no such invoice"),
+      screen.getByText(/^If you know another parameter, add it here\./),
+      screen.getByDisplayValue("foo"),
+      screen.getByRole("button", { name: "Add parameter" }),
+    ];
+    for (const [index, element] of order.slice(1).entries()) {
+      expect(order[index].compareDocumentPosition(element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
   });
 
   it("shows a fixed row with only its value to fill in", () => {
@@ -200,7 +214,7 @@ describe("SampleParamsInput in Indonesian", () => {
         </LabelsProvider>
       </MantineProvider>,
     );
-    expect(screen.getByText(/^Sumber data ini tidak menyebutkan parameternya\./)).toHaveTextContent(
+    expect(screen.getByText(/^Hanya dipakai di designer\./)).toHaveTextContent(
       "tidak bisa dipakai sebagai {{nama}} di template.",
     );
   });

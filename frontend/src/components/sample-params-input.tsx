@@ -143,39 +143,47 @@ function FetchError({ message }: { message: string | null | undefined }) {
   );
 }
 
-// What a parameter added by hand does, said where it is added.
-function AddHint({ declared }: { declared: boolean }) {
-  const { t, locale } = useLabels();
-  // Handlebars, so not a label of its own: only the word inside is translated.
-  const example = locale.split("-")[0] === "id" ? "{{nama}}" : "{{name}}";
-  return (
-    <Text size="xs" c="dimmed">
-      {t(declared ? "settings.sampleParamsOthersHint" : "settings.sampleParamsUndeclaredHint", {
-        example,
-      })}
-    </Text>
-  );
-}
-
 interface InputProps {
   draft: SampleParamsDraft;
   fetchError?: string | null;
 }
 
+function RowList({ rows, draft }: { rows: ParamRow[]; draft: SampleParamsDraft }) {
+  return rows.map((row) => {
+    const Row = row.fixed ? FixedRow : ParameterRow;
+    return (
+      <Paper key={row.id} withBorder p="xs">
+        <Row row={row} error={draft.errors[row.id]} draft={draft} />
+      </Paper>
+    );
+  });
+}
+
+// The declared parameters first, apart from the ones added by hand.
 function ParameterRows({ draft, fetchError }: InputProps) {
   const { t } = useLabels();
+  const known = draft.rows.filter((row) => row.fixed);
+  const added = draft.rows.filter((row) => !row.fixed);
   return (
     <Stack gap="xs" align="stretch">
-      {draft.rows.map((row) => {
-        const Row = row.fixed ? FixedRow : ParameterRow;
-        return (
-          <Paper key={row.id} withBorder p="xs">
-            <Row row={row} error={draft.errors[row.id]} draft={draft} />
-          </Paper>
-        );
-      })}
-      <FetchError message={fetchError} />
-      <AddHint declared={draft.hasDeclared} />
+      {known.length > 0 && (
+        <>
+          <Text size="xs" fw={500}>
+            {t("settings.sampleParamsKnown")}
+          </Text>
+          <RowList rows={known} draft={draft} />
+          <FetchError message={fetchError} />
+        </>
+      )}
+      <Text size="xs" c="dimmed">
+        {t(
+          draft.hasDeclared
+            ? "settings.sampleParamsOthersHint"
+            : "settings.sampleParamsUndeclaredHint",
+        )}
+      </Text>
+      <RowList rows={added} draft={draft} />
+      {known.length === 0 && <FetchError message={fetchError} />}
       <Button
         variant="subtle"
         size="xs"
@@ -190,7 +198,9 @@ function ParameterRows({ draft, fetchError }: InputProps) {
 }
 
 export default function SampleParamsInput({ draft, fetchError }: InputProps) {
-  const { t } = useLabels();
+  const { t, locale } = useLabels();
+  // Handlebars, so not a label of its own: only the word inside is translated.
+  const example = locale.split("-")[0] === "id" ? "{{nama}}" : "{{name}}";
   return (
     <Stack gap="xs">
       <div>
@@ -198,7 +208,7 @@ export default function SampleParamsInput({ draft, fetchError }: InputProps) {
           {t("settings.sampleParams")}
         </Text>
         <Text size="xs" c="dimmed">
-          {t("settings.sampleParamsDescription")}
+          {t("settings.sampleParamsDescription", { example })}
         </Text>
       </div>
       <SegmentedControl

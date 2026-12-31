@@ -123,7 +123,7 @@ export const makeReportLabelsEn = {
     "If this data source needs parameters, enter them under Sample parameters below.",
   "settings.sampleParams": "Sample parameters",
   "settings.sampleParamsDescription":
-    "Pick which data the designer shows. Your app sends its own values when it prints.",
+    "Only used in the designer. Your app sends its own values. You can't use a parameter as {example} in the template.",
   "settings.sampleParamsRows": "Rows",
   "settings.sampleParamsJson": "JSON",
   "settings.sampleParamsRowsUnavailable": "These values can only be edited as JSON.",
@@ -141,10 +141,11 @@ export const makeReportLabelsEn = {
   "settings.sampleParamsNameDuplicate": "This name is already used.",
   "settings.sampleParamsNumberInvalid": "Enter a number. For a very long number, use Text.",
   "settings.sampleParamsJsonInvalid": "Enter a JSON object, such as {example}.",
+  "settings.sampleParamsKnown": "Known parameters",
   "settings.sampleParamsOthersHint":
-    "Know another parameter this data source reads? Add it here. A name it does not know has no effect, and the value cannot be used as {example} in the template.",
+    "If you know another parameter, add it here. Unknown names are ignored.",
   "settings.sampleParamsUndeclaredHint":
-    "This data source does not name its parameters. If you know a name, add it here. A name it does not know has no effect, and the value cannot be used as {example} in the template.",
+    "If you know a parameter this data source reads, add it here. Unknown names are ignored.",
   "settings.sampleParamsFetchError":
     "The data could not be read with these values. Check them. {detail}",
   "settings.pageSize": "Page Size",
