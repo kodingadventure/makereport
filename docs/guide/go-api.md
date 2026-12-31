@@ -98,11 +98,12 @@ A `nil` pointer or map is an error. Without `WithTestConnection` the connection
 test always succeeds.
 
 The designer shows only a general message when the function fails. To show your own,
-such as `invoice not found`, return `makereport.PublicError(err)`.
+such as `invoice not found`, return `makereport.PublicError(err)`; for an ID that does
+not exist, that is the message the designer shows under the sample parameters.
 
-Name the parameters the function reads with `datasource.WithParams`, and the
-designer shows a row for each one under
-[Sample parameters](./designer-tour.md#sample-parameters):
+Name every parameter the function reads with `datasource.WithParams`. The designer
+shows a row for each one named, under [Sample parameters](./designer-tour.md#sample-parameters);
+a parameter left out has no row:
 
 ```go
 orders := datasource.New(

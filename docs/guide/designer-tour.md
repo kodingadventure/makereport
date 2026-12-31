@@ -26,14 +26,16 @@ When you pick a data source, the form lists its fields with their types. makerep
 
 ## The editor
 
-The editor header has `Back`, `Download PDF` and `Save Report`. Next to `Save Report`, `Unsaved changes` shows while there is something to save, and `Saved` after you save. The left panel, REPORT DETAILS, has two sections: `Report Settings` (the same name, description, slug and data source, plus [Sample parameters](#sample-parameters)) and `Page Settings` (page size, unit, orientation, margins and the `Built-in styles` switch). The right panel, AVAILABLE FIELDS, lists the fields of the data source as ready-to-use `{{field}}` tags with their types. The tabs in the middle hold the template itself.
+The editor header has `Back`, `Download PDF` and `Save Report`. Next to `Save Report`, `Unsaved changes` shows while there is something to save, and `Saved` after you save. The left panel, REPORT DETAILS, has three sections: `Report Settings` (the name, description and slug), `Data Settings` (the data source and [Sample parameters](#sample-parameters)) and `Page Settings` (page size, unit, orientation, margins and the `Built-in styles` switch). The right panel, AVAILABLE FIELDS, lists the fields of the data source as ready-to-use `{{field}}` tags with their types. The tabs in the middle hold the template itself.
 
 ### Sample parameters
 
 `Sample parameters` shows under `Data Source` once a data source is selected. Its values go to the data source when the designer reads the fields, shows the Preview and runs `Download PDF`. They are saved with the report, but printing does not use them: your app sends its own parameters.
 
-- `Rows` takes one parameter per row: a name, a type (`Text`, `Number` or `Yes/No`) and a value. Pick the type your data source expects. `Add parameter` adds a row. A data source that [declares its parameters](./go-api.md#data-sources-from-a-function) shows each one first, with its name and type fixed, so you only enter the value. A fixed row left empty sends nothing for that parameter.
+- `Rows` takes one parameter per row: a name, a type (`Text`, `Number` or `Yes/No`) and a value. Pick the type your data source expects. `Add parameter` adds a row; a name the data source does not read has no effect, and the value cannot be used as `{{name}}` in the template. A data source that [declares its parameters](./go-api.md#data-sources-from-a-function) shows each one first, with its name and type fixed, so you only enter the value. A fixed row left empty sends nothing for that parameter.
 - `JSON` takes a JSON object, such as `{"id": 7}`. `Rows` is off when a value is a list, an object, `null` or an integer too large to keep exactly.
+
+If the data cannot be read with these values, the message shows under them. With no sample parameters set, it shows under `Data Source`, with a hint. Either way the Preview tab only points to `Data Settings`. Other errors, such as a template error or a failed `Save Report` or `Download PDF`, still show in the error banner at the top of the editor.
 
 A typed value applies when you leave the field; a choice or a removed row applies at once. An open Preview then renders again. A wrong entry is not sent: the designer keeps using the last valid values, counts the report as unsaved, and `Save Report` waits until you fix it. Choosing another data source clears the parameters; going back to the saved one before you save brings them back.
 
@@ -77,7 +79,7 @@ The `Fonts` tab lists the font families your server has registered and which fac
 
 ### Preview
 
-The `Preview` tab renders the template with live data each time you open it. `Refresh` renders it again while the tab is open.
+The `Preview` tab renders the template with live data each time you open it. `Refresh` renders it again while the tab is open. After a failed read, `Refresh` also reads the fields again.
 
 The preview shows the report on a sheet as large as one page, as set in `Page Settings`. A dashed line marks the page margins, and a line above the sheet names the size in your `Unit`, with the orientation for a named size. A sheet wider than the tab scrolls sideways; it is not scaled down. If the report's CSS has its own `@page` rule, the template lays out its pages itself, so the preview has no sheet and no size line.
 
