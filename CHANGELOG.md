@@ -7,8 +7,9 @@ What changed for users of makereport, newest version first. From the second rele
 ### Added
 
 - The designer's `Report Settings` has a `Sample parameters` box: values it sends to the data source when it reads fields, previews and downloads a PDF. They are saved as `ReportConfig.SampleParams` (`config.sampleParams`), and no render reads them. A `Storage` of your own that maps `config` field by field has to save the new field. See [Sample parameters](https://github.com/kodingadventure/makereport/blob/main/docs/guide/designer-tour.md#sample-parameters).
-- When the new report form cannot read a data source's fields, it says that you can still create the report.
-- New label keys for hosts that translate the designer: `editor.sampleParamsInvalid`, `wizard.fieldsErrorHint` and the `settings.sampleParams…` keys.
+- A data source can name its parameters: `datasource.WithParams` or the optional `ParamDescriber` interface, with `DataSourceParam` and the `ParamText`, `ParamNumber` and `ParamBoolean` types. `GET /api/data-sources` answers the names in a new `params` field next to `data`. The designer shows each declared parameter as a row with its name and type fixed. The declaration is information only: makereport does not check or fill parameters against it.
+- When the new report form cannot read a data source's fields, it says that you can still create the report. In the editor, the message under `Data Source` points to `Sample parameters`.
+- New label keys for hosts that translate the designer: `editor.sampleParamsInvalid`, `wizard.fieldsErrorHint`, `settings.fieldsErrorHint` and the `settings.sampleParams…` keys.
 - Reading the fields in the editor now sends the template's `staticParams` to the data source, as the preview already did.
 
 ### Fixed

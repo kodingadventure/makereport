@@ -32,7 +32,7 @@ The editor header has `Back`, `Download PDF` and `Save Report`. Next to `Save Re
 
 `Sample parameters` shows under `Data Source` once a data source is selected. Its values go to the data source when the designer reads the fields, shows the Preview and runs `Download PDF`. They are saved with the report, but printing does not use them: your app sends its own parameters.
 
-- `Rows` takes one parameter per row: a name, a type (`Text`, `Number` or `Yes/No`) and a value. Pick the type your data source expects. `Add parameter` adds a row.
+- `Rows` takes one parameter per row: a name, a type (`Text`, `Number` or `Yes/No`) and a value. Pick the type your data source expects. `Add parameter` adds a row. A data source that [declares its parameters](./go-api.md#data-sources-from-a-function) shows each one first, with its name and type fixed, so you only enter the value. A fixed row left empty sends nothing for that parameter.
 - `JSON` takes a JSON object, such as `{"id": 7}`. `Rows` is off when a value is a list, an object, `null` or an integer too large to keep exactly.
 
 A typed value applies when you leave the field; a choice or a removed row applies at once. An open Preview then renders again. A wrong entry is not sent: the designer keeps using the last valid values, counts the report as unsaved, and `Save Report` waits until you fix it. Choosing another data source clears the parameters; going back to the saved one before you save brings them back.

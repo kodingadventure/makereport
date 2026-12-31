@@ -100,6 +100,27 @@ test always succeeds.
 The designer shows only a general message when the function fails. To show your own,
 such as `invoice not found`, return `makereport.PublicError(err)`.
 
+Name the parameters the function reads with `datasource.WithParams`, and the
+designer shows a row for each one under
+[Sample parameters](./designer-tour.md#sample-parameters):
+
+```go
+orders := datasource.New(
+	func(ctx context.Context, params map[string]interface{}) ([]Order, error) {
+		return loadOrders(ctx, params)
+	},
+	datasource.WithParams(
+		makereport.DataSourceParam{Name: "customerId", Type: makereport.ParamNumber},
+	),
+)
+```
+
+`Type` is `makereport.ParamText` when empty, `ParamNumber` or `ParamBoolean`.
+The declaration is only information: makereport does not check, reject or fill
+any parameter against it, and renders do not add one. A `DataSource` of your own
+can say the same by implementing the optional `makereport.ParamDescriber`
+interface, with `Params() []makereport.DataSourceParam`.
+
 ## PDF engine
 
 The built-in PDF generator runs a PDF engine: the Fagus program, given as a
