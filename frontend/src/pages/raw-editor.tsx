@@ -1,6 +1,7 @@
 import { Stack, type ButtonProps } from "@mantine/core";
-import type { MouseEventHandler, RefObject } from "react";
+import { useState, type MouseEventHandler, type RefObject } from "react";
 import BuiltInStylesSwitch from "../components/built-in-styles-switch";
+import DataSettings from "../components/data-settings";
 import DesignerHeader from "../components/designer-header";
 import PageSettings from "../components/page-settings";
 import ReportEditorShell from "../components/report-editor-shell";
@@ -52,6 +53,30 @@ function LayoutSettings({
   );
 }
 
+// Reads the fields of the data source, and picks what the editor's banner has to
+// say about a render.
+function useEditorData(page: ReturnType<typeof useEditorPage>) {
+  const { dataSourceType, sourceParams, discoverSchema, previewError, pdfError } = page;
+  const schema = useSchemaMap(dataSourceType, sourceParams, discoverSchema);
+  // A preview that fails because the data cannot be read is explained under Data
+  // Settings, so it gets no banner until the data is known to be readable.
+  const unreadable = schema.pending || schema.error !== null;
+  const refreshPreview = () => {
+    if (schema.error) schema.reload();
+    page.handlePreview();
+  };
+  return { schema, renderError: pdfError ?? (unreadable ? null : previewError), refreshPreview };
+}
+
+// Counts the Saves that wrong sample parameters have held back.
+function useHeldSaves(sampleParamsValid: boolean) {
+  const [heldSaves, setHeldSaves] = useState(0);
+  const noteSave = () => {
+    if (!sampleParamsValid) setHeldSaves((count) => count + 1);
+  };
+  return { heldSaves, noteSave };
+}
+
 export default function RawEditor({
   templateId,
   onBack,
@@ -63,9 +88,9 @@ export default function RawEditor({
   leaveGuardRef,
 }: RawEditorProps) {
   const { t } = useLabels();
+  const page = useEditorPage(templateId, "code", onSaved);
   const {
     sources,
-    discoverSchema,
     name,
     setName,
     description,
@@ -75,7 +100,6 @@ export default function RawEditor({
     slugError,
     dataSourceType,
     setDataSourceType,
-    sourceParams,
     sampleParams,
     config,
     setConfig,
@@ -90,22 +114,18 @@ export default function RawEditor({
     blockedUrls,
     previewFailed,
     rendering,
-    renderError,
     clearRenderError,
     dirty,
     hasSaved,
     savedName,
     handleSave,
-    handlePreview,
     handleGeneratePDF,
-  } = useEditorPage(templateId, "code", onSaved);
+  } = page;
 
   const { handleBack, discardDialog } = useDiscardGuard(dirty, savedName, onBack, leaveGuardRef);
-  const { schemaMap, error: schemaError } = useSchemaMap(
-    dataSourceType,
-    sourceParams,
-    discoverSchema,
-  );
+  const { schema, renderError, refreshPreview } = useEditorData(page);
+  const { schemaMap } = schema;
+  const { heldSaves, noteSave } = useHeldSaves(sampleParams.valid);
 
   const assetLibrary = useEditorAssets(activeTab, ASSET_TABS);
 
@@ -134,7 +154,10 @@ export default function RawEditor({
             downloadPdfButton={downloadPdfButton}
             saveButton={saveButton}
             onGeneratePDF={handleGeneratePDF}
-            onSave={() => handleSave(() => (config.rawHTML?.trim() ? null : "html"))}
+            onSave={() => {
+              noteSave();
+              handleSave(() => (config.rawHTML?.trim() ? null : "html"));
+            }}
           />
         }
         reportSettings={
@@ -146,13 +169,21 @@ export default function RawEditor({
             slug={slug}
             onSlugChange={setSlug}
             slugError={slugError}
+          />
+        }
+        dataSettings={
+          <DataSettings
             selectedDataSource={dataSourceType}
             onDataSourceChange={setDataSourceType}
             sources={sources}
-            dataSourceError={schemaError}
+            error={schema.error}
+            errorDetail={schema.errorDetail}
+            hasSampleParams={config.sampleParams !== undefined}
             sampleParams={sampleParams}
           />
         }
+        dataError={schema.error}
+        heldSaves={heldSaves}
         fieldsPanel={<SchemaFieldList schemaMap={schemaMap} />}
         pageSettings={<LayoutSettings config={config} onChange={setConfig} />}
         tabs={buildTabs({
@@ -166,9 +197,11 @@ export default function RawEditor({
           unresolvedFields,
           blockedUrls,
           previewFailed,
+          dataFailed: schema.error !== null,
+          dataPending: schema.pending,
           insertSlots: insertTarget.slots,
           onInsertHtml: insertTarget.insert,
-          onRefreshPreview: handlePreview,
+          onRefreshPreview: refreshPreview,
           rendering,
         })}
         activeTab={activeTab}

@@ -99,3 +99,23 @@ describe("PreviewPanel notices", () => {
     expect(frame()).toBeInTheDocument();
   });
 });
+
+describe("PreviewPanel failed preview", () => {
+  const FAILED = "The preview failed. Fix the problem in the error message, then click Refresh.";
+  const DATA_FAILED = "The data could not be read. Check Data Settings on the left.";
+
+  it.each([
+    ["the template", {}, FAILED],
+    ["the data", { dataFailed: true }, DATA_FAILED],
+    ["the data, while it is read again", { dataFailed: true, dataPending: true }, DATA_FAILED],
+  ])("blames %s", (_name, props, message) => {
+    renderPanel({ previewHtml: null, failed: true, ...props });
+    expect(screen.getByText(message)).toBeInTheDocument();
+  });
+
+  it("blames nothing while the data is first read", () => {
+    renderPanel({ previewHtml: null, failed: true, dataPending: true });
+    expect(screen.queryByText(FAILED)).not.toBeInTheDocument();
+    expect(screen.queryByText(DATA_FAILED)).not.toBeInTheDocument();
+  });
+});

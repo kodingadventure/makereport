@@ -26,7 +26,8 @@ export function useEditorPreview({
     preview,
     downloadPDF,
     loading: rendering,
-    error: renderError,
+    previewError,
+    pdfError,
     clearError: clearRenderError,
   } = useRender();
   const [activeTab, setActiveTab] = useState<string | null>(defaultTab);
@@ -54,18 +55,19 @@ export function useEditorPreview({
     [config, dataSource, preview],
   );
 
-  // An open Preview tab also re-renders when the sample parameters change.
-  const sampleKey = contentKey(config.sampleParams ?? {});
-  const seenSampleKey = useRef(sampleKey);
+  // An open Preview tab also re-renders when the data it shows changes: another
+  // data source or other sample parameters.
+  const sourceKey = contentKey(dataSource);
+  const seenSourceKey = useRef(sourceKey);
   useEffect(() => {
-    if (seenSampleKey.current === sampleKey) return;
-    seenSampleKey.current = sampleKey;
+    if (seenSourceKey.current === sourceKey) return;
+    seenSourceKey.current = sourceKey;
     if (activeTab === "preview") {
       preview(config, dataSource).catch(() => {
         // error state handled by useRender
       });
     }
-  }, [sampleKey, activeTab, config, dataSource, preview]);
+  }, [sourceKey, activeTab, config, dataSource, preview]);
 
   const handleGeneratePDF = useCallback(async () => {
     try {
@@ -81,7 +83,9 @@ export function useEditorPreview({
     blockedUrls,
     previewFailed,
     rendering,
-    renderError,
+    // A failure from a preview of other data says nothing about this one.
+    previewError: previewError?.sourceKey === sourceKey ? previewError.message : null,
+    pdfError,
     clearRenderError,
     activeTab,
     setActiveTab,

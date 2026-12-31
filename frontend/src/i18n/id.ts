@@ -49,6 +49,7 @@ export const labelsId: MakeReportLabels = {
   "editor.error": "Kesalahan",
   "editor.reportDetails": "Detail Laporan",
   "editor.reportSettings": "Pengaturan Laporan",
+  "editor.dataSettings": "Pengaturan Data",
   "editor.pageSettings": "Pengaturan Halaman",
   "editor.availableFields": "Field Tersedia",
   "editor.showPanel": "Tampilkan {title}",
@@ -87,6 +88,7 @@ export const labelsId: MakeReportLabels = {
   "preview.refresh": "Segarkan",
   "preview.empty": "Klik Segarkan untuk merender pratinjau",
   "preview.failed": "Pratinjau gagal. Perbaiki masalah di pesan error, lalu klik Segarkan.",
+  "preview.dataFailed": "Data tidak bisa dibaca. Periksa Pengaturan Data di kiri.",
   "preview.emptyTemplate": "Template masih kosong. Tulis isinya di tab Template HTML.",
   "preview.pageNumberHint":
     "Pratinjau adalah satu halaman panjang. Nomor halaman sebenarnya ada di PDF.",
@@ -111,7 +113,7 @@ export const labelsId: MakeReportLabels = {
     "Kalau sumber data ini butuh parameter, isi di Parameter contoh di bawah.",
   "settings.sampleParams": "Parameter contoh",
   "settings.sampleParamsDescription":
-    "Hanya dipakai di designer. Aplikasimu mengirim parameternya sendiri saat mencetak.",
+    "Isi untuk memilih data yang tampil di designer. Saat mencetak, aplikasimu mengirim nilainya sendiri.",
   "settings.sampleParamsRows": "Baris",
   "settings.sampleParamsJson": "JSON",
   "settings.sampleParamsRowsUnavailable": "Nilai ini hanya bisa diedit sebagai JSON.",
@@ -130,6 +132,12 @@ export const labelsId: MakeReportLabels = {
   "settings.sampleParamsNumberInvalid":
     "Isi dengan angka. Untuk angka yang sangat panjang, pakai Teks.",
   "settings.sampleParamsJsonInvalid": "Isi dengan objek JSON, misalnya {example}.",
+  "settings.sampleParamsOthersHint":
+    "Tahu parameter lain yang dibaca sumber data ini? Tambahkan di sini. Nama yang tidak dikenalnya tidak berpengaruh, dan nilainya tidak bisa dipakai sebagai {example} di template.",
+  "settings.sampleParamsUndeclaredHint":
+    "Sumber data ini tidak menyebutkan parameternya. Kalau kamu tahu namanya, tambahkan di sini. Nama yang tidak dikenalnya tidak berpengaruh, dan nilainya tidak bisa dipakai sebagai {example} di template.",
+  "settings.sampleParamsFetchError":
+    "Data tidak bisa dibaca dengan nilai ini. Periksa nilainya. {detail}",
   "settings.pageSize": "Ukuran Halaman",
   "settings.pageSizeCustom": "Kustom",
   "settings.width": "Lebar",

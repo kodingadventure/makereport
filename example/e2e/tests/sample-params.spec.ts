@@ -45,6 +45,26 @@ test("designer: sample parameters feed the preview but not a by-slug render", as
       await expect(heading(other.number)).toBeVisible();
     });
 
+    await test.step("an id that does not exist is told under Data Settings only", async () => {
+      const settings = page.getByRole("region", { name: /data settings/i });
+      const message = settings.getByText("invoice 999999 not found");
+      const value = page.getByRole("textbox", { name: "id", exact: true });
+
+      await value.fill("999999");
+      await value.blur();
+      await expect(message).toBeVisible();
+      await expect(preview.getByRole("heading")).toHaveCount(0);
+      await expect(page.getByText("The data could not be read. Check Data Settings on the left.")).toBeVisible();
+      await expect(page.getByRole("combobox", { name: "Data Source" })).not.toHaveAttribute("aria-invalid", "true");
+      await expect(page.getByRole("alert")).toHaveCount(0);
+
+      await value.fill(String(other.id));
+      await value.blur();
+      await expect(heading(other.number)).toBeVisible();
+      await expect(message).toHaveCount(0);
+      await expect(page.getByRole("alert")).toHaveCount(0);
+    });
+
     await test.step("JSON shows the same value", async () => {
       await page.getByText("JSON", { exact: true }).click();
       const json = page.getByRole("textbox", { name: "JSON" });

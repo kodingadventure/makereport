@@ -2,6 +2,7 @@ import { MantineProvider } from "@mantine/core";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { useSampleParams } from "../hooks/use-sample-params";
+import { LabelsProvider } from "../i18n/labels";
 import type { DeclaredParams } from "../types";
 import SampleParamsInput from "./sample-params-input";
 
@@ -16,7 +17,9 @@ function Harness({
   initial,
   declared,
   onCommit,
+  fetchError,
 }: {
+  fetchError?: string;
   initial: Record<string, unknown>;
   declared?: DeclaredParams;
   onCommit: (params: Record<string, unknown>) => void;
@@ -25,16 +28,20 @@ function Harness({
   return (
     <>
       <button onClick={() => draft.reset(initial, "orders")}>load</button>
-      <SampleParamsInput draft={draft} />
+      <SampleParamsInput draft={draft} fetchError={fetchError} />
     </>
   );
 }
 
-function renderInput(initial: Record<string, unknown> = {}, declared?: DeclaredParams) {
+function renderInput(
+  initial: Record<string, unknown> = {},
+  declared?: DeclaredParams,
+  fetchError?: string,
+) {
   const onCommit = vi.fn();
   render(
     <MantineProvider>
-      <Harness initial={initial} declared={declared} onCommit={onCommit} />
+      <Harness initial={initial} declared={declared} onCommit={onCommit} fetchError={fetchError} />
     </MantineProvider>,
   );
   fireEvent.click(screen.getByRole("button", { name: "load" }));
@@ -95,6 +102,21 @@ describe("SampleParamsInput", () => {
     expect(onCommit).not.toHaveBeenCalled();
   });
 
+  it("shows why the data could not be read in both forms", () => {
+    renderInput({ id: 7 }, undefined, "no such invoice");
+    expect(screen.getByText("no such invoice")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "JSON" }));
+    expect(screen.getByText("no such invoice")).toBeInTheDocument();
+  });
+
+  it("says what adding a parameter does when none is declared, only in Rows", () => {
+    renderInput();
+    const hint = screen.getByText(/^This data source does not name its parameters\./);
+    expect(hint).toHaveTextContent("the value cannot be used as {{name}} in the template.");
+    fireEvent.click(screen.getByRole("radio", { name: "JSON" }));
+    expect(screen.queryByText(/does not name its parameters/)).not.toBeInTheDocument();
+  });
+
   it("disables Rows for values only JSON can hold", () => {
     renderInput({ ids: [1, 2] });
     expect(screen.getByRole("radio", { name: "Rows" })).toBeDisabled();
@@ -110,6 +132,15 @@ describe("SampleParamsInput with declared parameters", () => {
       { name: "paid", type: "boolean" },
     ],
   };
+
+  it("keeps Add parameter and says when another parameter is worth adding", () => {
+    renderInput({}, DECLARED);
+    expect(screen.getByRole("button", { name: "Add parameter" })).toBeInTheDocument();
+    expect(screen.getByText(/^Know another parameter this data source reads\?/)).toHaveTextContent(
+      "the value cannot be used as {{name}} in the template.",
+    );
+    expect(screen.queryByText(/does not name its parameters/)).not.toBeInTheDocument();
+  });
 
   it("shows a fixed row with only its value to fill in", () => {
     const onCommit = renderInput({}, DECLARED);
@@ -157,5 +188,20 @@ describe("SampleParamsInput with declared parameters", () => {
     expect(field("id")).toHaveValue("7");
     expect(screen.getByRole("combobox", { name: "paid" })).toHaveValue("");
     expect(field("Name")).toHaveValue("who");
+  });
+});
+
+describe("SampleParamsInput in Indonesian", () => {
+  it("keeps the Handlebars braces around the example", () => {
+    render(
+      <MantineProvider>
+        <LabelsProvider locale="id">
+          <Harness initial={{}} onCommit={vi.fn()} />
+        </LabelsProvider>
+      </MantineProvider>,
+    );
+    expect(screen.getByText(/^Sumber data ini tidak menyebutkan parameternya\./)).toHaveTextContent(
+      "tidak bisa dipakai sebagai {{nama}} di template.",
+    );
   });
 });

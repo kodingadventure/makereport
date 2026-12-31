@@ -133,7 +133,36 @@ function ParameterRow({ row, error, draft }: RowProps) {
   );
 }
 
-function ParameterRows({ draft }: { draft: SampleParamsDraft }) {
+// Why the data could not be read with these values.
+function FetchError({ message }: { message: string | null | undefined }) {
+  if (!message) return null;
+  return (
+    <Text size="xs" c="var(--mantine-color-error)" style={{ overflowWrap: "anywhere" }}>
+      {message}
+    </Text>
+  );
+}
+
+// What a parameter added by hand does, said where it is added.
+function AddHint({ declared }: { declared: boolean }) {
+  const { t, locale } = useLabels();
+  // Handlebars, so not a label of its own: only the word inside is translated.
+  const example = locale.split("-")[0] === "id" ? "{{nama}}" : "{{name}}";
+  return (
+    <Text size="xs" c="dimmed">
+      {t(declared ? "settings.sampleParamsOthersHint" : "settings.sampleParamsUndeclaredHint", {
+        example,
+      })}
+    </Text>
+  );
+}
+
+interface InputProps {
+  draft: SampleParamsDraft;
+  fetchError?: string | null;
+}
+
+function ParameterRows({ draft, fetchError }: InputProps) {
   const { t } = useLabels();
   return (
     <Stack gap="xs" align="stretch">
@@ -145,6 +174,8 @@ function ParameterRows({ draft }: { draft: SampleParamsDraft }) {
           </Paper>
         );
       })}
+      <FetchError message={fetchError} />
+      <AddHint declared={draft.hasDeclared} />
       <Button
         variant="subtle"
         size="xs"
@@ -158,7 +189,7 @@ function ParameterRows({ draft }: { draft: SampleParamsDraft }) {
   );
 }
 
-export default function SampleParamsInput({ draft }: { draft: SampleParamsDraft }) {
+export default function SampleParamsInput({ draft, fetchError }: InputProps) {
   const { t } = useLabels();
   return (
     <Stack gap="xs">
@@ -191,7 +222,7 @@ export default function SampleParamsInput({ draft }: { draft: SampleParamsDraft 
         </Text>
       )}
       {draft.view === "rows" ? (
-        <ParameterRows draft={draft} />
+        <ParameterRows draft={draft} fetchError={fetchError} />
       ) : (
         <Textarea
           aria-label={t("settings.sampleParamsJson")}
@@ -209,6 +240,7 @@ export default function SampleParamsInput({ draft }: { draft: SampleParamsDraft 
           styles={{ input: { fontFamily: "var(--mantine-font-family-monospace)" } }}
         />
       )}
+      {draft.view === "json" && <FetchError message={fetchError} />}
     </Stack>
   );
 }

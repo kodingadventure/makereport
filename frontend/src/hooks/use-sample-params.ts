@@ -124,6 +124,7 @@ export function useSampleParams(
   return {
     view: draft.view,
     rows: draft.rows,
+    hasDeclared: draft.declared.length > 0,
     json: draft.json,
     errors: visibleErrors(draft),
     jsonInvalid: draft.checkedJson && params === null,

@@ -4,6 +4,7 @@ import { useRender } from "./use-reports";
 import { api } from "../api/client";
 import { emptyConfig } from "../types";
 import type { PreviewResponse } from "../types";
+import { contentKey } from "../utils/editor-snapshot";
 
 vi.mock("../api/client", () => ({
   api: { renderPreview: vi.fn(), renderPDF: vi.fn() },
@@ -84,6 +85,24 @@ describe("useRender.preview — a failed render", () => {
     expect(result.current.previewFailed).toBe(false);
   });
 
+  it("says which data source and params the failed preview used", async () => {
+    vi.mocked(api.renderPreview).mockRejectedValueOnce(new Error("boom"));
+    const { result } = renderHook(() => useRender());
+    const source = { type: "a", staticParams: { id: 7 } };
+
+    await act(async () => {
+      await result.current.preview(emptyConfig(), source).catch(() => {});
+    });
+
+    expect(result.current.previewError).toEqual({
+      message: "boom",
+      sourceKey: contentKey(source),
+    });
+    expect(result.current.pdfError).toBeNull();
+    act(() => result.current.clearError());
+    expect(result.current.previewError).toBeNull();
+  });
+
   it("keeps the preview when a PDF download fails", async () => {
     vi.mocked(api.renderPreview).mockResolvedValueOnce(rendered);
     vi.mocked(api.renderPDF).mockRejectedValueOnce(new Error("boom"));
@@ -96,7 +115,8 @@ describe("useRender.preview — a failed render", () => {
       await result.current.downloadPDF(emptyConfig(), null, "r.pdf").catch(() => {});
     });
 
-    expect(result.current.error).not.toBeNull();
+    expect(result.current.pdfError).not.toBeNull();
+    expect(result.current.previewError).toBeNull();
     expect(result.current.previewHtml).toBe("<p>OLD</p>");
     expect(result.current.previewFailed).toBe(false);
   });

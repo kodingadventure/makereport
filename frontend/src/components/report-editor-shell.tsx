@@ -26,6 +26,25 @@ function resolveCollapsed(value: DefaultPanelsCollapsed | undefined): {
   return { left: value === true, right: value === true };
 }
 
+const DATA_SECTION = "data-settings";
+const SECTIONS = ["report-settings", DATA_SECTION, "page-settings"];
+
+// Which settings sections are unfolded. Kept above the side panel, which
+// unmounts its content when closed. Data Settings unfolds when something new
+// goes wrong in it, and can be folded again after that.
+function useOpenSections(dataError: string | null, heldSaves: number) {
+  const [open, setOpen] = useState(SECTIONS);
+  const [seen, setSeen] = useState({ dataError, heldSaves });
+  if (seen.dataError !== dataError || seen.heldSaves !== heldSaves) {
+    setSeen({ dataError, heldSaves });
+    const failed = dataError !== null && dataError !== seen.dataError;
+    if ((failed || heldSaves !== seen.heldSaves) && !open.includes(DATA_SECTION)) {
+      setOpen([...open, DATA_SECTION]);
+    }
+  }
+  return [open, setOpen] as const;
+}
+
 interface ReportEditorShellProps {
   defaultPanelsCollapsed?: DefaultPanelsCollapsed;
   loading: boolean;
@@ -34,6 +53,11 @@ interface ReportEditorShellProps {
   onCloseError: () => void;
   header: ReactNode;
   reportSettings: ReactNode;
+  dataSettings: ReactNode;
+  // What went wrong while reading the data, shown in `dataSettings`.
+  dataError?: string | null;
+  // How many Saves something in `dataSettings` has held back.
+  heldSaves?: number;
   pageSettings: ReactNode;
   fieldsPanel: ReactNode;
   tabs: TabDefinition[];
@@ -67,6 +91,9 @@ function EditorLayout({
   onCloseError,
   header,
   reportSettings,
+  dataSettings,
+  dataError = null,
+  heldSaves = 0,
   pageSettings,
   fieldsPanel,
   tabs,
@@ -80,6 +107,7 @@ function EditorLayout({
   const [rightCollapsed, setRightCollapsed] = useState(
     () => resolveCollapsed(defaultPanelsCollapsed).right,
   );
+  const [openSections, setOpenSections] = useOpenSections(dataError, heldSaves);
   const { t } = useLabels();
   const tabsPart = usePart("tabs");
 
@@ -109,12 +137,17 @@ function EditorLayout({
           <Accordion
             className={classes.accordion}
             variant="separated"
-            defaultValue={["report-settings", "page-settings"]}
+            value={openSections}
+            onChange={setOpenSections}
             multiple
           >
             <Accordion.Item value="report-settings">
               <Accordion.Control>{t("editor.reportSettings")}</Accordion.Control>
               <Accordion.Panel>{reportSettings}</Accordion.Panel>
+            </Accordion.Item>
+            <Accordion.Item value={DATA_SECTION}>
+              <Accordion.Control>{t("editor.dataSettings")}</Accordion.Control>
+              <Accordion.Panel>{dataSettings}</Accordion.Panel>
             </Accordion.Item>
             <Accordion.Item value="page-settings">
               <Accordion.Control>{t("editor.pageSettings")}</Accordion.Control>

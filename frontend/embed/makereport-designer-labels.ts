@@ -61,6 +61,7 @@ export const makeReportLabelsEn = {
   "editor.error": "Error",
   "editor.reportDetails": "Report Details",
   "editor.reportSettings": "Report Settings",
+  "editor.dataSettings": "Data Settings",
   "editor.pageSettings": "Page Settings",
   "editor.availableFields": "Available Fields",
   "editor.showPanel": "Show {title}",
@@ -99,6 +100,7 @@ export const makeReportLabelsEn = {
   "preview.refresh": "Refresh",
   "preview.empty": "Click Refresh to render the preview",
   "preview.failed": "The preview failed. Fix the problem in the error message, then click Refresh.",
+  "preview.dataFailed": "The data could not be read. Check Data Settings on the left.",
   "preview.emptyTemplate": "The template is still empty. Write it on the HTML Template tab.",
   "preview.pageNumberHint": "The preview is one long page. The PDF has the real page numbers.",
   "preview.unresolvedTitle": "Some fields resolved to nothing",
@@ -121,7 +123,7 @@ export const makeReportLabelsEn = {
     "If this data source needs parameters, enter them under Sample parameters below.",
   "settings.sampleParams": "Sample parameters",
   "settings.sampleParamsDescription":
-    "Only used in the designer. Your app sends its own parameters when it prints.",
+    "Pick which data the designer shows. Your app sends its own values when it prints.",
   "settings.sampleParamsRows": "Rows",
   "settings.sampleParamsJson": "JSON",
   "settings.sampleParamsRowsUnavailable": "These values can only be edited as JSON.",
@@ -139,6 +141,12 @@ export const makeReportLabelsEn = {
   "settings.sampleParamsNameDuplicate": "This name is already used.",
   "settings.sampleParamsNumberInvalid": "Enter a number. For a very long number, use Text.",
   "settings.sampleParamsJsonInvalid": "Enter a JSON object, such as {example}.",
+  "settings.sampleParamsOthersHint":
+    "Know another parameter this data source reads? Add it here. A name it does not know has no effect, and the value cannot be used as {example} in the template.",
+  "settings.sampleParamsUndeclaredHint":
+    "This data source does not name its parameters. If you know a name, add it here. A name it does not know has no effect, and the value cannot be used as {example} in the template.",
+  "settings.sampleParamsFetchError":
+    "The data could not be read with these values. Check them. {detail}",
   "settings.pageSize": "Page Size",
   "settings.pageSizeCustom": "Custom",
   "settings.width": "Width",

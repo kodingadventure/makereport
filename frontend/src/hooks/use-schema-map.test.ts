@@ -40,7 +40,37 @@ describe("useSchemaMap", () => {
     await waitFor(() =>
       expect(result.current.error).toBe("Could not read the fields of this data source: no table"),
     );
+    expect(result.current.errorDetail).toBe("no table");
     expect(result.current.schemaMap).toEqual({});
+  });
+
+  it("is pending until the read for the current params answers", async () => {
+    const { result, requests, rerender } = setup();
+    expect(result.current.pending).toBe(true);
+    await act(async () => requests.a.reject(new Error("boom")));
+    expect(result.current.pending).toBe(false);
+
+    rerender({ type: "a", params: { id: 7 } });
+    expect(result.current.pending).toBe(true);
+    expect(result.current.errorDetail).toBe("boom");
+    await act(async () => requests.a.resolve(tree("name")));
+    expect(result.current).toMatchObject({ pending: false, error: null });
+
+    rerender({ type: null });
+    expect(result.current.pending).toBe(false);
+  });
+
+  it("reads the same params again on reload", async () => {
+    const { result, requests, discover } = setup();
+    await act(async () => requests.a.reject(new Error("boom")));
+
+    act(() => result.current.reload());
+    expect(discover).toHaveBeenCalledTimes(2);
+    expect(result.current).toMatchObject({ pending: true, errorDetail: "boom" });
+
+    await act(async () => requests.a.resolve(tree("name")));
+    expect(result.current).toMatchObject({ pending: false, error: null });
+    expect(Object.keys(result.current.schemaMap)).toEqual(["name"]);
   });
 
   it("shows nothing that belongs to another data source", async () => {
@@ -48,11 +78,11 @@ describe("useSchemaMap", () => {
     await act(async () => requests.a.reject(new Error("boom")));
 
     rerender({ type: "b" });
-    expect(result.current).toEqual({ schemaMap: {}, error: null });
+    expect(result.current).toMatchObject({ schemaMap: {}, error: null, errorDetail: null });
 
     await act(async () => requests.b.resolve(tree("total")));
     rerender({ type: null });
-    expect(result.current).toEqual({ schemaMap: {}, error: null });
+    expect(result.current).toMatchObject({ schemaMap: {}, error: null, errorDetail: null });
   });
 
   it("ignores a result that arrives after the data source changed", async () => {

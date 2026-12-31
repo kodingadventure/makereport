@@ -44,6 +44,10 @@ func InvoiceDetail(store *handlers.Store) makereport.DataSource {
 				return invoiceDetail{}, fmt.Errorf("invalid id type: %T", id)
 			}
 			inv, err = store.GetInvoice(ctx, int64(idFloat))
+			// The designer shows this to whoever typed the id.
+			if errors.Is(err, handlers.ErrNotFound) {
+				err = makereport.PublicError(fmt.Errorf("invoice %d not found", int64(idFloat)))
+			}
 		}
 		if err != nil {
 			return invoiceDetail{}, err

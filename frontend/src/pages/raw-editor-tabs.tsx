@@ -75,6 +75,8 @@ interface BuildTabsArgs {
   unresolvedFields: string[];
   blockedUrls: string[];
   previewFailed: boolean;
+  dataFailed: boolean;
+  dataPending: boolean;
   insertSlots: InsertSlots;
   onInsertHtml: (_snippet: string) => void;
   onRefreshPreview: () => void;
@@ -92,6 +94,8 @@ export function buildTabs({
   unresolvedFields,
   blockedUrls,
   previewFailed,
+  dataFailed,
+  dataPending,
   insertSlots,
   onInsertHtml,
   onRefreshPreview,
@@ -153,6 +157,8 @@ export function buildTabs({
           unresolvedFields={unresolvedFields}
           blockedUrls={blockedUrls}
           failed={previewFailed}
+          dataFailed={dataFailed}
+          dataPending={dataPending}
           {...previewNotes(config)}
           onRefresh={onRefreshPreview}
           refreshing={rendering}

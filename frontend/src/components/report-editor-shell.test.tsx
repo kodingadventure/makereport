@@ -15,6 +15,7 @@ function shell(defaultPanelsCollapsed?: Collapsed, loading = false) {
         onCloseError={() => {}}
         header={null}
         reportSettings={null}
+        dataSettings={null}
         pageSettings={null}
         fieldsPanel={null}
         tabs={[]}
