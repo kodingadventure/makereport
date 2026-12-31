@@ -44,7 +44,7 @@ makereport adds built-in styles to every document, including borders and bold he
 
 ## The designer preview needs a parameter such as invoiceId
 
-The designer calls your data source's `Fetch` without your parameters. The data source test sends `{limit: 5}` and the Preview sends the template's `staticParams`. Make `Fetch` return sample data when the parameter is empty. See [Data flow](./templates-reference.md#data-flow).
+Open the report in the editor and enter the value under [Sample parameters](./designer-tour.md#sample-parameters) in `Data Settings`. If the data source declares the parameter with `datasource.WithParams`, its row is already there. The designer sends the value to `Fetch`; your app still sends its own parameters when it prints. The new report form has no such box, so also make `Fetch` return sample data when the parameter is empty. See [Data flow](./templates-reference.md#data-flow).
 
 ## Can I put makereport in front of another handler?
 

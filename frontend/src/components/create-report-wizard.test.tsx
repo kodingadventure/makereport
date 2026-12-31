@@ -14,7 +14,7 @@ Element.prototype.scrollIntoView ??= () => {};
 
 async function chooseDataSource(testDataSource: MakeReportAPI["testDataSource"]) {
   const api = {
-    listDataSources: vi.fn().mockResolvedValue(["orders"]),
+    listDataSources: vi.fn().mockResolvedValue({ names: ["orders"], params: {} }),
     testDataSource,
   } as unknown as MakeReportAPI;
   render(
@@ -41,6 +41,7 @@ describe("CreateReportWizard data source", () => {
     expect(await screen.findByText("Available Fields:")).toBeInTheDocument();
     expect(screen.getByText("{{#each rows}}...{{/each}}")).toBeInTheDocument();
     expect(screen.getByText("{{sku}}")).toBeInTheDocument();
+    expect(screen.queryByText(/enter them under Sample parameters/)).not.toBeInTheDocument();
   });
 
   it("says why the fields are missing", async () => {
@@ -49,5 +50,6 @@ describe("CreateReportWizard data source", () => {
       await screen.findByText("Could not read the fields of this data source: boom"),
     ).toBeInTheDocument();
     expect(screen.queryByText("Available Fields:")).not.toBeInTheDocument();
+    expect(screen.getByText(/enter them under Sample parameters/)).toBeInTheDocument();
   });
 });

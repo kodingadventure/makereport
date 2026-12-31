@@ -1,4 +1,4 @@
-import { Select, Stack, TextInput, Textarea } from "@mantine/core";
+import { Stack, TextInput, Textarea } from "@mantine/core";
 import { useLabels } from "../i18n/labels";
 
 interface ReportSettingsProps {
@@ -9,10 +9,6 @@ interface ReportSettingsProps {
   slug: string;
   onSlugChange: (_value: string) => void;
   slugError?: string | null;
-  selectedDataSource: string | null;
-  onDataSourceChange: (_value: string | null) => void;
-  sources: string[];
-  dataSourceError?: string | null;
 }
 
 export default function ReportSettings({
@@ -23,49 +19,33 @@ export default function ReportSettings({
   slug,
   onSlugChange,
   slugError,
-  selectedDataSource,
-  onDataSourceChange,
-  sources,
-  dataSourceError,
 }: ReportSettingsProps) {
   const { t } = useLabels();
   return (
-    <>
-      <Stack gap="md">
-        <TextInput
-          label={t("settings.reportName")}
-          placeholder={t("settings.reportNamePlaceholder")}
-          value={name}
-          onChange={(e) => onNameChange(e.currentTarget.value)}
-        />
+    <Stack gap="md">
+      <TextInput
+        label={t("settings.reportName")}
+        placeholder={t("settings.reportNamePlaceholder")}
+        value={name}
+        onChange={(e) => onNameChange(e.currentTarget.value)}
+      />
 
-        <Textarea
-          label={t("settings.description")}
-          placeholder={t("settings.descriptionPlaceholder")}
-          value={description}
-          onChange={(e) => onDescriptionChange(e.currentTarget.value)}
-          minRows={2}
-        />
+      <Textarea
+        label={t("settings.description")}
+        placeholder={t("settings.descriptionPlaceholder")}
+        value={description}
+        onChange={(e) => onDescriptionChange(e.currentTarget.value)}
+        minRows={2}
+      />
 
-        <TextInput
-          label={t("settings.slug")}
-          description={t("settings.slugDescription")}
-          placeholder={t("settings.slugPlaceholder")}
-          value={slug}
-          onChange={(e) => onSlugChange(e.currentTarget.value)}
-          error={slugError}
-        />
-
-        <Select
-          label={t("settings.dataSource")}
-          placeholder={t("settings.dataSourcePlaceholder")}
-          data={sources}
-          value={selectedDataSource}
-          onChange={onDataSourceChange}
-          error={dataSourceError}
-          clearable
-        />
-      </Stack>
-    </>
+      <TextInput
+        label={t("settings.slug")}
+        description={t("settings.slugDescription")}
+        placeholder={t("settings.slugPlaceholder")}
+        value={slug}
+        onChange={(e) => onSlugChange(e.currentTarget.value)}
+        error={slugError}
+      />
+    </Stack>
   );
 }

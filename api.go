@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -313,7 +314,31 @@ func (e *Engine) deleteTemplateHandler(w http.ResponseWriter, r *http.Request) {
 
 // listDataSourcesHandler handles GET /api/data-sources
 func (e *Engine) listDataSourcesHandler(w http.ResponseWriter, r *http.Request) {
-	e.writeJSON(w, http.StatusOK, map[string]interface{}{"data": e.dataSourceRegistry.Names()})
+	names := e.dataSourceRegistry.Names()
+	e.writeJSON(w, http.StatusOK, map[string]interface{}{"data": names, "params": e.declaredParams(names)})
+}
+
+// declaredParams returns the parameters of the named data sources that declare
+// any. The map is never nil, so it is always a JSON object.
+func (e *Engine) declaredParams(names []string) map[string][]DataSourceParam {
+	params := map[string][]DataSourceParam{}
+	for _, name := range names {
+		describer, ok := e.dataSourceRegistry.Get(name).(ParamDescriber)
+		if !ok {
+			continue
+		}
+		// A copy: the defaults must not be written into the data source's slice.
+		declared := slices.Clone(describer.Params())
+		for i := range declared {
+			if declared[i].Type == "" {
+				declared[i].Type = ParamText
+			}
+		}
+		if len(declared) > 0 {
+			params[name] = declared
+		}
+	}
+	return params
 }
 
 // testDataSourceHandler handles POST /api/data-sources/{type}/test-fetch

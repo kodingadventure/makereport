@@ -38,7 +38,7 @@ function renderEditor(overrides: Partial<MakeReportAPI> = {}) {
   const fakeApi = {
     updateTemplate,
     getTemplate: vi.fn().mockResolvedValue(TEMPLATE),
-    listDataSources: vi.fn().mockResolvedValue([]),
+    listDataSources: vi.fn().mockResolvedValue({ names: [], params: {} }),
     listAssets: vi.fn().mockResolvedValue({ data: [], skip: 0, limit: 100 }),
     listFonts: vi.fn().mockResolvedValue([]),
     ...overrides,
@@ -102,7 +102,7 @@ describe("New Report while the editor is open", () => {
   it("asks before discarding unsaved changes", async () => {
     const fakeApi = {
       getTemplate: vi.fn().mockResolvedValue(TEMPLATE),
-      listDataSources: vi.fn().mockResolvedValue([]),
+      listDataSources: vi.fn().mockResolvedValue({ names: [], params: {} }),
       listAssets: vi.fn().mockResolvedValue({ data: [], skip: 0, limit: 100 }),
       listFonts: vi.fn().mockResolvedValue([]),
     } as unknown as MakeReportAPI;
@@ -248,5 +248,64 @@ describe("RawEditor required field messages", () => {
 
     fireEvent.change(nameInput, { target: { value: "Invoice 2" } });
     expect(screen.getByRole("alert")).toHaveTextContent(message!);
+  });
+});
+
+describe("RawEditor sample parameters", () => {
+  const WITH_SOURCE: Template = {
+    ...TEMPLATE,
+    dataSource: { type: "orders", staticParams: {} },
+  };
+  const renderWithSource = () =>
+    renderEditor({
+      getTemplate: vi.fn().mockResolvedValue(WITH_SOURCE),
+      listDataSources: vi.fn().mockResolvedValue({ names: ["orders"], params: {} }),
+      testDataSource: vi.fn().mockResolvedValue({ success: true, schemaTree: [] }),
+    });
+  // By label, not by role: role queries over the whole editor are slow enough to
+  // time this test out on a busy machine.
+  const value = () => screen.getByLabelText("Value", { selector: "input" });
+  const panelButton = (name: string) => fireEvent.click(screen.getByLabelText(name));
+  const click = (text: string) => fireEvent.click(screen.getByText(text));
+
+  it("has no field without a data source", async () => {
+    renderEditor();
+    await loaded();
+    expect(screen.queryByText("Sample parameters")).not.toBeInTheDocument();
+  });
+
+  it("keeps a wrong draft over a folded panel and holds Save until it is fixed", async () => {
+    const { updateTemplate } = renderWithSource();
+    await loaded();
+    click("Add parameter");
+    fireEvent.change(screen.getByLabelText("Name", { selector: "input" }), {
+      target: { value: "id" },
+    });
+    fireEvent.click(screen.getByLabelText("Type", { selector: "input" }));
+    click("Number");
+    fireEvent.change(value(), { target: { value: "seven" } });
+    fireEvent.blur(value());
+
+    panelButton("Hide Report Details");
+    expect(screen.queryByLabelText("Value")).not.toBeInTheDocument();
+    panelButton("Show Report Details");
+    expect(value()).toHaveValue("seven");
+
+    click("Save Report");
+    expect(
+      await screen.findByText("Fix the sample parameters before you save."),
+    ).toBeInTheDocument();
+    expect(updateTemplate).not.toHaveBeenCalled();
+
+    fireEvent.change(value(), { target: { value: "7" } });
+    expect(
+      screen.queryByText("Fix the sample parameters before you save."),
+    ).not.toBeInTheDocument();
+    fireEvent.blur(value());
+    click("Save Report");
+    await waitFor(() => expect(updateTemplate).toHaveBeenCalledTimes(1));
+    expect(updateTemplate.mock.calls[0][1]).toMatchObject({
+      config: { sampleParams: { id: 7 } },
+    });
   });
 });

@@ -21,6 +21,10 @@ type ReportConfig struct {
 	RawFooterHTML string `json:"rawFooterHTML,omitempty"`
 	// Layout holds the page geometry and document font.
 	Layout LayoutConfig `json:"layout"`
+	// SampleParams are data source parameters the designer uses to read fields,
+	// preview and download a PDF. The server only stores them: no render reads
+	// them, so sample data cannot end up in a report an application prints.
+	SampleParams map[string]interface{} `json:"sampleParams,omitempty"`
 }
 
 // LayoutConfig holds global page and font settings. The renderer receives a

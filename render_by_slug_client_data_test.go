@@ -104,3 +104,66 @@ func TestRenderBySlug_ClientDataRejectedWhenDisabled(t *testing.T) {
 		t.Errorf("empty body: want 200 from stored params, got %d %s", status, out)
 	}
 }
+
+// newSlugSampleParamsApp stores a template "sample" whose sampleParams name
+// "sample", with staticParams as given.
+func newSlugSampleParamsApp(t *testing.T, staticParams map[string]interface{}) (*testApp, string) {
+	t.Helper()
+	engine, app := newRenderBySlugTestApp()
+	engine.RegisterDataSource("echo", paramEchoSource{})
+
+	status, out := postSlug(t, app, "/api/templates", map[string]interface{}{
+		"name": "Sample",
+		"slug": "sample",
+		"config": map[string]interface{}{
+			"rawHTML":      "<p>Hello {{name}}</p>",
+			"sampleParams": map[string]interface{}{"who": "sample"},
+		},
+		"dataSource": map[string]interface{}{"type": "echo", "staticParams": staticParams},
+	})
+	var created Template
+	if err := json.Unmarshal([]byte(out), &created); status != http.StatusCreated || err != nil {
+		t.Fatalf("create template: %v, got %d %s", err, status, out)
+	}
+	return app, created.ID
+}
+
+func TestTemplate_SampleParamsAreStored(t *testing.T) {
+	app, id := newSlugSampleParamsApp(t, nil)
+
+	resp, err := app.Test(httptest.NewRequest(http.MethodGet, "/api/templates/"+id, nil))
+	if err != nil {
+		t.Fatalf("get template: %v", err)
+	}
+	var got Template
+	if err := json.NewDecoder(resp.Body).Decode(&got); err != nil {
+		t.Fatalf("decode template: %v", err)
+	}
+	if len(got.Config.SampleParams) != 1 || got.Config.SampleParams["who"] != "sample" {
+		t.Errorf("want sampleParams returned as stored, got %v", got.Config.SampleParams)
+	}
+}
+
+func TestRenderBySlug_SampleParamsAreNotUsed(t *testing.T) {
+	for name, tc := range map[string]struct {
+		staticParams map[string]interface{}
+		want         string
+	}{
+		"with static params":    {map[string]interface{}{"who": "template"}, "Hello stored:template<"},
+		"without static params": {nil, "Hello stored:<"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			app, _ := newSlugSampleParamsApp(t, tc.staticParams)
+			status, out := postSlug(t, app, "/api/render/preview-by-slug/sample", map[string]interface{}{})
+			var preview struct {
+				HTML string `json:"html"`
+			}
+			if err := json.Unmarshal([]byte(out), &preview); status != http.StatusOK || err != nil {
+				t.Fatalf("preview: %v, got %d %s", err, status, out)
+			}
+			if !strings.Contains(preview.HTML, tc.want) {
+				t.Errorf("want %q rendered, got %s", tc.want, preview.HTML)
+			}
+		})
+	}
+}

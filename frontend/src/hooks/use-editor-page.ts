@@ -8,8 +8,8 @@ export function useEditorPage(
   defaultTab: string,
   onSaved?: (template: Template) => void,
 ) {
-  const { sources, listDataSources, discoverSchema } = useDataSources();
-  const editor = useTemplateEditor({ templateId, defaultTab, onSaved });
+  const { sources, declaredParams, listDataSources, discoverSchema } = useDataSources();
+  const editor = useTemplateEditor({ templateId, defaultTab, declaredParams, onSaved });
 
   useEffect(() => {
     listDataSources().catch(() => {});

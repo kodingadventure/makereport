@@ -33,6 +33,11 @@ func CompanyDetail(store *handlers.Store) makereport.DataSource {
 		if !typeOK {
 			return handlers.CompanyDetail{}, fmt.Errorf("invalid id type: %T", id)
 		}
-		return store.GetCompany(ctx, int64(idFloat))
-	})
+		company, err := store.GetCompany(ctx, int64(idFloat))
+		// The designer shows this to whoever typed the id.
+		if errors.Is(err, handlers.ErrNotFound) {
+			err = makereport.PublicError(fmt.Errorf("company %d not found", int64(idFloat)))
+		}
+		return company, err
+	}, datasource.WithParams(makereport.DataSourceParam{Name: "id", Type: makereport.ParamNumber}))
 }

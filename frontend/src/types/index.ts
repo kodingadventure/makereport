@@ -39,6 +39,9 @@ export interface ReportConfig {
   rawHeaderHTML?: string;
   rawFooterHTML?: string;
   layout: LayoutConfig;
+  // Data source parameters only the designer sends: to read fields, preview and
+  // download a PDF. Absent when there are none.
+  sampleParams?: Record<string, unknown>;
 }
 
 export interface SchemaNode {
@@ -50,6 +53,22 @@ export interface SchemaNode {
 export interface DataSourceConfig {
   type: string;
   staticParams: Record<string, unknown>;
+}
+
+export type ParamType = "text" | "number" | "boolean";
+
+// A parameter a data source says it reads.
+export interface DataSourceParam {
+  name: string;
+  type: ParamType;
+}
+
+// Declared parameters by data source name; a source that declares none is absent.
+export type DeclaredParams = Record<string, DataSourceParam[]>;
+
+export interface DataSourceList {
+  names: string[];
+  params: DeclaredParams;
 }
 
 export interface Template {

@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Group, List, Stack, Text } from "@mantine/core";
+import { Alert, Button, Card, Group, List, Loader, Stack, Text } from "@mantine/core";
 import { IconAlertTriangle, IconRefresh } from "@tabler/icons-react";
 import { useState } from "react";
 import { usePart } from "../host/parts";
@@ -13,10 +13,30 @@ interface PreviewPanelProps {
   unresolvedFields?: string[];
   blockedUrls?: string[];
   failed?: boolean;
+  // Whether the data itself cannot be read, or is still being read.
+  dataFailed?: boolean;
+  dataPending?: boolean;
   emptyTemplate?: boolean;
   hasPageNumbers?: boolean;
   onRefresh?: () => void;
   refreshing?: boolean;
+}
+
+// Stands where the frame would be: the reason there is none, or a spinner while
+// that is not known yet.
+function Notice({ undecided, message }: { undecided?: boolean; message: string }) {
+  if (undecided) {
+    return (
+      <Group justify="center" py="xl">
+        <Loader size="sm" />
+      </Group>
+    );
+  }
+  return (
+    <Text c="dimmed" ta="center" py="xl">
+      {message}
+    </Text>
+  );
 }
 
 // Renders the server-produced HTML inside a sandboxed iframe. The sandbox
@@ -29,6 +49,8 @@ export default function PreviewPanel({
   unresolvedFields = [],
   blockedUrls = [],
   failed,
+  dataFailed,
+  dataPending,
   emptyTemplate,
   hasPageNumbers,
   onRefresh,
@@ -57,9 +79,14 @@ export default function PreviewPanel({
     </Group>
   );
 
+  // A failure cannot be blamed on anything while the data is still being read.
+  const undecided = failed && dataPending && !dataFailed;
+
   // Why there is no frame to show, the most pressing reason first.
   const notice = failed
-    ? "preview.failed"
+    ? dataFailed
+      ? "preview.dataFailed"
+      : "preview.failed"
     : emptyTemplate
       ? "preview.emptyTemplate"
       : !previewHtml
@@ -71,9 +98,7 @@ export default function PreviewPanel({
       <Stack gap="md" className={part.className} style={part.style}>
         {refreshRow}
         <Card withBorder p="md">
-          <Text c="dimmed" ta="center" py="xl">
-            {t(notice ?? "preview.empty")}
-          </Text>
+          <Notice undecided={undecided} message={t(notice ?? "preview.empty")} />
         </Card>
       </Stack>
     );

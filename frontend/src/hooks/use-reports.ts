@@ -4,10 +4,12 @@ import { previewRequest } from "../api/client";
 import { useHostEvents } from "../host/host-events";
 import { useStableT } from "../i18n/labels";
 import { apiErrorMessage, apiErrorMessageAsync } from "../utils/api-errors";
+import { contentKey } from "../utils/editor-snapshot";
 import { saveBlob } from "../utils/save-blob";
 import {
   CreateTemplateRequest,
   DataSourceConfig,
+  DeclaredParams,
   ReportConfig,
   SchemaNode,
   Template,
@@ -156,6 +158,7 @@ export const useDataSources = () => {
   const api = useApi();
   const t = useStableT();
   const [sources, setSources] = useState<string[]>([]);
+  const [declaredParams, setDeclaredParams] = useState<DeclaredParams>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -164,7 +167,8 @@ export const useDataSources = () => {
       setLoading(true);
       setError(null);
       const result = await api.listDataSources();
-      setSources(result ?? []);
+      setSources(result.names ?? []);
+      setDeclaredParams(result.params);
       return result;
     } catch (err) {
       setError(apiErrorMessage(err, t, "errors.loadDataSources"));
@@ -175,14 +179,14 @@ export const useDataSources = () => {
   }, [api, t]);
 
   const discoverSchema = useCallback(
-    async (type: string): Promise<SchemaNode[]> => {
-      const result = await api.testDataSource(type, { limit: 5 });
+    async (type: string, params: Record<string, unknown>): Promise<SchemaNode[]> => {
+      const result = await api.testDataSource(type, { limit: 5, ...params });
       return result.schemaTree ?? [];
     },
     [api],
   );
 
-  return { sources, loading, error, listDataSources, discoverSchema };
+  return { sources, declaredParams, loading, error, listDataSources, discoverSchema };
 };
 
 export const useRender = () => {
@@ -192,11 +196,21 @@ export const useRender = () => {
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
   const [unresolvedFields, setUnresolvedFields] = useState<string[]>([]);
   const [blockedUrls, setBlockedUrls] = useState<string[]>([]);
-  // True while the last preview failed. Apart from `error`, which a failed PDF
-  // download sets too.
+  // True while the last preview failed.
   const [previewFailed, setPreviewFailed] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Kept apart: a failed PDF download must always be told, while the editor may
+  // explain a failed preview elsewhere. `sourceKey` is the data source and
+  // params that preview was rendered with.
+  const [previewError, setPreviewError] = useState<{ message: string; sourceKey: string } | null>(
+    null,
+  );
+  const [pdfError, setPdfError] = useState<string | null>(null);
+
+  const clearError = useCallback(() => {
+    setPreviewError(null);
+    setPdfError(null);
+  }, []);
 
   // The Preview tab auto-renders on every tab switch, and the header
   // Refresh button renders on demand — both share this one preview() with no
@@ -212,7 +226,7 @@ export const useRender = () => {
       const isStale = () => requestId !== requestIdRef.current;
       try {
         setLoading(true);
-        setError(null);
+        clearError();
         const result = await api.renderPreview(previewRequest(config, dataSource));
         if (isStale()) return result;
         setPreviewHtml(result.html);
@@ -222,7 +236,10 @@ export const useRender = () => {
         return result;
       } catch (err) {
         if (!isStale()) {
-          setError(apiErrorMessage(err, t, "errors.renderPreview"));
+          setPreviewError({
+            message: apiErrorMessage(err, t, "errors.renderPreview"),
+            sourceKey: contentKey(dataSource ?? null),
+          });
           // An older preview must not pass for the current template.
           setPreviewHtml(null);
           setUnresolvedFields([]);
@@ -234,10 +251,8 @@ export const useRender = () => {
         if (!isStale()) setLoading(false);
       }
     },
-    [api, t],
+    [api, t, clearError],
   );
-
-  const clearError = useCallback(() => setError(null), []);
 
   const downloadPDF = useCallback(
     async (
@@ -247,18 +262,18 @@ export const useRender = () => {
     ) => {
       try {
         setLoading(true);
-        setError(null);
+        clearError();
         const blob = await api.renderPDF(previewRequest(config, dataSource));
         if (hostEvents.downloadPdf(blob, filename)) return;
         saveBlob(blob, filename);
       } catch (err) {
-        setError(await apiErrorMessageAsync(err, t, "errors.generatePdf"));
+        setPdfError(await apiErrorMessageAsync(err, t, "errors.generatePdf"));
         throw err;
       } finally {
         setLoading(false);
       }
     },
-    [api, hostEvents, t],
+    [api, hostEvents, t, clearError],
   );
 
   return {
@@ -267,7 +282,8 @@ export const useRender = () => {
     blockedUrls,
     previewFailed,
     loading,
-    error,
+    previewError,
+    pdfError,
     clearError,
     preview,
     downloadPDF,

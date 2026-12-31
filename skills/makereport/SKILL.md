@@ -50,7 +50,7 @@ Done when the app builds, both requests in step 5 answered as described, and the
 Wrap the app's existing query or service with `datasource.New` and register it with `RegisterDataSource`. `json` tags name the fields that templates see.
 
 - A slice reaches the template as `rows`; a single struct reaches it at the top level. An invoice is one struct that holds its lines.
-- The designer calls the function without your parameters, so return sample data when a parameter such as `invoiceId` is empty. Code of the app that prints a real document must refuse an empty ID, or it prints the sample.
+- Declare the parameters with `datasource.WithParams` (`makereport.DataSourceParam{Name: "invoiceId", Type: makereport.ParamText}`), so the editor shows a row for each one. The designer's editor sends the values entered under `Sample parameters`, but its new report form has none, so return sample data when a parameter such as `invoiceId` is empty. Code of the app that prints a real document must refuse an empty ID, or it prints the sample.
 - Parameters come from the caller. Check them, and check that this user may see those rows.
 - Return every field, `null` if need be, without `omitempty`. A field that a row lacks prints the field of the same name from the object around the list.
 

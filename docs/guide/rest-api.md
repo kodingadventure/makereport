@@ -56,6 +56,14 @@ becomes `100`). They answer `{"data": [...], "skip": 0, "limit": 50}` with the
 values used. `data` is `[]` when there is nothing to list, or `null` if your own
 storage returns a nil slice.
 
+`GET /api/data-sources` answers `{"data": [...], "params": {...}}`. `params`
+maps the name of each data source that declares its parameters to a list of
+`{"name": "...", "type": "text"}` objects, where `type` is `text`, `number` or
+`boolean`. Data sources without declared parameters are left out, and `params`
+is `{}` when none declares any. It only tells the designer which parameters to
+show: the server does not check or fill parameters against it. See
+[Data sources from a function](./go-api.md#data-sources-from-a-function).
+
 ### Test a data source
 
 `POST /api/data-sources/:type/test-fetch` needs a JSON body. `params` goes to
@@ -125,7 +133,10 @@ The answer is `201` with the stored template:
 - `description` and `slug`: an empty string clears the value.
 - `name`: an empty string keeps the stored name.
 - `dataSource` and `config`: each replaces the stored object as a whole, so send
-  `staticParams` again when you send `dataSource`.
+  `staticParams` again when you send `dataSource`. The same goes for
+  `config.sampleParams`, the designer's
+  [sample parameters](./designer-tour.md#sample-parameters): send it again with
+  `config`. No render reads it.
 
 The answer is the updated template.
 

@@ -98,7 +98,29 @@ A `nil` pointer or map is an error. Without `WithTestConnection` the connection
 test always succeeds.
 
 The designer shows only a general message when the function fails. To show your own,
-such as `invoice not found`, return `makereport.PublicError(err)`.
+such as `invoice not found`, return `makereport.PublicError(err)`; for an ID that does
+not exist, that is the message the designer shows under the sample parameters.
+
+Name every parameter the function reads with `datasource.WithParams`. The designer
+shows a row for each one named, under [Sample parameters](./designer-tour.md#sample-parameters);
+a parameter left out has no row:
+
+```go
+orders := datasource.New(
+	func(ctx context.Context, params map[string]interface{}) ([]Order, error) {
+		return loadOrders(ctx, params)
+	},
+	datasource.WithParams(
+		makereport.DataSourceParam{Name: "customerId", Type: makereport.ParamNumber},
+	),
+)
+```
+
+`Type` is `makereport.ParamText` when empty, `ParamNumber` or `ParamBoolean`.
+The declaration is only information: makereport does not check, reject or fill
+any parameter against it, and renders do not add one. A `DataSource` of your own
+can say the same by implementing the optional `makereport.ParamDescriber`
+interface, with `Params() []makereport.DataSourceParam`.
 
 ## PDF engine
 
